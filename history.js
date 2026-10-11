@@ -1371,21 +1371,6 @@ if (fixCreditsBtn) {
     const includeGen = !!(includeGeneral && includeGeneral.checked);
     const sources = {};
     const participantsOnly = !!document.getElementById('participantsOnly')?.checked;
-    const channelName = (document.getElementById('fixCreditsChannel')?.value || '').trim();
-    if (channelName) {
-      // Explicit channel scope bypasses both the channel-type gate and cooldown.
-      // Keep the fetch mode unchanged; scope always requires a missing credit role.
-      const targets = allData
-        .filter(v => (v.channel || '').trim() === channelName
-          && window.CreditTarget.hasMissingCreditRole(v))
-        .map(v => {
-          sources[v.videoId] = window.CreditTarget.isTopicChannelName(v.channel) ? 'topic' : 'general';
-          return v.videoId;
-        });
-      const label = `${historyMessage('history_enrich_credits_label', '概要欄からクレジット補完')} (${channelName})`;
-      runFixCredits(targets, sources, label, 0, participantsOnly);
-      return;
-    }
     const isTarget = participantsOnly ? window.CreditTarget.isParticipantCreditsTarget : window.CreditTarget.isFixCreditsTarget;
     // Role-unit targeting + re-fetch cool-down (HANDOFF §3.1/§3.4 lightweight).
     // OLD behavior excluded a video as soon as ANY role or creditsRaw was present,
@@ -1414,6 +1399,31 @@ if (fixCreditsBtn) {
       : 0;
     const label = includeGen ? historyMessage('history_enrich_general_label', 'クレジット補完（Topic+一般）') : historyMessage('history_enrich_topic_label', 'Topic動画のクレジット補完');
     runFixCredits(targets, sources, label, heldBack, participantsOnly);
+  });
+}
+
+// Refetch one channel after a parser fix: the cool-down and the Topic/general gate do not apply.
+const fixCreditsChannelRun = document.getElementById('fixCreditsChannelRun');
+if (fixCreditsChannelRun) {
+  fixCreditsChannelRun.addEventListener('click', () => {
+    if (hasRunningMaintenance()) {
+      showJobMessage(historyMessage('history_enrich_busy', '他のメンテナンス処理が実行中'), { state: 'error' });
+      return;
+    }
+    const channelName = (document.getElementById('fixCreditsChannel')?.value || '').trim();
+    if (!channelName) {
+      showJobMessage(historyMessage('history_creditsChannelEmpty', 'チャンネル名を入力してください'), { state: 'error' });
+      return;
+    }
+    const sources = {};
+    const targets = allData
+      .filter(v => (v.channel || '').trim() === channelName && window.CreditTarget.hasMissingCreditRole(v))
+      .map(v => {
+        sources[v.videoId] = window.CreditTarget.isTopicChannelName(v.channel) ? 'topic' : 'general';
+        return v.videoId;
+      });
+    const label = `${historyMessage('history_enrich_credits_label', '概要欄からクレジット補完')} (${channelName})`;
+    runFixCredits(targets, sources, label, 0, false);
   });
 }
 

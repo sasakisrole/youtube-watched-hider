@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.60.87 (2026-10-12)
+
+- Move the channel refetch from the fill row into Data repair, with its own "Refetch credits for this channel" button and a note on when to use it. The fill-row "Fill credits from description" again follows "Skip checked" and "Include general" only.
+
 ## v1.60.86 (2026-10-11)
 
 - "Fill credits from description" can be limited to one channel. Type or pick a channel name and only its videos with an empty role are read again, ignoring "Skip checked" and "Include general". Use it to refill videos read before a parser fix.

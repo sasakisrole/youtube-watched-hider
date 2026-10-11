@@ -3,6 +3,14 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.60.87",
+    "date": "2026-10-12",
+    "summary": "",
+    "points": [
+      "Move the channel refetch from the fill row into Data repair, with its own \"Refetch credits for this channel\" button and a note on when to use it. The fill-row \"Fill credits from description\" again follows \"Skip checked\" and \"Include general\" only."
+    ]
+  },
+  {
     "version": "1.60.86",
     "date": "2026-10-11",
     "summary": "",

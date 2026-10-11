@@ -6,6 +6,7 @@ const vm = require('vm');
 const CreditTarget = require('../credit_target');
 const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
 const source = read('history.js');
+const html = read('history.html');
 const start = source.lastIndexOf("const fixCreditsBtn = document.getElementById('fixCredits');");
 const handler = source.slice(start, source.indexOf('function sendHistoryDbRpc', start));
 const now = Date.now();
@@ -19,10 +20,15 @@ const records = [
   { videoId: 'oldTopic', channel: 'Other - Topic' },
   { videoId: 'missingChannel' },
 ];
-function select(channel, skip = true, general = false, participants = false) {
-  let result, click;
+
+// Boot the shipped handlers once per call; `button` picks which click to fire.
+function run(button, { channel = '', skip = true, general = false, participants = false, busy = false } = {}) {
+  let result = null, message = null;
+  const clicks = {};
+  const element = id => ({ dataset: {}, addEventListener(type, callback) { if (type === 'click') clicks[id] = callback; } });
   const elements = {
-    fixCredits: { dataset: {}, addEventListener(type, callback) { click = callback; } },
+    fixCredits: element('fixCredits'),
+    fixCreditsChannelRun: element('fixCreditsChannelRun'),
     fixCreditsChannel: { value: channel },
     skipCreditsChecked: { checked: skip },
     includeGeneralCredits: { checked: general },
@@ -31,34 +37,51 @@ function select(channel, skip = true, general = false, participants = false) {
   vm.runInNewContext(handler, {
     document: { getElementById: id => elements[id] }, allData: records,
     window: { CreditTarget }, Date: class extends Date { static now() { return now; } },
-    hasRunningMaintenance: () => false,
+    hasRunningMaintenance: () => busy,
+    showJobMessage: (text, options) => { message = { text, options }; },
     historyMessage: (key, fallback) => fallback,
     runFixCredits: (ids, sources, label, held, participantsOnly) => {
       result = { ids: Array.from(ids), sources: { ...sources }, label, held, participantsOnly };
     },
   });
-  click();
-  return result;
+  clicks[button]();
+  return { result, message };
 }
-const scoped = select('  Artist  ');
-assert.deepStrictEqual(scoped.ids, ['recent', 'trimmed'], 'REQ-1/2/3: exact channel, missing roles, no cooldown or general gate');
+
+// REQ-1/2/3: exact channel, missing roles, no cooldown or general gate.
+const scoped = run('fixCreditsChannelRun', { channel: '  Artist  ' }).result;
+assert.deepStrictEqual(scoped.ids, ['recent', 'trimmed']);
 assert.strictEqual(scoped.held, 0);
+assert.strictEqual(scoped.participantsOnly, false);
 assert.deepStrictEqual(scoped.sources, { recent: 'general', trimmed: 'general' });
-assert.deepStrictEqual(select('Artist - Topic').ids, ['topic'], 'REQ-1: recent Topic video');
-assert.deepStrictEqual(select('Unknown').ids, [], 'REQ-3: unknown channel never falls back to all videos');
-assert.deepStrictEqual(select('Artist', false, true).ids, scoped.ids);
-const participantScope = select('Artist', true, false, true);
-assert.deepStrictEqual(participantScope.ids, scoped.ids);
-assert.strictEqual(participantScope.participantsOnly, true, 'preserve fetch mode');
+assert.deepStrictEqual(run('fixCreditsChannelRun', { channel: 'Artist - Topic' }).result.ids, ['topic']);
+assert.deepStrictEqual(run('fixCreditsChannelRun', { channel: 'Unknown' }).result.ids, [], 'unknown channel never falls back to all videos');
+assert.deepStrictEqual(run('fixCreditsChannelRun', { channel: 'Artist', skip: false, general: true, participants: true }).result.ids, scoped.ids,
+  'the fill-row checkboxes do not change the channel refetch');
+
+// REQ-5: a blank channel or a running task starts nothing.
 for (const blank of ['', '   ', '\t\n']) {
+  const blankRun = run('fixCreditsChannelRun', { channel: blank });
+  assert.strictEqual(blankRun.result, null);
+  assert.strictEqual(blankRun.message.options.state, 'error');
+}
+assert.strictEqual(run('fixCreditsChannelRun', { channel: 'Artist', busy: true }).result, null);
+
+// REQ-4: the fill-row button keeps its own selection even when a channel is typed.
+for (const channel of ['', 'Artist']) {
   for (const skip of [false, true]) for (const general of [false, true]) for (const participants of [false, true]) {
     const isTarget = participants ? CreditTarget.isParticipantCreditsTarget : CreditTarget.isFixCreditsTarget;
     const inScope = records.filter(v => v.channel && (CreditTarget.isTopicChannelName(v.channel) || general));
     const expected = inScope.filter(v => isTarget(v, { skipChecked: skip, now })).map(v => v.videoId);
     const held = skip ? inScope.filter(v => (participants || CreditTarget.hasMissingCreditRole(v)) && !isTarget(v, { skipChecked: true, now })).length : 0;
-    const actual = select(blank, skip, general, participants);
-    assert.deepStrictEqual(actual.ids, expected, 'REQ-4: legacy selection for blank scope');
-    assert.strictEqual(actual.held, held, 'REQ-4: legacy held count');
+    const actual = run('fixCredits', { channel, skip, general, participants }).result;
+    assert.deepStrictEqual(actual.ids, expected, 'fill-row selection');
+    assert.strictEqual(actual.held, held, 'fill-row held count');
   }
 }
-console.log('PASS REQ-1/2/3/4: shipping click handler channel scope and blank-scope parity');
+
+// REQ-6: the channel field lives in Data repair, not in the fill row.
+const repair = html.slice(html.indexOf('id="repairPanel"'), html.indexOf('id="repairLastRun"'));
+assert.ok(repair.includes('id="fixCreditsChannel"') && repair.includes('id="fixCreditsChannelRun"') && repair.includes('history_creditsChannelNote'));
+assert.strictEqual(html.split('id="fixCreditsChannel"').length, 2);
+console.log('PASS REQ-1..6: channel refetch in Data repair, fill-row selection unchanged');
