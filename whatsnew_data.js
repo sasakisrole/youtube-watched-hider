@@ -3,6 +3,15 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.60.89",
+    "date": "2026-10-12",
+    "summary": "",
+    "points": [
+      "Each description read now records the version of the credit reader used. Refetching a channel in Data repair reads only videos with an empty role that the current reader has not read yet, so instrumental tracks with a filled composer are not read again on every run. Videos read before this version are read once more.",
+      "The reader version survives backup export and import; older backups still import."
+    ]
+  },
+  {
     "version": "1.60.88",
     "date": "2026-10-12",
     "summary": "",

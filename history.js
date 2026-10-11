@@ -1405,7 +1405,7 @@ if (fixCreditsBtn) {
 // Refetch one channel after a parser fix: the cool-down and the Topic/general gate do not apply.
 const fixCreditsChannelRun = document.getElementById('fixCreditsChannelRun');
 if (fixCreditsChannelRun) {
-  fixCreditsChannelRun.addEventListener('click', () => {
+  fixCreditsChannelRun.addEventListener('click', async () => {
     if (hasRunningMaintenance()) {
       showJobMessage(historyMessage('history_enrich_busy', '他のメンテナンス処理が実行中'), { state: 'error' });
       return;
@@ -1415,9 +1415,25 @@ if (fixCreditsChannelRun) {
       showJobMessage(historyMessage('history_creditsChannelEmpty', 'チャンネル名を入力してください'), { state: 'error' });
       return;
     }
+    let revision;
+    try {
+      revision = await new Promise((resolve, reject) => {
+        chrome.runtime.sendMessage({ type: 'getCreditsParserRevision' }, response => {
+          const error = chrome.runtime.lastError;
+          if (error || !response?.success || !Number.isSafeInteger(response.revision) || response.revision < 1) {
+            reject(new Error(error?.message || 'Could not load credit parser revision'));
+          } else resolve(response.revision);
+        });
+      });
+    } catch (error) {
+      showJobMessage(historyMessage('history_creditsRevisionError', 'クレジットの読み取り版を確認できませんでした。もう一度お試しください。'), { state: 'error' });
+      return;
+    }
+    if (hasRunningMaintenance()) return;
     const sources = {};
     const targets = allData
-      .filter(v => (v.channel || '').trim() === channelName && window.CreditTarget.hasMissingCreditRole(v))
+      .filter(v => (v.channel || '').trim() === channelName && window.CreditTarget.hasMissingCreditRole(v)
+        && (!Number.isSafeInteger(v.creditsParserRevision) || v.creditsParserRevision < revision))
       .map(v => {
         sources[v.videoId] = window.CreditTarget.isTopicChannelName(v.channel) ? 'topic' : 'general';
         return v.videoId;

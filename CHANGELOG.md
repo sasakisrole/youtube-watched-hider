@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.60.89 (2026-10-12)
+
+- Each description read now records the version of the credit reader used. Refetching a channel in Data repair reads only videos with an empty role that the current reader has not read yet, so instrumental tracks with a filled composer are not read again on every run. Videos read before this version are read once more.
+- The reader version survives backup export and import; older backups still import.
+
 ## v1.60.88 (2026-10-12)
 
 - A ranking banner such as "**** 2020年6月度 YouTube動画利用数1位 ****" is no longer read as a song heading. It made the credits below it look like another song's, so OpenTracks videos with such a banner stayed blank.

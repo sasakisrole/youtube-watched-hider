@@ -3961,8 +3961,11 @@
   "history_creditsChannelRun": {
     "message": "Refetch credits for this channel"
   },
+  "history_creditsRevisionError": {
+    "message": "Could not check the credit reader version. Please try again."
+  },
   "history_creditsChannelNote": {
-    "message": "Use this after the description reader has improved, to refill videos that were read before and stayed blank. Every video on the named channel (exact name) with an empty composer, lyricist or arranger is read again, regardless of \"Skip checked\" and \"Include general\". Videos are fetched one at a time with a pause, so a few hundred take a while. Stop it with the \"Fill credits from description\" button."
+    "message": "Use this after the description reader has improved. Only videos on the named channel (exact name) with an empty composer, lyricist or arranger that have not been read with the current reader revision are fetched again. Videos without a recorded revision are also eligible. \"Skip checked\" and \"Include general\" do not apply. Videos already read with the same revision are skipped even if roles remain empty. Videos are fetched one at a time with a pause, so a few hundred take a while. Stop it with the \"Fill credits from description\" button."
   },
   "history_creditsChannelEmpty": {
     "message": "Enter a channel name"

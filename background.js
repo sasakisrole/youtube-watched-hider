@@ -1892,6 +1892,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  if (message.type === 'getCreditsParserRevision') {
+    sendResponse({ success: true, revision: CREDITS_PARSER_REVISION });
+    return false;
+  }
+
   if (message.type === 'getEnrichCreditsConfig') {
     sendResponse({ success: true, rateLimitMs: ENRICH_RATE_LIMIT_MS });
     return false;
@@ -2393,6 +2398,9 @@ function parseCreditsFromDescription(desc, videoTitle) {
   return result;
 }
 
+// Bump manually whenever description credit parsing is improved.
+const CREDITS_PARSER_REVISION = 1;
+
 async function fetchCreditsFromWatch(videoId, abortSignal, maintenance = false) {
   try {
     // Route through a YouTube tab so the request carries user cookies and
@@ -2425,8 +2433,8 @@ async function fetchCreditsFromWatch(videoId, abortSignal, maintenance = false) 
     }
     const credits = parseCreditsFromDescription(desc, title);
     const hasAny = credits.composer || credits.lyricist || credits.arranger || credits.creditsRaw || credits.participants?.length;
-    if (!hasAny) return { videoId, ok: true, credits, hasAny: false, reason: 'no-credits', title, artist };
-    return { videoId, ok: true, credits, hasAny: true, title, artist };
+    if (!hasAny) return { videoId, ok: true, credits, creditsParserRevision: CREDITS_PARSER_REVISION, hasAny: false, reason: 'no-credits', title, artist };
+    return { videoId, ok: true, credits, creditsParserRevision: CREDITS_PARSER_REVISION, hasAny: true, title, artist };
   } catch (e) {
     return { videoId, ok: false, reason: 'fetch-error', error: e.message };
   }
@@ -2614,7 +2622,7 @@ async function fixCreditsBatch(videoIds, sources, force, onProgress, abortSignal
           if (participantsOnly) {
             wasUpdated = !!(await sendToOffscreenDb('UPDATE_CREDITS', { videoId: vid, credits: result.credits }));
             if (wasUpdated) updated++;
-          } else await sendToOffscreenDb('MARK_CREDITS_CHECKED', { videoId: vid });
+          } else await sendToOffscreenDb('MARK_CREDITS_CHECKED', { videoId: vid, creditsParserRevision: result.creditsParserRevision });
         } catch (_e) {
           if (participantsOnly) {
             noCredits--;
@@ -2627,6 +2635,7 @@ async function fixCreditsBatch(videoIds, sources, force, onProgress, abortSignal
           const didUpdate = await sendToOffscreenDb('UPDATE_CREDITS', {
             videoId: vid,
             credits: result.credits,
+            creditsParserRevision: participantsOnly ? undefined : result.creditsParserRevision,
             creditsSource: (sources && sources[vid]) || '',
             force: force
           });

@@ -243,7 +243,7 @@ if (typeof WatchedDB === 'undefined') {
     // Update credits (composer/lyricist/arranger). Role values are always
     // blank-only; force is retained only for creditsRaw evidence refreshes.
     // source: 'topic' | 'general' — 抽出元を記録（集計で分離するため）
-    async function updateCredits(videoId, credits, force = false, source = '') {
+    async function updateCredits(videoId, credits, force = false, source = '', parserRevision = 0) {
       const db = await openDB();
       return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, 'readwrite');
@@ -290,6 +290,9 @@ if (typeof WatchedDB === 'undefined') {
             : (typeof existing.creditsEmptyCount === 'number' && Number.isFinite(existing.creditsEmptyCount) ? existing.creditsEmptyCount : 0) + 1;
           // Always stamp "checked" so we can skip already-scanned videos next run.
           existing.creditsCheckedAt = Date.now();
+          if (Number.isSafeInteger(parserRevision) && parserRevision > 0) {
+            existing.creditsParserRevision = parserRevision;
+          }
           // Clear any prior failure reason — this attempt succeeded.
           if (existing.creditsFetchFailReason) {
             existing.creditsFetchFailReason = '';
@@ -571,7 +574,7 @@ if (typeof WatchedDB === 'undefined') {
 
     // Mark a video as credit-scanned even if no credits were found.
     // Lets the UI skip it on the next Fix Credits run.
-    async function markCreditsChecked(videoId) {
+    async function markCreditsChecked(videoId, parserRevision = 0) {
       const db = await openDB();
       return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, 'readwrite');
@@ -582,6 +585,9 @@ if (typeof WatchedDB === 'undefined') {
           if (!existing) return;
           existing.creditsEmptyCount = (typeof existing.creditsEmptyCount === 'number' && Number.isFinite(existing.creditsEmptyCount) ? existing.creditsEmptyCount : 0) + 1;
           existing.creditsCheckedAt = Date.now();
+          if (Number.isSafeInteger(parserRevision) && parserRevision > 0) {
+            existing.creditsParserRevision = parserRevision;
+          }
           if (existing.creditsFetchFailReason) {
             existing.creditsFetchFailReason = '';
           }
@@ -1311,6 +1317,7 @@ if (typeof WatchedDB === 'undefined') {
         lyricist: typeof record.lyricist === 'string' ? record.lyricist : '',
         arranger: typeof record.arranger === 'string' ? record.arranger : '',
         creditsCheckedAt: typeof record.creditsCheckedAt === 'number' && Number.isFinite(record.creditsCheckedAt) && record.creditsCheckedAt > 0 ? record.creditsCheckedAt : 0,
+        creditsParserRevision: Number.isSafeInteger(record.creditsParserRevision) && record.creditsParserRevision > 0 ? record.creditsParserRevision : 0,
         creditsSource: typeof record.creditsSource === 'string' ? record.creditsSource : '',
         creditRoleSources: sanitizeCreditRoleSources(record.creditRoleSources),
         participants: globalThis.CreditTarget.normalizeParticipants(record.participants),
@@ -1513,6 +1520,10 @@ if (typeof WatchedDB === 'undefined') {
               }
               if (record.creditsCheckedAt > (existing.creditsCheckedAt || 0)) {
                 existing.creditsCheckedAt = record.creditsCheckedAt;
+                updated = true;
+              }
+              if (record.creditsParserRevision > (existing.creditsParserRevision || 0)) {
+                existing.creditsParserRevision = record.creditsParserRevision;
                 updated = true;
               }
               if (record.mbLookup

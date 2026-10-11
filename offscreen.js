@@ -267,13 +267,13 @@ async function handleDbRpc(message) {
       return { watched: watchedCount, liked: likedCount };
     }
     case 'MARK_CREDITS_CHECKED':
-      return WatchedDB.markCreditsChecked(message.videoId);
+      return WatchedDB.markCreditsChecked(message.videoId, message.creditsParserRevision);
     case 'MARK_CREDITS_RECHECKED':
       return WatchedDB.markCreditsRechecked(message.videoId, message.stamp);
     case 'MARK_CREDITS_FAILED':
       return WatchedDB.markCreditsFailed(message.videoId, message.reason || 'unknown');
     case 'UPDATE_CREDITS':
-      return WatchedDB.updateCredits(message.videoId, message.credits || {}, !!message.force, message.creditsSource || '');
+      return WatchedDB.updateCredits(message.videoId, message.credits || {}, !!message.force, message.creditsSource || '', message.creditsParserRevision);
     case 'RECORD_MB_LOOKUP':
       return WatchedDB.recordMbLookup(message.videoId, {
         status: message.status,

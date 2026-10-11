@@ -10,8 +10,12 @@ const html = read('history.html');
 const start = source.lastIndexOf("const fixCreditsBtn = document.getElementById('fixCredits');");
 const handler = source.slice(start, source.indexOf('function sendHistoryDbRpc', start));
 const now = Date.now();
+const revision = 2;
 const records = [
   { videoId: 'recent', channel: 'Artist', composer: 'Composer', creditsCheckedAt: now, creditsEmptyCount: 4 },
+  { videoId: 'current', channel: 'Artist', creditsParserRevision: revision },
+  { videoId: 'future', channel: 'Artist', creditsParserRevision: revision + 1 },
+  { videoId: 'old', channel: 'Artist', creditsParserRevision: revision - 1 },
   { videoId: 'trimmed', channel: ' Artist ', lyricist: 'Lyricist', arranger: 'Arranger' },
   { videoId: 'partial', channel: 'Artist Live' },
   { videoId: 'case', channel: 'artist' },
@@ -22,9 +26,10 @@ const records = [
 ];
 
 // Boot the shipped handlers once per call; `button` picks which click to fire.
-function run(button, { channel = '', skip = true, general = false, participants = false, busy = false } = {}) {
+async function run(button, { channel = '', skip = true, general = false, participants = false, busy = false, revisionResponse = { success: true, revision }, runtimeError = null, busyAfterRequest = false } = {}) {
   let result = null, message = null;
   const clicks = {};
+  let requestedRevision = false;
   const element = id => ({ dataset: {}, addEventListener(type, callback) { if (type === 'click') clicks[id] = callback; } });
   const elements = {
     fixCredits: element('fixCredits'),
@@ -35,37 +40,48 @@ function run(button, { channel = '', skip = true, general = false, participants 
     participantsOnly: { checked: participants },
   };
   vm.runInNewContext(handler, {
+    chrome: { runtime: { lastError: runtimeError, sendMessage(message, callback) { requestedRevision = true; assert.equal(message.type, 'getCreditsParserRevision'); callback(revisionResponse); } } },
     document: { getElementById: id => elements[id] }, allData: records,
     window: { CreditTarget }, Date: class extends Date { static now() { return now; } },
-    hasRunningMaintenance: () => busy,
+    hasRunningMaintenance: () => busy || (requestedRevision && busyAfterRequest),
     showJobMessage: (text, options) => { message = { text, options }; },
     historyMessage: (key, fallback) => fallback,
     runFixCredits: (ids, sources, label, held, participantsOnly) => {
       result = { ids: Array.from(ids), sources: { ...sources }, label, held, participantsOnly };
     },
   });
-  clicks[button]();
+  await clicks[button]();
   return { result, message };
 }
 
+(async () => {
 // REQ-1/2/3: exact channel, missing roles, no cooldown or general gate.
-const scoped = run('fixCreditsChannelRun', { channel: '  Artist  ' }).result;
-assert.deepStrictEqual(scoped.ids, ['recent', 'trimmed']);
+const scoped = (await run('fixCreditsChannelRun', { channel: '  Artist  ' })).result;
+assert.deepStrictEqual(scoped.ids, ['recent', 'old', 'trimmed']);
 assert.strictEqual(scoped.held, 0);
 assert.strictEqual(scoped.participantsOnly, false);
-assert.deepStrictEqual(scoped.sources, { recent: 'general', trimmed: 'general' });
-assert.deepStrictEqual(run('fixCreditsChannelRun', { channel: 'Artist - Topic' }).result.ids, ['topic']);
-assert.deepStrictEqual(run('fixCreditsChannelRun', { channel: 'Unknown' }).result.ids, [], 'unknown channel never falls back to all videos');
-assert.deepStrictEqual(run('fixCreditsChannelRun', { channel: 'Artist', skip: false, general: true, participants: true }).result.ids, scoped.ids,
+assert.deepStrictEqual(scoped.sources, { recent: 'general', old: 'general', trimmed: 'general' });
+assert.deepStrictEqual((await run('fixCreditsChannelRun', { channel: 'Artist - Topic' })).result.ids, ['topic']);
+assert.deepStrictEqual((await run('fixCreditsChannelRun', { channel: 'Unknown' })).result.ids, [], 'unknown channel never falls back to all videos');
+assert.deepStrictEqual((await run('fixCreditsChannelRun', { channel: 'Artist', skip: false, general: true, participants: true })).result.ids, scoped.ids,
   'the fill-row checkboxes do not change the channel refetch');
 
 // REQ-5: a blank channel or a running task starts nothing.
 for (const blank of ['', '   ', '\t\n']) {
-  const blankRun = run('fixCreditsChannelRun', { channel: blank });
+  const blankRun = (await run('fixCreditsChannelRun', { channel: blank }));
   assert.strictEqual(blankRun.result, null);
   assert.strictEqual(blankRun.message.options.state, 'error');
 }
-assert.strictEqual(run('fixCreditsChannelRun', { channel: 'Artist', busy: true }).result, null);
+assert.strictEqual((await run('fixCreditsChannelRun', { channel: 'Artist', busy: true })).result, null);
+
+// Revision lookup errors must never fall back to refetching all missing roles.
+for (const revisionResponse of [null, {}, { success: true, revision: 0 }, { success: true, revision: 1.5 }]) {
+  const failed = await run('fixCreditsChannelRun', { channel: 'Artist', revisionResponse });
+  assert.equal(failed.result, null);
+  assert.equal(failed.message.options.state, 'error');
+}
+assert.equal((await run('fixCreditsChannelRun', { channel: 'Artist', runtimeError: { message: 'offline' } })).result, null);
+assert.equal((await run('fixCreditsChannelRun', { channel: 'Artist', busyAfterRequest: true })).result, null);
 
 // REQ-4: the fill-row button keeps its own selection even when a channel is typed.
 for (const channel of ['', 'Artist']) {
@@ -74,7 +90,7 @@ for (const channel of ['', 'Artist']) {
     const inScope = records.filter(v => v.channel && (CreditTarget.isTopicChannelName(v.channel) || general));
     const expected = inScope.filter(v => isTarget(v, { skipChecked: skip, now })).map(v => v.videoId);
     const held = skip ? inScope.filter(v => (participants || CreditTarget.hasMissingCreditRole(v)) && !isTarget(v, { skipChecked: true, now })).length : 0;
-    const actual = run('fixCredits', { channel, skip, general, participants }).result;
+    const actual = (await run('fixCredits', { channel, skip, general, participants })).result;
     assert.deepStrictEqual(actual.ids, expected, 'fill-row selection');
     assert.strictEqual(actual.held, held, 'fill-row held count');
   }
@@ -85,3 +101,5 @@ const repair = html.slice(html.indexOf('id="repairPanel"'), html.indexOf('id="re
 assert.ok(repair.includes('id="fixCreditsChannel"') && repair.includes('id="fixCreditsChannelRun"') && repair.includes('history_creditsChannelNote'));
 assert.strictEqual(html.split('id="fixCreditsChannel"').length, 2);
 console.log('PASS REQ-1..6: channel refetch in Data repair, fill-row selection unchanged');
+
+})().catch(error => { console.error(error); process.exitCode = 1; });
