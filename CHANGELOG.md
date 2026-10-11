@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.60.91 (2026-10-12)
+
+- The External DB enrichment window now fills the browser window instead of stopping at 1180 x 860 px, and the value and source columns widen with it.
+- Its table headers read 役割 / 出所 / 一致度 in Japanese, and MusicBrainz details (match type and review reasons such as "version-mismatch") are shown in Japanese.
+
 ## v1.60.90 (2026-10-12)
 
 - External DB enrichment shows the source as "固定ルール", "同一楽曲の別動画" or "MusicBrainz" in Japanese instead of "rule" or "same-song", and channel rules show their evidence in Japanese when the browser is in Japanese.

@@ -642,8 +642,8 @@
       background: rgba(10, 10, 12, 0.52);
     }
     .enrich-dialog {
-      width: min(1180px, calc(100vw - 36px));
-      height: min(860px, calc(100vh - 36px));
+      width: calc(100vw - 36px);
+      height: calc(100vh - 36px);
       background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border-strong);
@@ -1385,10 +1385,10 @@
               <tr>
                 <th style="width:42px;" data-i18n="history_select">選択</th>
                 <th data-enrich-sort="title" data-i18n="history_videoTitle">動画タイトル</th>
-                <th style="width:260px;" data-enrich-sort="value" data-i18n="history_suggestedValue">補完値</th>
-                <th style="width:100px;" data-enrich-sort="role">role</th>
-                <th style="width:86px;" data-enrich-sort="source">source</th>
-                <th style="width:70px;" data-enrich-sort="sim">sim</th>
+                <th style="width:20%;" data-enrich-sort="value" data-i18n="history_suggestedValue">補完値</th>
+                <th style="width:100px;" data-enrich-sort="role" data-i18n="history_enrichRole">役割</th>
+                <th style="width:24%;" data-enrich-sort="source" data-i18n="history_enrichSource">出所</th>
+                <th style="width:70px;" data-enrich-sort="sim" data-i18n="history_enrichSim">一致度</th>
                 <th style="width:64px;" data-i18n="history_reject">却下</th>
               </tr>
             </thead>

@@ -3969,5 +3969,35 @@
   },
   "history_creditsChannelEmpty": {
     "message": "Enter a channel name"
+  },
+  "history_enrichRole": {
+    "message": "Role"
+  },
+  "history_enrichSource": {
+    "message": "Source"
+  },
+  "history_enrichSim": {
+    "message": "Match"
+  },
+  "history_mbStrict": {
+    "message": "Strict match"
+  },
+  "history_mbFuzzy": {
+    "message": "Fuzzy match"
+  },
+  "history_mbArtistCleanup": {
+    "message": "Matched after cleaning the artist name"
+  },
+  "history_mbAlternateRecording": {
+    "message": "Used another recording"
+  },
+  "history_mbNonStrict": {
+    "message": "Not a strict match"
+  },
+  "history_mbRecordingVersion": {
+    "message": "Version needs checking"
+  },
+  "history_mbVersionMismatch": {
+    "message": "Version does not match"
   }
 }

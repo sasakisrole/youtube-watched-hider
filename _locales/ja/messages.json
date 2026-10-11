@@ -3969,5 +3969,35 @@
   },
   "history_creditsChannelEmpty": {
     "message": "チャンネル名を入力してください"
+  },
+  "history_enrichRole": {
+    "message": "役割"
+  },
+  "history_enrichSource": {
+    "message": "出所"
+  },
+  "history_enrichSim": {
+    "message": "一致度"
+  },
+  "history_mbStrict": {
+    "message": "厳密一致"
+  },
+  "history_mbFuzzy": {
+    "message": "あいまい一致"
+  },
+  "history_mbArtistCleanup": {
+    "message": "アーティスト名を整えて照合"
+  },
+  "history_mbAlternateRecording": {
+    "message": "別の録音を採用"
+  },
+  "history_mbNonStrict": {
+    "message": "厳密一致ではない"
+  },
+  "history_mbRecordingVersion": {
+    "message": "版の確認が必要"
+  },
+  "history_mbVersionMismatch": {
+    "message": "版が一致しない"
   }
 }

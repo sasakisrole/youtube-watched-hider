@@ -598,6 +598,20 @@
     return candidates;
   }
 
+  // MusicBrainz match stages and review reasons arrive as English codes; unknown codes stay as is.
+  const MB_DETAIL_LABELS = Object.freeze({
+    get 'strict'() { return scriptMessage('history_mbStrict', '厳密一致'); },
+    get 'fuzzy'() { return scriptMessage('history_mbFuzzy', 'あいまい一致'); },
+    get 'artist-name-cleanup'() { return scriptMessage('history_mbArtistCleanup', 'アーティスト名を整えて照合'); },
+    get 'alternate-recording'() { return scriptMessage('history_mbAlternateRecording', '別の録音を採用'); },
+    get 'non-strict-match'() { return scriptMessage('history_mbNonStrict', '厳密一致ではない'); },
+    get 'recording-version'() { return scriptMessage('history_mbRecordingVersion', '版の確認が必要'); },
+    get 'version-mismatch'() { return scriptMessage('history_mbVersionMismatch', '版が一致しない'); },
+  });
+  function mbDetailLabel(code) {
+    return Object.prototype.hasOwnProperty.call(MB_DETAIL_LABELS, code) ? MB_DETAIL_LABELS[code] : code;
+  }
+
   function candidateFromSong(record, song, sim, source, detail, matchPolicy) {
     if (!song || sim < REVIEW_SIM_THRESHOLD) return null;
     const policy = matchPolicy || {};
@@ -614,7 +628,8 @@
       lyricist: song.lyricist || '',
       arranger: song.arranger || '',
       source,
-      sourceDetail: [detail, policy.manualReviewReason, ...Object.entries(policy.roleRecordingIds || {})
+      sourceDetail: [mbDetailLabel(detail), String(policy.manualReviewReason || '').split(',').filter(Boolean).map(mbDetailLabel).join('、'),
+        ...Object.entries(policy.roleRecordingIds || {})
         .filter(([role]) => CREDIT_ROLES.includes(role))
         .map(([role, id]) => `${CREDIT_ROLE_LABELS[role]}: https://musicbrainz.org/recording/${id}`)].filter(Boolean).join(' / '),
       matchedTitle: song.title || '',

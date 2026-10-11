@@ -276,6 +276,34 @@ const golden = {
     "固定ルール",
     "Fixed rule"
   ],
+  "history_mbStrict": [
+    "厳密一致",
+    "Strict match"
+  ],
+  "history_mbFuzzy": [
+    "あいまい一致",
+    "Fuzzy match"
+  ],
+  "history_mbArtistCleanup": [
+    "アーティスト名を整えて照合",
+    "Matched after cleaning the artist name"
+  ],
+  "history_mbAlternateRecording": [
+    "別の録音を採用",
+    "Used another recording"
+  ],
+  "history_mbNonStrict": [
+    "厳密一致ではない",
+    "Not a strict match"
+  ],
+  "history_mbRecordingVersion": [
+    "版の確認が必要",
+    "Version needs checking"
+  ],
+  "history_mbVersionMismatch": [
+    "版が一致しない",
+    "Version does not match"
+  ],
   "history_scripts_another_video_of_the_same_song_45": [
     "同一楽曲の別動画",
     "Another video of the same song"

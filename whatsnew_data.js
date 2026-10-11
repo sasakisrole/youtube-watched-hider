@@ -3,6 +3,15 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.60.91",
+    "date": "2026-10-12",
+    "summary": "",
+    "points": [
+      "The External DB enrichment window now fills the browser window instead of stopping at 1180 x 860 px, and the value and source columns widen with it.",
+      "Its table headers read 役割 / 出所 / 一致度 in Japanese, and MusicBrainz details (match type and review reasons such as \"version-mismatch\") are shown in Japanese."
+    ]
+  },
+  {
     "version": "1.60.90",
     "date": "2026-10-12",
     "summary": "",
