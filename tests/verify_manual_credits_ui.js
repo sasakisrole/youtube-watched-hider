@@ -159,8 +159,10 @@ async function testPure() {
     confirmText.includes(`処理予定 3件、推定所要時間 約${expectedMinutes.minMinutes}〜${expectedMinutes.maxMinutes}分`
       + `（最大 約${preCount.videoCount * H.ENRICH_REQUESTS_PER_VIDEO_MAX} 回の通信）`));
   const rows = [base('partial', { composer: 'Known', creditsRaw: '' }), base('raw'), base('empty', { creditsRaw: '' }),
-    base('complete', { composer: 'A', lyricist: 'B', arranger: 'C' }), base('lookup', { title: 'Needle', channel: 'Special' })];
-  check('rows include context+missing only', H.getManualReviewRows(rows).map((r) => r.videoId).join(',') === 'partial,raw,lookup');
+    base('complete', { composer: 'A', lyricist: 'B', arranger: 'C' }), base('lookup', { title: 'Needle', channel: 'Special' }),
+    base('handDone', { composer: 'A', lyricist: 'B', arranger: 'C', creditRoleSources: { composer: 'manual' } })];
+  check('rows include context+missing, plus completed videos with a manual role',
+    H.getManualReviewRows(rows).map((r) => r.videoId).join(',') === 'partial,raw,lookup,handDone');
   check('rows search title', H.getManualReviewRows(rows, 'needle')[0].videoId === 'lookup');
   check('rows search channel', H.getManualReviewRows(rows, 'special')[0].videoId === 'lookup');
   check('rows search videoId', H.getManualReviewRows(rows, 'lookup')[0].videoId === 'lookup');

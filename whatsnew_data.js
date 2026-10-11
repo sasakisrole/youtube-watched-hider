@@ -3,6 +3,14 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.60.82",
+    "date": "2026-10-11",
+    "summary": "",
+    "points": [
+      "Videos whose credits were completed by hand stay in manual review by video, so their manual entries can still be edited or removed after the page is reopened."
+    ]
+  },
+  {
     "version": "1.60.81",
     "date": "2026-10-11",
     "summary": "",

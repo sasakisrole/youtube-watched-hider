@@ -206,8 +206,13 @@
   }
 
   function getManualReviewRows(records, search = '') {
+    const api = window.CreditTarget;
     return (Array.isArray(records) ? records : []).filter((record) => {
-      if (!record || sharedMissingCreditRoles(record).length === 0) return false;
+      if (!record) return false;
+      // A video completed by hand stays listed so its manual entries can still be edited or removed.
+      const hasManualRole = !!(api && typeof api.effectiveRoleSource === 'function')
+        && CREDIT_ROLES.some((role) => api.effectiveRoleSource(record, role) === 'manual');
+      if (sharedMissingCreditRoles(record).length === 0 && !hasManualRole) return false;
       const hasContext = !isBlank(record.creditsRaw)
         || CREDIT_ROLES.some((role) => !isBlank(record[role]));
       return hasContext && manualRecordMatchesSearch(record, search);

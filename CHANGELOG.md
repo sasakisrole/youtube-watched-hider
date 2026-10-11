@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.60.82 (2026-10-11)
+
+- Videos whose credits were completed by hand stay in manual review by video, so their manual entries can still be edited or removed after the page is reopened.
+
 ## v1.60.81 (2026-10-11)
 
 - Designate a name as a performer or label in manual review by name. It moves out of unknown roles into the corresponding analysis list without changing saved composer, lyricist or arranger credits. Undo designations from the designated names list.
