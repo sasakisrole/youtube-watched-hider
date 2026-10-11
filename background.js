@@ -2157,7 +2157,7 @@ const CREDIT_ROLE_KEYWORDS = {
   arranger: ['arrangers', 'arranged by', 'arrangement', 'recording arranger', 'arranger', 'arrange', '編曲家', '編曲者', '編曲'],
 };
 
-const CREDIT_KNOWN_LABEL = String.raw`(?:music\s*(?:&|＆|and|\/)\s*(?:words|lyrics?)\s*(?:&|＆|and|\/)\s*(?:arrangement|arrangers?|arrange)|(?:作詞|作詩|作曲|編曲)(?:(?:作詞|作詩|作曲|編曲)|絵|動画|映像|イラスト)+|(?:作詞|作詩|作曲|編曲)(?:\s*[・&＆/／]?\s*(?:作詞|作詩|作曲|編曲))+|作編曲|(?:words|lyrics?)\s*(?:&|and|\/)\s*music|music\s*(?:&|and|\/)\s*(?:words|lyrics?)|compose(?:r)?\s*(?:&|and|\/|／)\s*arrange(?:r)?|composer\s*[,，]?\s*(?:writer|lyricist)|composer\s+lyricist|composers?|composed\s+by|composition|compose|music\s+by|original\s+music|music\s+composer|lyricists?|lyrics\s+by|written\s+by|lyrics?|songwriters?|words|arrangers?|arranged\s+by|arrangement|recording\s+arranger|arrange|作詞家|作詞者|作詞|作詩|作曲家|作曲者|作曲|編曲家|編曲者|編曲)`;
+const CREDIT_KNOWN_LABEL = String.raw`(?:music\s*(?:&|＆|and|\/)\s*(?:words|lyrics?)\s*(?:&|＆|and|\/)\s*(?:arrangement|arrangers?|arrange)|(?:作詞|作詩|作曲|編曲)(?:(?:作詞|作詩|作曲|編曲)|絵|動画|映像|イラスト)+|(?:作詞|作詩|作曲|編曲)(?:\s*[・&＆/／]?\s*(?:作詞|作詩|作曲|編曲))+|作[（(]編[）)]曲|作\s*[・/／]\s*編曲|作編曲|(?:words|lyrics?)\s*(?:&|and|\/)\s*music|music\s*(?:&|and|\/)\s*(?:words|lyrics?)|compose(?:r)?\s*(?:&|and|\/|／)\s*arrange(?:r)?|composer\s*[,，]?\s*(?:writer|lyricist)|composer\s+lyricist|composers?|composed\s+by|composition|compose|music\s+by|original\s+music|music\s+composer|lyricists?|lyrics\s+by|written\s+by|lyrics?|songwriters?|words|arrangers?|arranged\s+by|arrangement|recording\s+arranger|arrange|作詞家|作詞者|作詞|作詩|作曲家|作曲者|作曲|編曲家|編曲者|編曲)`;
 // Unknown role tokens can delimit a list but never imply a musical role.
 // Unknown roles in a comma list may span words ("Double Bass", "Mixing  Engineer");
 // they only bound the list and never assign a role themselves. Role words are
@@ -2166,10 +2166,12 @@ const CREDIT_LIST_ROLE_FREE_WORD = String.raw`(?!(?:compos|lyric|arrang|music|wo
 const CREDIT_LIST_ITEM = String.raw`(?:${CREDIT_KNOWN_LABEL}|associated\s+performer|re-\s*mixer|[a-z][a-z0-9_-]*|${CREDIT_LIST_ROLE_FREE_WORD}(?:\s+${CREDIT_LIST_ROLE_FREE_WORD}){1,2})`;
 const CREDIT_LABEL_TOKEN_RE = new RegExp(String.raw`(?:^|[\s/／|｜;；]\s*)((?:${CREDIT_LIST_ITEM}\s*[,，、]\s*)+${CREDIT_LIST_ITEM}|${CREDIT_KNOWN_LABEL})\s*[:：]`, 'giu');
 const CREDIT_KNOWN_LABEL_RE = new RegExp(String.raw`^(?:${CREDIT_KNOWN_LABEL})$`, 'iu');
+const CREDIT_DASH_LABEL_LINE_RE = new RegExp(String.raw`^\s*(${CREDIT_KNOWN_LABEL})\s+[-–—]\s+(\S.*)$`, 'iu');
 // A single ASCII label token followed by a colon is also a segment boundary,
 // even when it is not one of the credit roles above (for example Vocal: or
 // Mix:). It is a boundary only; unknown labels never create role values.
-const CREDIT_UNKNOWN_LABEL_BOUNDARY_RE = /(?:^|[\s/／|｜;；])(?=(?:associated\s+performer|re-\s*mixer|[A-Za-z][A-Za-z0-9_-]*|【[^】\r\n]+】|\[[^\]\r\n]+\])\s*[:：])/giu;
+// A URL scheme is not a label, so "Name (X: https://...)" keeps the name.
+const CREDIT_UNKNOWN_LABEL_BOUNDARY_RE = /(?:^|[\s/／|｜;；])(?!https?\s*:)(?=(?:associated\s+performer|re-\s*mixer|[A-Za-z][A-Za-z0-9_-]*|【[^】\r\n]+】|\[[^\]\r\n]+\])\s*[:：])/giu;
 
 function escapeRegex(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -2194,7 +2196,7 @@ function rolesForCreditLabel(label) {
   }
   const labelLower = label.toLowerCase();
   const roles = [];
-  if (/作編曲|作曲\s*[・&＆/／]\s*編曲|compose(?:r)?\s*(?:&|and|\/|／)\s*arrange(?:r)?/iu.test(labelLower)) {
+  if (/作[（(]編[）)]曲|作\s*[・/／]\s*編曲|作編曲|作曲\s*[・&＆/／]\s*編曲|compose(?:r)?\s*(?:&|and|\/|／)\s*arrange(?:r)?/iu.test(labelLower)) {
     roles.push('composer', 'arranger');
   }
   if (/(?:words|lyrics?)\s*(?:&|＆|and|\/)\s*music|music\s*(?:&|＆|and|\/)\s*(?:words|lyrics?)/iu.test(labelLower)) {
@@ -2210,7 +2212,10 @@ function rolesForCreditLabel(label) {
 }
 
 function normalizeCreditLabelFormatting(line) {
-  const unbulleted = line.replace(/^[ \t]*[・•●■◆▶*\-]\uFE0F?\uFE0E?[ \t]*/u, '');
+  let unbulleted = line.replace(/^[ \t]*[・•●■◆▶*\-]\uFE0F?\uFE0E?[ \t]*/u, '');
+  // Only a whole line "Composer - Name" is a dash label; inline dashes stay prose.
+  const dashLabel = unbulleted.match(CREDIT_DASH_LABEL_LINE_RE);
+  if (dashLabel) unbulleted = dashLabel[1] + ': ' + dashLabel[2];
   return unbulleted.replace(/(^|[\s/／|｜;；])(?:【([^】\r\n]+)】|\[([^\]\r\n]+)\])\s*[:：]/gu,
     (whole, boundary, japaneseLabel, asciiLabel) => {
       const label = (japaneseLabel || asciiLabel).trim();

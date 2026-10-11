@@ -52,5 +52,30 @@ for (const input of ['【See Composer: Alice / Vocal: Bob】', '【Notes [Compos
 for (const input of ['[Notes [Info] [Composer]: Alice / Vocal: Bob]', '【Notes 【Info】 [Composer]: Alice / Vocal: Bob】']) {
   check('nested wrappers cannot expose a credit ' + input, () => assert.equal(parse(input).composer, ''));
 }
+check('OpenTracks 作（編）曲 credits composer and arranger', () => {
+  const r = parse('フリーBGM「蒼白な月影」／作（編）曲 ： まんぼう二等兵\n作曲者プレイリスト https://www.youtube.com/playlist?list=x', '蒼白な月影｜フリーBGM OpenTracks');
+  assert.equal(r.composer, 'まんぼう二等兵'); assert.equal(r.arranger, 'まんぼう二等兵'); assert.equal(r.lyricist, '');
+});
+for (const label of ['作(編)曲', '作・編曲', '作／編曲']) {
+  check('composer-arranger label ' + label, () => {
+    const r = parse(label + '：Alice');
+    assert.equal(r.composer, 'Alice'); assert.equal(r.arranger, 'Alice');
+  });
+}
+check('a link in parentheses keeps the name', () => {
+  assert.equal(parse('Composer: EmoCosine (X: https://x.com/EmoCosine)').composer, 'EmoCosine');
+  assert.equal(parse('作曲：Alice (Twitter: https://twitter.com/alice)').composer, 'Alice');
+});
+check('an unknown label still ends the value', () => assert.equal(parse('Composer: Alice / Vocal: Bob').composer, 'Alice'));
+check('whole-line dash label', () => {
+  assert.equal(parse('Composer - Cosmograph').composer, 'Cosmograph');
+  assert.equal(parse('・Arranger – Bob').arranger, 'Bob');
+});
+for (const input of ['Notes - composer stuff', 'Music Video - Carol', 'Title - Composer', 'Song Composer - Alice', 'Composer-Alice']) {
+  check('dash outside a whole-line label is not a credit ' + input, () => {
+    const r = parse(input);
+    assert.equal(r.composer + r.lyricist + r.arranger, '');
+  });
+}
 console.log(`${passed} passed, ${failed} failed`);
 process.exitCode = failed ? 1 : 0;

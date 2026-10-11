@@ -3,6 +3,17 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.60.84",
+    "date": "2026-10-11",
+    "summary": "",
+    "points": [
+      "Read composer credits written as \"作（編）曲 : Name\" (OpenTracks / DOVA-SYNDROME) and \"作・編曲: Name\", crediting both composer and arranger.",
+      "Keep a credited name followed by a link in parentheses, such as \"Composer: Name (X: https://...)\". Previously the link ended the name and nothing was saved.",
+      "Read a whole line \"Composer - Name\" as a credit. A dash elsewhere in a line is still not treated as a label.",
+      "Videos already read with nothing found are not read again for 180 days or more, so they fill in only after their credits are fetched again with \"Skip checked\" turned off."
+    ]
+  },
+  {
     "version": "1.60.83",
     "date": "2026-10-11",
     "summary": "",

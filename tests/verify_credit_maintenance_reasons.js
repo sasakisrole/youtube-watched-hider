@@ -31,7 +31,7 @@ check('reason unknown: unscoped evidence among song sections', () => {
   assert.equal(analyze('Composer: Contributor One\nSong: Beta\nLyricist: Contributor Two').reasons.composer, 'unknown');
 });
 check('unrecognized role-like text is unknown rather than absent', () => {
-  assert.equal(analyze('Composer - Contributor One').reasons.composer, 'unknown');
+  assert.equal(analyze('Composer = Contributor One').reasons.composer, 'unknown');
   assert.equal(analyze('[Notes [Composer]: Contributor One]').reasons.composer, 'unknown');
 });
 check('mixed rejected and excluded evidence does not guess a cause', () => {

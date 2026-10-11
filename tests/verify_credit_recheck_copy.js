@@ -153,7 +153,7 @@ async function main() {
     ['scope-mismatch', '[Original]\nComposer: Original credit', ['[Original]', 'Composer: Original credit']],
     ['scope-mismatch', 'Song: Beta\nComposer: Other credit', ['Song: Beta', 'Composer: Other credit']],
     ['conflict', 'Song: Alpha\nComposer: First credit\nSong: Alpha\nComposer: Second credit', ['Song: Alpha', 'Composer: First credit', 'Song: Alpha', 'Composer: Second credit']],
-    ['unknown', 'Composer - Unsupported credit', ['Composer - Unsupported credit']],
+    ['unknown', 'Composer = Unsupported credit', ['Composer = Unsupported credit']],
   ];
   for (const [reason, description, evidence] of heldCases) {
     await check('REQ-2/4: held reason and evidence ' + reason + ' / ' + description.split('\n')[0], async () => {
