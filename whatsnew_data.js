@@ -3,6 +3,17 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.60.86",
+    "date": "2026-10-11",
+    "summary": "",
+    "points": [
+      "\"Fill credits from description\" can be limited to one channel. Type or pick a channel name and only its videos with an empty role are read again, ignoring \"Skip checked\" and \"Include general\". Use it to refill videos read before a parser fix.",
+      "Read colonless credit lines such as \"Music & Lyrics by Name\", \"Music by Name\" and \"Arranged by Name\". Lines such as \"Original by\", \"Remix by\" or \"Illustration by\" are not credits.",
+      "A handle after a credited name (\"Name @handle\") is dropped from the saved name.",
+      "Add channel composer rules for 19 single-composer channels (for example Masafumi Takada, Toby Fox, a_hisa, Yuki Kajiura, Sakuzyo). A rule now proposes its composer even when the description has no credit line; those videos are not looked up on MusicBrainz. Rule proposals are still reviewed before saving."
+    ]
+  },
+  {
     "version": "1.60.85",
     "date": "2026-10-11",
     "summary": "",

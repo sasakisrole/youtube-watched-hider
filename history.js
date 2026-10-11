@@ -1332,6 +1332,23 @@ function runFixCredits(videoIds, sources, label, heldBack, participantsOnly = fa
   port.postMessage({ type: 'START', videoIds, sources, force: false, participantsOnly });
 }
 
+// Refresh suggestions on focus so imports and reloads are reflected.
+const fixCreditsChannelInput = document.getElementById('fixCreditsChannel');
+if (fixCreditsChannelInput) {
+  fixCreditsChannelInput.addEventListener('focus', () => {
+    const list = document.getElementById('fixCreditsChannels');
+    if (!list) return;
+    const names = [...new Set(allData.map(v => (v.channel || '').trim()).filter(Boolean))].sort();
+    const options = document.createDocumentFragment();
+    for (const name of names) {
+      const option = document.createElement('option');
+      option.value = name;
+      options.appendChild(option);
+    }
+    list.replaceChildren(options);
+  });
+}
+
 const fixCreditsBtn = document.getElementById('fixCredits');
 if (fixCreditsBtn) {
   fixCreditsBtn.addEventListener('click', () => {
@@ -1354,6 +1371,21 @@ if (fixCreditsBtn) {
     const includeGen = !!(includeGeneral && includeGeneral.checked);
     const sources = {};
     const participantsOnly = !!document.getElementById('participantsOnly')?.checked;
+    const channelName = (document.getElementById('fixCreditsChannel')?.value || '').trim();
+    if (channelName) {
+      // Explicit channel scope bypasses both the channel-type gate and cooldown.
+      // Keep the fetch mode unchanged; scope always requires a missing credit role.
+      const targets = allData
+        .filter(v => (v.channel || '').trim() === channelName
+          && window.CreditTarget.hasMissingCreditRole(v))
+        .map(v => {
+          sources[v.videoId] = window.CreditTarget.isTopicChannelName(v.channel) ? 'topic' : 'general';
+          return v.videoId;
+        });
+      const label = `${historyMessage('history_enrich_credits_label', '概要欄からクレジット補完')} (${channelName})`;
+      runFixCredits(targets, sources, label, 0, participantsOnly);
+      return;
+    }
     const isTarget = participantsOnly ? window.CreditTarget.isParticipantCreditsTarget : window.CreditTarget.isFixCreditsTarget;
     // Role-unit targeting + re-fetch cool-down (HANDOFF §3.1/§3.4 lightweight).
     // OLD behavior excluded a video as soon as ANY role or creditsRaw was present,

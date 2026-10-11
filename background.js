@@ -2137,6 +2137,8 @@ function cleanCreditLine(s) {
   out = out.replace(/[\(（][^()（）]*(?:https?:\/\/|twitter\.com|x\.com|t\.co\/|Twitter\s*[:：])[^()（）]*[\)）]/gi, '');
   // Strip bare URLs that may remain
   out = out.replace(/https?:\/\/\S+/gi, '');
+  // A handle after a name ("picco @picco0817") is contact info; a lone handle stays and is rejected later.
+  out = out.replace(/(\S)\s+[@＠][A-Za-z0-9_.]+(?=\s*(?:$|[,、，\/／]))/gu, '$1');
   // Collapse whitespace and trailing separator junk
   out = out.replace(/\s+/g, ' ').replace(/\s*([,、，\/／])\s*/g, '$1').replace(/[,、，\/／]+$/, '').trim();
   // Strip trailing dashes/middots left over after URL removal
@@ -2167,6 +2169,8 @@ const CREDIT_LIST_ITEM = String.raw`(?:${CREDIT_KNOWN_LABEL}|associated\s+perfor
 const CREDIT_LABEL_TOKEN_RE = new RegExp(String.raw`(?:^|[\s/／|｜;；]\s*)((?:${CREDIT_LIST_ITEM}\s*[,，、]\s*)+${CREDIT_LIST_ITEM}|${CREDIT_KNOWN_LABEL})\s*[:：]`, 'giu');
 const CREDIT_KNOWN_LABEL_RE = new RegExp(String.raw`^(?:${CREDIT_KNOWN_LABEL})$`, 'iu');
 const CREDIT_DASH_LABEL_LINE_RE = new RegExp(String.raw`^\s*(${CREDIT_KNOWN_LABEL})\s+[-–—]\s+(\S.*)$`, 'iu');
+const CREDIT_BY_ROLE_WORD = String.raw`(?:music|lyrics?|words|compos(?:ed|ition)|arrange(?:d|ment)?|written)`;
+const CREDIT_BY_LINE_RE = new RegExp(String.raw`^\s*(${CREDIT_BY_ROLE_WORD}(?:\s*(?:&|＆|and|\/)\s*${CREDIT_BY_ROLE_WORD})*)\s+by\s+(\S.*)$`, 'iu');
 // A single ASCII label token followed by a colon is also a segment boundary,
 // even when it is not one of the credit roles above (for example Vocal: or
 // Mix:). It is a boundary only; unknown labels never create role values.
@@ -2216,6 +2220,12 @@ function normalizeCreditLabelFormatting(line) {
   // Only a whole line "Composer - Name" is a dash label; inline dashes stay prose.
   const dashLabel = unbulleted.match(CREDIT_DASH_LABEL_LINE_RE);
   if (dashLabel) unbulleted = dashLabel[1] + ': ' + dashLabel[2];
+  // "Music & Lyrics by Name" without a colon; only labels that are already known become credits.
+  const byLabel = !dashLabel && unbulleted.match(CREDIT_BY_LINE_RE);
+  if (byLabel) {
+    const label = [byLabel[1] + ' by', byLabel[1]].find(candidate => CREDIT_KNOWN_LABEL_RE.test(candidate));
+    if (label) unbulleted = label + ': ' + byLabel[2];
+  }
   return unbulleted.replace(/(^|[\s/／|｜;；])(?:【([^】\r\n]+)】|\[([^\]\r\n]+)\])\s*[:：]/gu,
     (whole, boundary, japaneseLabel, asciiLabel) => {
       const label = (japaneseLabel || asciiLabel).trim();

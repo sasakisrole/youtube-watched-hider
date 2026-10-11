@@ -1249,6 +1249,9 @@
         <span class="toolbar-label" data-i18n="history_complete">補完</span>
         <button class="sort-btn" id="fixChannels" data-i18n-title="history_fillChannelsHint" title="oEmbed APIでチャンネル名を補正（未記録のみ）" data-i18n="history_enrich_channels_label">チャンネル名を補完</button>
         <button class="sort-btn" id="fixCredits" data-i18n-title="history_fillCreditsHint" title="動画の作曲・作詞・編曲を概要欄から補完（ラベル行のみ採用）" data-i18n="history_enrich_credits_label">概要欄からクレジット補完</button>
+        <label class="chk" for="fixCreditsChannel"><span data-i18n="history_creditsChannel">チャンネルを指定</span></label>
+        <input type="text" id="fixCreditsChannel" list="fixCreditsChannels" data-i18n-title="history_creditsChannelHint" title="入力時は前後の空白を除いて完全一致するチャンネルの、作曲・作詞・編曲のどれかが空の動画だけを再取得します。チェック済みスキップと一般も含めるの設定は無視します。空欄なら通常の対象です。">
+        <datalist id="fixCreditsChannels"></datalist>
         <button class="sort-btn enrich-btn" id="enrichCredits" data-i18n-title="history_externalCreditsHint" title="未割当creditsRawを外部DB照合で補完">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 12H3"></path><path d="M16 6H3"></path><path d="M16 18H3"></path><path d="M18 9v6"></path><path d="M21 12h-6"></path></svg>
           <span data-i18n="history_enrichTitle">クレジット補完（外部DB）</span>

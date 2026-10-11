@@ -3954,5 +3954,11 @@
   },
   "history_manualNameMore": {
     "message": "Show more (remaining: $1)"
+  },
+  "history_creditsChannel": {
+    "message": "Specify a channel"
+  },
+  "history_creditsChannelHint": {
+    "message": "When entered, refetch only videos with a missing composer, lyricist or arranger from the exact channel name, ignoring leading and trailing spaces. Skip checked and Include general channels are ignored. Leave blank for normal targeting."
   }
 }

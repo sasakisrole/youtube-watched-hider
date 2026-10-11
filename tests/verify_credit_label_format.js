@@ -77,5 +77,23 @@ for (const input of ['Notes - composer stuff', 'Music Video - Carol', 'Title - C
     assert.equal(r.composer + r.lyricist + r.arranger, '');
   });
 }
+check('colonless by labels', () => {
+  const r = parse('- Music & Lyrics by picco @picco0817\n- Vocal by Kapi @coffeecapi\n- Illustration by Futaba https://x.com/h');
+  assert.equal(r.composer, 'picco'); assert.equal(r.lyricist, 'picco'); assert.equal(r.arranger, '');
+  assert.equal(parse('Music by Chaba').composer, 'Chaba');
+  assert.equal(parse('Composed by Carol').composer, 'Carol');
+  assert.equal(parse('Arranged by Bob').arranger, 'Bob');
+  assert.equal(parse('Lyrics by Alice').lyricist, 'Alice');
+});
+for (const input of ['Original by Nor', 'Remix by SYAYO', 'Illustration by Alice', 'Collaboration by uma', 'The music by the river']) {
+  check('non-role or prose by line is not a credit ' + input, () => {
+    const r = parse(input);
+    assert.equal(r.composer + r.lyricist + r.arranger, '');
+  });
+}
+check('a handle after a name is dropped, a lone handle is rejected', () => {
+  assert.equal(parse('Composer: Alice @alice').composer, 'Alice');
+  assert.equal(parse('Composer: @alice').composer, '');
+});
 console.log(`${passed} passed, ${failed} failed`);
 process.exitCode = failed ? 1 : 0;

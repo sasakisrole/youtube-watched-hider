@@ -203,6 +203,18 @@ async function main() {
   check('REQ-3 an unlisted case variant does not receive a rule candidate',
     !unmatchedCandidate && result.mbCalls === 1);
 
+  const noHint = (videoId, channel) => ({ ...makeRecord(videoId, channel), creditsRaw: '' });
+  const ruleOnly = await generate([
+    makeRecord('hinted', matchingRule.channel),
+    noHint('plain-rule', matchingRule.channel),
+    noHint('plain-other', 'Other Artist - Topic'),
+  ]);
+  const plainRule = ruleOnly.candidates.find((candidate) => candidate.videoId === 'plain-rule');
+  check('REQ-6 a rule channel video without credit text still receives the rule candidate',
+    plainRule && plainRule.source === 'rule' && plainRule.composer === matchingRule.composer);
+  check('REQ-7 a video without credit text on a channel with no rule gets nothing and no lookup',
+    !ruleOnly.candidates.some((candidate) => candidate.videoId === 'plain-other') && ruleOnly.mbCalls === 0);
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exitCode = fail ? 1 : 0;
 }

@@ -1816,6 +1816,16 @@
           }
         }
 
+        // A rule names the channel's composer, so it needs no credit text in the description.
+        // These videos stay out of the MusicBrainz groups, which still require that text.
+        const groupedIds = new Set(Array.from(allGroups.values()).flat().map((video) => video.videoId));
+        for (const record of records) {
+          if (this.abortRequested) break;
+          const rule = ruleByChannel.get(record.channel || '');
+          if (!rule || groupedIds.has(record.videoId) || !needsCreditEnrichment(record, { requireRawHint: false })) continue;
+          applyCandidate(getState(record), createRuleCandidate(record, rule));
+        }
+
         // Local transfers need neither a raw-credit hint nor a network-work limit.
         for (const { record, candidate } of sameSongCandidates) {
           if (this.abortRequested) break;

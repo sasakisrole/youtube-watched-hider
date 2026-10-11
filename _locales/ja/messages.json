@@ -3954,5 +3954,11 @@
   },
   "history_manualNameMore": {
     "message": "続きを表示（残り $1曲）"
+  },
+  "history_creditsChannel": {
+    "message": "チャンネルを指定"
+  },
+  "history_creditsChannelHint": {
+    "message": "入力時は前後の空白を除いて完全一致するチャンネルの、作曲・作詞・編曲のどれかが空の動画だけを再取得します。チェック済みスキップと一般も含めるの設定は無視します。空欄なら通常の対象です。"
   }
 }
