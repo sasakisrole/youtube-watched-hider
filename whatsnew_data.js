@@ -3,6 +3,15 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.60.83",
+    "date": "2026-10-11",
+    "summary": "",
+    "points": [
+      "Manual review by name now includes songs with some roles already filled, keeping other unassigned names available after the first save. A name listed several times in the Topic credit line stays available until it fills that many roles (for example composer and lyricist); performer or label names are excluded.",
+      "Bulk saving fills only an empty chosen role. Existing values and sources stay unchanged; the result counts unsaved songs and explains when the chosen role was already filled."
+    ]
+  },
+  {
     "version": "1.60.82",
     "date": "2026-10-11",
     "summary": "",

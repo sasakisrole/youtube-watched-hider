@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.60.83 (2026-10-11)
+
+- Manual review by name now includes songs with some roles already filled, keeping other unassigned names available after the first save. A name listed several times in the Topic credit line stays available until it fills that many roles (for example composer and lyricist); performer or label names are excluded.
+- Bulk saving fills only an empty chosen role. Existing values and sources stay unchanged; the result counts unsaved songs and explains when the chosen role was already filled.
+
 ## v1.60.82 (2026-10-11)
 
 - Videos whose credits were completed by hand stay in manual review by video, so their manual entries can still be edited or removed after the page is reopened.

@@ -79,7 +79,7 @@ async function main() {
   });
   await check('REQ-6 stale rows and invalid role cannot trigger bulk overwrite', async () => {
     const records = [target()]; const ui = load(records);
-    records[0].composer = 'Someone Else';
+    records[0].arranger = 'Someone Else';
     await ui.controller.saveManualNameGroup('alice', 'arranger', new Set(['target']));
     await ui.controller.saveManualNameGroup('alice', 'invalid', new Set(['target']));
     assert.equal(ui.counters.rpc.length, 0);

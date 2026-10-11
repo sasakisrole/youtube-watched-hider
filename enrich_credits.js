@@ -226,12 +226,35 @@
     return api.splitCreditField(record.creditsRaw).filter(name => api.rawCreditKind(name, record) === 'unknown');
   }
 
+  // Name review also includes partially credited songs; automatic donor matching
+  // keeps using the analyzer-compatible unassignedNames above.
+  function manualUnassignedNames(record) {
+    const api = window.CreditTarget;
+    if (!record || !record.creditsRaw || !CREDIT_ROLES.some(role => isBlank(record[role]))) return [];
+    // Topic lines repeat a name once per role it holds, so a name stays reviewable
+    // until it fills as many role fields as it is listed.
+    const placed = new Map();
+    for (const role of CREDIT_ROLES) {
+      for (const key of new Set(api.splitCreditField(record[role]).map(api.creditNameKey))) {
+        placed.set(key, (placed.get(key) || 0) + 1);
+      }
+    }
+    const listed = new Map();
+    for (const name of api.splitCreditField(record.creditsRaw)) {
+      if (api.rawCreditKind(name, record) !== 'unknown') continue;
+      const key = api.creditNameKey(name);
+      if (!listed.has(key)) listed.set(key, { name, count: 0 });
+      listed.get(key).count++;
+    }
+    return [...listed].filter(([key, item]) => item.count > (placed.get(key) || 0)).map(([, item]) => item.name);
+  }
+
   function getManualNameGroups(records, search = '') {
     const api = window.CreditTarget;
     const groups = new Map();
     for (const record of records || []) {
       if (!manualRecordMatchesSearch(record, search)) continue;
-      for (const name of unassignedNames(record)) {
+      for (const name of manualUnassignedNames(record)) {
         const key = api.creditNameKey(name);
         if (!groups.has(key)) groups.set(key, { key, name, records: [], references: [] });
         const group = groups.get(key);
@@ -1022,10 +1045,9 @@
 
     async saveManualNameGroup(nameKey, role, selectedIds) {
       if (this.manualNameSaving || !CREDIT_ROLES.includes(role)) return;
-      const group = getManualNameGroups(this.getRecords(), this.manualSearch).find(g => g.key === nameKey);
-      if (!group) return;
-      const selected = new Set(selectedIds);
-      const rows = group.records.filter(record => selected.has(record.videoId));
+      // Keep the checked snapshot count even if a reload changed eligibility.
+      const rows = [...new Set(selectedIds)].map(videoId => ({ videoId }));
+      if (!rows.length) return;
       this.manualNameSaving = true;
       if (this.manualStatusEl) this.manualStatusEl.textContent = scriptMessage('history_scripts_saving_23', '保存しています。');
       if (this.manualListEl) {
@@ -1035,13 +1057,14 @@
       }
       if (this.manualGroupingEl) this.manualGroupingEl.disabled = true;
       if (this.manualSearchEl) this.manualSearchEl.disabled = true;
-      let saved = 0;
+      let saved = 0, occupied = 0;
       try {
         for (const snapshot of rows) {
           // Reloads may replace objects; resolve the current record before each write.
           const record = this.getRecords().find(row => row.videoId === snapshot.videoId);
-          const name = unassignedNames(record).find(value => window.CreditTarget.creditNameKey(value) === nameKey);
-          if (!name || !sharedMissingCreditRoles(record).includes(role)) continue;
+          if (record && !isBlank(record[role])) { occupied++; continue; }
+          const name = manualUnassignedNames(record).find(value => window.CreditTarget.creditNameKey(value) === nameKey);
+          if (!name) continue;
           const result = await this.performManualMutation(record, role, name, { deferReload: true });
           if (result && result.updated === true) saved++;
         }
@@ -1050,7 +1073,7 @@
         if (this.manualGroupingEl) this.manualGroupingEl.disabled = false;
         if (this.manualSearchEl) this.manualSearchEl.disabled = false;
         this.manualNameResult = scriptMessage('history_manualNameSaved',
-          `保存 ${saved}件 / 未保存 ${rows.length - saved}件。未保存の曲は動画ごとの表示で確認できます。`, [saved, rows.length - saved]);
+          `保存 ${saved}件 / 未保存 ${rows.length - saved}件（選んだ役割が入力済み: ${occupied}件）。入力済みの値は上書きしません。その他の未保存は対象の変更・競合・保存失敗です。動画ごとの表示で確認してください。`, [saved, rows.length - saved, occupied]);
         this.renderManualView();
         await this.reloadManualData();
       }

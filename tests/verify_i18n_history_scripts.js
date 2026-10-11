@@ -33,8 +33,8 @@ const golden = {
     "Designate as label"
   ],
   "history_manualNameSaved": [
-    "保存 $1件 / 未保存 $2件。未保存の曲は動画ごとの表示で確認できます。",
-    "Saved $1 / Not saved $2. Check unsaved songs in the video view."
+    "保存 $1件 / 未保存 $2件（選んだ役割が入力済み: $3件）。入力済みの値は上書きしません。その他の未保存は対象の変更・競合・保存失敗です。動画ごとの表示で確認してください。",
+    "Saved $1 / Not saved $2 (chosen role already filled: $3). Existing values are never overwritten. Other unsaved songs changed eligibility, had a conflict, or failed to save. Check the video view."
   ],
   "history_manualNameCount": [
     "役割不明 $1名",

@@ -3914,7 +3914,7 @@
     "message": "Name"
   },
   "history_manualNameSaved": {
-    "message": "Saved $1 / Not saved $2. Check unsaved songs in the video view."
+    "message": "Saved $1 / Not saved $2 (chosen role already filled: $3). Existing values are never overwritten. Other unsaved songs changed eligibility, had a conflict, or failed to save. Check the video view."
   },
   "history_manualNameCount": {
     "message": "Names with unknown roles: $1"
