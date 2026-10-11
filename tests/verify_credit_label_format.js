@@ -95,5 +95,14 @@ check('a handle after a name is dropped, a lone handle is rejected', () => {
   assert.equal(parse('Composer: Alice @alice').composer, 'Alice');
   assert.equal(parse('Composer: @alice').composer, '');
 });
+const parseScoped = new Function('self', block + '\nreturn parseCreditsFromDescription;')({ CreditTarget: require(path.join(root, 'credit_target.js')), CreditMaintenance: require(path.join(root, 'credit_corrections.js')) });
+check('a ranking banner is not a song heading', () => {
+  const r = parseScoped('**** 2020年6月度 「明るい,楽しい」カテゴリ1位 ****\nフリーBGM「Hooray」／作（編）曲 ： SHUNTA\n作曲者プレイリスト https://www.youtube.com/playlist?list=x', 'Hooray｜フリーBGM OpenTracks');
+  assert.equal(r.composer, 'SHUNTA'); assert.equal(r.arranger, 'SHUNTA');
+});
+check('a starred song heading still scopes its credits', () => {
+  const r = parseScoped('* Other Song *\nComposer: Alice', 'Hooray');
+  assert.equal(r.composer, '');
+});
 console.log(`${passed} passed, ${failed} failed`);
 process.exitCode = failed ? 1 : 0;

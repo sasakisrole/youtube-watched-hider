@@ -227,6 +227,8 @@
     // Ordinary bracketed/numbered titles still establish a section boundary.
     return /[\[【][\[【]|[\]】][\]】]/u.test(line)
       || /^#[^\s#]+(?:\s+#[^\s#]+)*$/u.test(line)
+      // A ranking banner such as "**** 2020年6月度 YouTube動画利用数1位 ****" is a notice.
+      || /^\*{3,}.*(?:\d+\s*位|月度|ランキング|ranking).*\*{3,}$/iu.test(line)
       || /^(?:[■◆●▶︎\s\[【]+)?(?:this\s+remix\s+is\s+unofficial|配信\s*\((?:subscribe|download)[^)]*\)|(?:en|jp)\s+credits\.?)[\]】\s]*$/iu.test(line);
   }
 

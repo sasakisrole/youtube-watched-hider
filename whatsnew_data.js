@@ -3,6 +3,14 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.60.88",
+    "date": "2026-10-12",
+    "summary": "",
+    "points": [
+      "A ranking banner such as \"** 2020年6月度 YouTube動画利用数1位 **\" is no longer read as a song heading. It made the credits below it look like another song's, so OpenTracks videos with such a banner stayed blank."
+    ]
+  },
+  {
     "version": "1.60.87",
     "date": "2026-10-12",
     "summary": "",

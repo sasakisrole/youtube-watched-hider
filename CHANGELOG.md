@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.60.88 (2026-10-12)
+
+- A ranking banner such as "**** 2020年6月度 YouTube動画利用数1位 ****" is no longer read as a song heading. It made the credits below it look like another song's, so OpenTracks videos with such a banner stayed blank.
+
 ## v1.60.87 (2026-10-12)
 
 - Move the channel refetch from the fill row into Data repair, with its own "Refetch credits for this channel" button and a note on when to use it. The fill-row "Fill credits from description" again follows "Skip checked" and "Include general" only.
