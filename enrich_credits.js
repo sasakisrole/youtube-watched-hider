@@ -444,6 +444,11 @@
     return `${videoId}:${source}`;
   }
 
+  function prefersJapaneseUI() {
+    const language = typeof historyUILanguage === 'function' ? historyUILanguage() : 'ja';
+    return /^ja(?:$|[-_])/i.test(String(language || ''));
+  }
+
   function createRuleCandidate(record, rule) {
     return {
       id: createCandidateId(record.videoId, 'rule'),
@@ -454,7 +459,7 @@
       lyricist: rule.lyricist || '',
       arranger: rule.arranger || '',
       source: 'rule',
-      sourceDetail: rule.evidence || '',
+      sourceDetail: (prefersJapaneseUI() && rule.evidenceJa) || rule.evidence || '',
       matchedTitle: '',
       sim: null,
       selected: true,
@@ -2141,9 +2146,10 @@
       row.appendChild(roleCell);
 
       const sourceCell = document.createElement('td');
+      const sourceLabel = CREDIT_SOURCE_LABELS[sourceToCreditsSource(candidate.source)] || candidate.source;
       sourceCell.textContent = candidate.sourceDetail
-        ? `${candidate.source} (${candidate.sourceDetail})`
-        : candidate.source;
+        ? `${sourceLabel} (${candidate.sourceDetail})`
+        : sourceLabel;
       row.appendChild(sourceCell);
 
       const simCell = document.createElement('td');

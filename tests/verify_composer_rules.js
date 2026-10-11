@@ -215,6 +215,11 @@ async function main() {
   check('REQ-7 a video without credit text on a channel with no rule gets nothing and no lookup',
     !ruleOnly.candidates.some((candidate) => candidate.videoId === 'plain-other') && ruleOnly.mbCalls === 0);
 
+  check('REQ-8 every rule carries Japanese evidence',
+    actualRules.every((rule) => typeof rule.evidenceJa === 'string' && rule.evidenceJa.trim() !== ''));
+  check('REQ-9 the Japanese UI shows the Japanese evidence',
+    plainRule && plainRule.sourceDetail === actualRules[0].evidenceJa);
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exitCode = fail ? 1 : 0;
 }

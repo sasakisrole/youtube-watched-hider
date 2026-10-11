@@ -3,6 +3,14 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.60.90",
+    "date": "2026-10-12",
+    "summary": "",
+    "points": [
+      "External DB enrichment shows the source as \"固定ルール\", \"同一楽曲の別動画\" or \"MusicBrainz\" in Japanese instead of \"rule\" or \"same-song\", and channel rules show their evidence in Japanese when the browser is in Japanese."
+    ]
+  },
+  {
     "version": "1.60.89",
     "date": "2026-10-12",
     "summary": "",

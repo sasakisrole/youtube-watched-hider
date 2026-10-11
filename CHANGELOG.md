@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.60.90 (2026-10-12)
+
+- External DB enrichment shows the source as "固定ルール", "同一楽曲の別動画" or "MusicBrainz" in Japanese instead of "rule" or "same-song", and channel rules show their evidence in Japanese when the browser is in Japanese.
+
 ## v1.60.89 (2026-10-12)
 
 - Each description read now records the version of the credit reader used. Refetching a channel in Data repair reads only videos with an empty role that the current reader has not read yet, so instrumental tracks with a filled composer are not read again on every run. Videos read before this version are read once more.

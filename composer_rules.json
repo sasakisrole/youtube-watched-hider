@@ -5,117 +5,140 @@
     {
       "channel": "fripSide - Topic",
       "composer": "Satoshi Yaginuma",
-      "evidence": "creditsRaw all-song verification showed Satoshi Yaginuma appears as the stable composer."
+      "evidence": "creditsRaw all-song verification showed Satoshi Yaginuma appears as the stable composer.",
+      "evidenceJa": "creditsRaw を全曲照合した結果、作曲者は一貫して Satoshi Yaginuma だった。"
     },
     {
       "channel": "Nobuo Uematsu - Topic",
       "composer": "Nobuo Uematsu",
-      "evidence": "Solo composer Topic channel verified in the enrichment reference data."
+      "evidence": "Solo composer Topic channel verified in the enrichment reference data.",
+      "evidenceJa": "作曲者が1人の Topic チャンネル（補完用の参照データで確認済み）。"
     },
     {
       "channel": "YOASOBI - Topic",
       "composer": "Ayase",
-      "evidence": "All 7 creditsRaw entries include Ayase. Ayase is the sole songwriter for YOASOBI (public knowledge)."
+      "evidence": "All 7 creditsRaw entries include Ayase. Ayase is the sole songwriter for YOASOBI (public knowledge).",
+      "evidenceJa": "creditsRaw の7件すべてに Ayase が入っている。YOASOBI の楽曲は Ayase の単独作曲（公知）。"
     },
     {
       "channel": "Berlinist - Topic",
       "composer": "Marco Albano, Luigi Gervasi",
-      "evidence": "All 7 creditsRaw entries include both names. Berlinist is the Italian music duo Marco Albano & Luigi Gervasi (e.g. GRIS soundtrack)."
+      "evidence": "All 7 creditsRaw entries include both names. Berlinist is the Italian music duo Marco Albano & Luigi Gervasi (e.g. GRIS soundtrack).",
+      "evidenceJa": "creditsRaw の7件すべてに両名が入っている。Berlinist はイタリアの音楽デュオ Marco Albano と Luigi Gervasi（例: GRIS のサウンドトラック）。"
     },
     {
       "channel": "a_hisa",
       "composer": "a_hisa",
-      "evidence": "135 of 135 credited videos on the channel name a_hisa as composer."
+      "evidence": "135 of 135 credited videos on the channel name a_hisa as composer.",
+      "evidenceJa": "このチャンネルで作曲者が入っている135本すべてが a_hisa。"
     },
     {
       "channel": "Masafumi Takada - Topic",
       "composer": "Masafumi Takada",
-      "evidence": "21 of 22 credited videos name Masafumi Takada; the other is a Debussy arrangement."
+      "evidence": "21 of 22 credited videos name Masafumi Takada; the other is a Debussy arrangement.",
+      "evidenceJa": "作曲者が入っている22本のうち21本が Masafumi Takada。残り1本はドビュッシーの編曲。"
     },
     {
       "channel": "Yuki Kajiura - Topic",
       "composer": "Yuki Kajiura",
-      "evidence": "24 of 28 credited videos name Yuki Kajiura; the others are classical pieces."
+      "evidence": "24 of 28 credited videos name Yuki Kajiura; the others are classical pieces.",
+      "evidenceJa": "作曲者が入っている28本のうち24本が Yuki Kajiura。残りはクラシック曲。"
     },
     {
       "channel": "Toby Fox - Topic",
       "composer": "Toby Fox",
-      "evidence": "184 of 184 credited videos name Toby Fox (a publisher appears alongside on 3)."
+      "evidence": "184 of 184 credited videos name Toby Fox (a publisher appears alongside on 3).",
+      "evidenceJa": "作曲者が入っている184本すべてが Toby Fox（うち3本は出版社も併記）。"
     },
     {
       "channel": "Toby Fox",
       "composer": "Toby Fox",
-      "evidence": "38 of 39 credited videos name Toby Fox; the other is a collaboration."
+      "evidence": "38 of 39 credited videos name Toby Fox; the other is a collaboration.",
+      "evidenceJa": "作曲者が入っている39本のうち38本が Toby Fox。残り1本はコラボ曲。"
     },
     {
       "channel": "Sakuzyo - Topic",
       "composer": "Sakuzyo",
-      "evidence": "158 of 159 credited videos name Sakuzyo (including case variants)."
+      "evidence": "158 of 159 credited videos name Sakuzyo (including case variants).",
+      "evidenceJa": "作曲者が入っている159本のうち158本が Sakuzyo（大文字小文字の表記ゆれを含む）。"
     },
     {
       "channel": "Snail's House - Topic",
       "composer": "Snail's House",
-      "evidence": "97 of 98 credited videos name Snail's House or its real name Keitaro Ujiie."
+      "evidence": "97 of 98 credited videos name Snail's House or its real name Keitaro Ujiie.",
+      "evidenceJa": "作曲者が入っている98本のうち97本が Snail's House または本名の Keitaro Ujiie。"
     },
     {
       "channel": "Shoji Meguro - Topic",
       "composer": "Shoji Meguro",
-      "evidence": "All 65 Topic credit lines read '· Shoji Meguro · ATLUS GAME MUSIC · Shoji Meguro · Shoji Meguro'."
+      "evidence": "All 65 Topic credit lines read '· Shoji Meguro · ATLUS GAME MUSIC · Shoji Meguro · Shoji Meguro'.",
+      "evidenceJa": "Topic のクレジット行65件すべてが「· Shoji Meguro · ATLUS GAME MUSIC · Shoji Meguro · Shoji Meguro」。"
     },
     {
       "channel": "Feryquitous - Topic",
       "composer": "Feryquitous",
-      "evidence": "87 of 88 credited videos name Feryquitous."
+      "evidence": "87 of 88 credited videos name Feryquitous.",
+      "evidenceJa": "作曲者が入っている88本のうち87本が Feryquitous。"
     },
     {
       "channel": "HIROKI KIKUTA - Topic",
       "composer": "Hiroki Kikuta",
-      "evidence": "108 of 109 credited videos name Hiroki Kikuta (菊田裕樹)."
+      "evidence": "108 of 109 credited videos name Hiroki Kikuta (菊田裕樹).",
+      "evidenceJa": "作曲者が入っている109本のうち108本が Hiroki Kikuta（菊田裕樹）。"
     },
     {
       "channel": "ADAM at",
       "composer": "ADAM at",
-      "evidence": "30 of 31 credited videos name ADAM at."
+      "evidence": "30 of 31 credited videos name ADAM at.",
+      "evidenceJa": "作曲者が入っている31本のうち30本が ADAM at。"
     },
     {
       "channel": "MIMI",
       "composer": "MIMI",
-      "evidence": "39 of 39 credited videos name MIMI."
+      "evidence": "39 of 39 credited videos name MIMI.",
+      "evidenceJa": "作曲者が入っている39本すべてが MIMI。"
     },
     {
       "channel": "r-906",
       "composer": "r-906",
-      "evidence": "32 of 33 credited videos name r-906."
+      "evidence": "32 of 33 credited videos name r-906.",
+      "evidenceJa": "作曲者が入っている33本のうち32本が r-906。"
     },
     {
       "channel": "Marmalade butcher - Topic",
       "composer": "nienu",
-      "evidence": "15 of 15 credited videos name nienu."
+      "evidence": "15 of 15 credited videos name nienu.",
+      "evidenceJa": "作曲者が入っている15本すべてが nienu。"
     },
     {
       "channel": "xi - Topic",
       "composer": "xi",
-      "evidence": "9 of 10 credited videos name xi."
+      "evidence": "9 of 10 credited videos name xi.",
+      "evidenceJa": "作曲者が入っている10本のうち9本が xi。"
     },
     {
       "channel": "EBIMAYO - Topic",
       "composer": "EBIMAYO",
-      "evidence": "7 of 7 credited videos and all 21 Topic credit lines name EBIMAYO."
+      "evidence": "7 of 7 credited videos and all 21 Topic credit lines name EBIMAYO.",
+      "evidenceJa": "作曲者が入っている7本と、Topic のクレジット行21件すべてが EBIMAYO。"
     },
     {
       "channel": "Yukopi - Topic",
       "composer": "Yukopi",
-      "evidence": "36 of 38 Topic credit lines list Yukopi; the rest use ゆこぴ."
+      "evidence": "36 of 38 Topic credit lines list Yukopi; the rest use ゆこぴ.",
+      "evidenceJa": "Topic のクレジット行38件のうち36件が Yukopi（残りは「ゆこぴ」表記）。"
     },
     {
       "channel": "楊尚峯 - Topic",
       "composer": "楊尚峯",
-      "evidence": "All 39 Topic credit lines list 楊尚峯 (《活俠傳》 score)."
+      "evidence": "All 39 Topic credit lines list 楊尚峯 (《活俠傳》 score).",
+      "evidenceJa": "Topic のクレジット行39件すべてに 楊尚峯 が入っている（《活俠傳》のサウンドトラック）。"
     },
     {
       "channel": "まんぼう二等兵 - Topic",
       "composer": "まんぼう二等兵",
-      "evidence": "Artist Topic channel for FREE BGM DOVA-SYNDROME releases; OpenTracks credits the same tracks as 作（編）曲 まんぼう二等兵."
+      "evidence": "Artist Topic channel for FREE BGM DOVA-SYNDROME releases; OpenTracks credits the same tracks as 作（編）曲 まんぼう二等兵.",
+      "evidenceJa": "FREE BGM DOVA-SYNDROME の配信用アーティスト Topic。OpenTracks でも同じ曲が「作（編）曲 まんぼう二等兵」になっている。"
     }
   ]
 }
