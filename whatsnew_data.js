@@ -3,6 +3,15 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.60.85",
+    "date": "2026-10-11",
+    "summary": "",
+    "points": [
+      "The Analyze stat tile \"Music plays\" is now \"Songs (Topic)\". It counts Topic channel videos, not plays.",
+      "The recommendation prompt shows video counts instead of play counts in its artist, composer, arranger, liked and music channel lists, so the AI does not read them as \"listened N times\"."
+    ]
+  },
+  {
     "version": "1.60.84",
     "date": "2026-10-11",
     "summary": "",

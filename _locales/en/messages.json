@@ -2052,7 +2052,7 @@
     "message": "Artists (Topic)"
   },
   "history_musicPlays": {
-    "message": "Music plays"
+    "message": "Songs (Topic)"
   },
   "history_artists": {
     "message": "Artists"
@@ -2613,7 +2613,7 @@
     "message": "- **Credit coverage** = the share of a channel’s videos with composer, lyricist, or arranger credits (high = more likely to be a music production channel)"
   },
   "history_scripts_top_40_artists_by_plays_youtube_topic_channels_132": {
-    "message": "## Top 40 artists by plays (YouTube Topic channels)"
+    "message": "## Top 40 artists by videos watched (YouTube Topic channels)"
   },
   "history_scripts_top_15_recent_trends_final_third_of_the_viewing_peri_133": {
     "message": "## Top 15 recent trends (final third of the viewing period)"
@@ -2823,7 +2823,7 @@
     }
   },
   "history_scripts_1_2_3_plays_187": {
-    "message": "$value_1$. $value_2$ (plays: $value_3$)",
+    "message": "$value_1$. $value_2$ (videos: $value_3$)",
     "placeholders": {
       "value_1": {
         "content": "$1"
@@ -2837,7 +2837,7 @@
     }
   },
   "history_scripts_1_2_3_plays_188": {
-    "message": "$value_1$. $value_2$ (plays: $value_3$)",
+    "message": "$value_1$. $value_2$ (videos: $value_3$)",
     "placeholders": {
       "value_1": {
         "content": "$1"
@@ -2859,7 +2859,7 @@
     }
   },
   "history_scripts_1_2_3_plays_4_190": {
-    "message": "$value_1$. $value_2$ (plays: $value_3$$value_4$)",
+    "message": "$value_1$. $value_2$ (videos: $value_3$$value_4$)",
     "placeholders": {
       "value_1": {
         "content": "$1"
@@ -2876,7 +2876,7 @@
     }
   },
   "history_scripts_1_2_3_plays_191": {
-    "message": "$value_1$. $value_2$ (plays: $value_3$)",
+    "message": "$value_1$. $value_2$ (videos: $value_3$)",
     "placeholders": {
       "value_1": {
         "content": "$1"
@@ -2898,7 +2898,7 @@
     }
   },
   "history_scripts_1_2_3_plays_credit_coverage_4_193": {
-    "message": "$value_1$. $value_2$ (plays: $value_3$, credit coverage $value_4$%)",
+    "message": "$value_1$. $value_2$ (videos: $value_3$, credit coverage $value_4$%)",
     "placeholders": {
       "value_1": {
         "content": "$1"

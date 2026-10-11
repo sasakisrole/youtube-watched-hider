@@ -2052,7 +2052,7 @@
     "message": "アーティスト(Topic)"
   },
   "history_musicPlays": {
-    "message": "音楽再生"
+    "message": "曲(Topic)"
   },
   "history_artists": {
     "message": "アーティスト"
@@ -2613,7 +2613,7 @@
     "message": "- **クレジット率** = そのチャンネルの動画でクレジット情報（作曲・作詞・編曲）が取得できた割合（高い＝楽曲制作主体の音楽チャンネルである可能性が高い）"
   },
   "history_scripts_top_40_artists_by_plays_youtube_topic_channels_132": {
-    "message": "## 再生数Top40アーティスト（YouTube Topicチャンネル由来）"
+    "message": "## 本数Top40アーティスト（YouTube Topicチャンネル由来・視聴した動画の本数）"
   },
   "history_scripts_top_15_recent_trends_final_third_of_the_viewing_peri_133": {
     "message": "## 直近の傾向 Top15（視聴期間の後半1/3）"
@@ -2823,7 +2823,7 @@
     }
   },
   "history_scripts_1_2_3_plays_187": {
-    "message": "$value_1$. $value_2$ ($value_3$回)",
+    "message": "$value_1$. $value_2$ ($value_3$本)",
     "placeholders": {
       "value_1": {
         "content": "$1"
@@ -2837,7 +2837,7 @@
     }
   },
   "history_scripts_1_2_3_plays_188": {
-    "message": "$value_1$. $value_2$ ($value_3$回)",
+    "message": "$value_1$. $value_2$ ($value_3$本)",
     "placeholders": {
       "value_1": {
         "content": "$1"
@@ -2859,7 +2859,7 @@
     }
   },
   "history_scripts_1_2_3_plays_4_190": {
-    "message": "$value_1$. $value_2$ ($value_3$回$value_4$)",
+    "message": "$value_1$. $value_2$ ($value_3$本$value_4$)",
     "placeholders": {
       "value_1": {
         "content": "$1"
@@ -2876,7 +2876,7 @@
     }
   },
   "history_scripts_1_2_3_plays_191": {
-    "message": "$value_1$. $value_2$ ($value_3$回)",
+    "message": "$value_1$. $value_2$ ($value_3$本)",
     "placeholders": {
       "value_1": {
         "content": "$1"
@@ -2898,7 +2898,7 @@
     }
   },
   "history_scripts_1_2_3_plays_credit_coverage_4_193": {
-    "message": "$value_1$. $value_2$ ($value_3$回, クレジット率$value_4$%)",
+    "message": "$value_1$. $value_2$ ($value_3$本, クレジット率$value_4$%)",
     "placeholders": {
       "value_1": {
         "content": "$1"

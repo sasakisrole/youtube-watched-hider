@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.60.85 (2026-10-11)
+
+- The Analyze stat tile "Music plays" is now "Songs (Topic)". It counts Topic channel videos, not plays.
+- The recommendation prompt shows video counts instead of play counts in its artist, composer, arranger, liked and music channel lists, so the AI does not read them as "listened N times".
+
 ## v1.60.84 (2026-10-11)
 
 - Read composer credits written as "作（編）曲 : Name" (OpenTracks / DOVA-SYNDROME) and "作・編曲: Name", crediting both composer and arranger.

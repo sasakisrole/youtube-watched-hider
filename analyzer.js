@@ -639,23 +639,23 @@
     lines.push((typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_self_arrangement_rate_the_share_of_a_composer_s_song_130', '- **自編曲率** = その作曲家の楽曲のうち、作曲者と編曲者が同一人物だった曲の割合（高い＝独立性が高い／低い＝外部編曲家との協業が多い）'));
     lines.push((typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_credit_coverage_the_share_of_a_channel_s_videos_with_131', '- **クレジット率** = そのチャンネルの動画でクレジット情報（作曲・作詞・編曲）が取得できた割合（高い＝楽曲制作主体の音楽チャンネルである可能性が高い）'));
     lines.push('');
-    lines.push((typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_top_40_artists_by_plays_youtube_topic_channels_132', '## 再生数Top40アーティスト（YouTube Topicチャンネル由来）'));
-    topic.forEach(([k, v], i) => lines.push((typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_1_2_3_plays_187', `${i + 1}. ${window.CreditTarget.stripTopicChannelSuffix(k)} (${v.count}回)`, [i + 1, window.CreditTarget.stripTopicChannelSuffix(k), v.count])));
+    lines.push((typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_top_40_artists_by_plays_youtube_topic_channels_132', '## 本数Top40アーティスト（YouTube Topicチャンネル由来・視聴した動画の本数）'));
+    topic.forEach(([k, v], i) => lines.push((typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_1_2_3_plays_187', `${i + 1}. ${window.CreditTarget.stripTopicChannelSuffix(k)} (${v.count}本)`, [i + 1, window.CreditTarget.stripTopicChannelSuffix(k), v.count])));
     lines.push('');
     if (topicRecent.length) {
       lines.push((typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_top_15_recent_trends_final_third_of_the_viewing_peri_133', '## 直近の傾向 Top15（視聴期間の後半1/3）'));
-      topicRecent.forEach(([k, v], i) => lines.push((typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_1_2_3_plays_188', `${i + 1}. ${window.CreditTarget.stripTopicChannelSuffix(k)} (${v}回)`, [i + 1, window.CreditTarget.stripTopicChannelSuffix(k), v])));
+      topicRecent.forEach(([k, v], i) => lines.push((typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_1_2_3_plays_188', `${i + 1}. ${window.CreditTarget.stripTopicChannelSuffix(k)} (${v}本)`, [i + 1, window.CreditTarget.stripTopicChannelSuffix(k), v])));
       lines.push('');
     }
     lines.push((typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_top_20_composers_from_credits_134', '## よく聴いた作曲家 Top20（クレジット集計）'));
     composers.forEach(([name, v], i) => {
       const rate = v.count ? Math.round(v.self / v.count * 100) : 0;
       const selfTag = v.self ? (typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_self_arrangement_rate_1_189', `, 自編曲率${rate}%`, [rate]) : '';
-      lines.push((typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_1_2_3_plays_4_190', `${i + 1}. ${name} (${v.count}回${selfTag})`, [i + 1, name, v.count, selfTag]));
+      lines.push((typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_1_2_3_plays_4_190', `${i + 1}. ${name} (${v.count}本${selfTag})`, [i + 1, name, v.count, selfTag]));
     });
     lines.push('');
     lines.push((typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_top_10_arrangers_135', '## よく聴いた編曲家 Top10'));
-    arrangers.forEach(([name, v], i) => lines.push((typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_1_2_3_plays_191', `${i + 1}. ${name} (${v.count}回)`, [i + 1, name, v.count])));
+    arrangers.forEach(([name, v], i) => lines.push((typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_1_2_3_plays_191', `${i + 1}. ${name} (${v.count}本)`, [i + 1, name, v.count])));
     lines.push('');
     const liked = topLikedArtists(30);
     const promptNotes = likedPromptNotes(likedMeta);
@@ -673,14 +673,14 @@
           ? (typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_sync_metadata_reports_no_liked_videos_137', '高評価動画は同期メタ情報上0件です。')
           : (typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_liked_not_loaded', `⚠️ 高評価動画一覧はまだ読み込まれていません${metaCount === null ? '' : (typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_sync_metadata_1_videos_192', `（同期メタ情報では${metaCount.toLocaleString(typeof historyUILanguage === 'function' ? historyUILanguage() : 'ja')}件）`, [metaCount.toLocaleString(typeof historyUILanguage === 'function' ? historyUILanguage() : 'ja')])}。`, [metaCount === null ? '' : (typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_sync_metadata_1_videos_192', `（同期メタ情報では${metaCount.toLocaleString(typeof historyUILanguage === 'function' ? historyUILanguage() : 'ja')}件）`, [metaCount.toLocaleString(typeof historyUILanguage === 'function' ? historyUILanguage() : 'ja')])]));
       }
-      liked.forEach(([k, v], i) => lines.push((typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_1_2_3_plays_188', `${i + 1}. ${window.CreditTarget.stripTopicChannelSuffix(k)} (${v}回)`, [i + 1, window.CreditTarget.stripTopicChannelSuffix(k), v])));
+      liked.forEach(([k, v], i) => lines.push((typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_1_2_3_plays_188', `${i + 1}. ${window.CreditTarget.stripTopicChannelSuffix(k)} (${v}本)`, [i + 1, window.CreditTarget.stripTopicChannelSuffix(k), v])));
       lines.push('');
     }
     if (musicGeneral.length) {
       lines.push((typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_top_15_general_music_channels_at_least_40_credit_cov_138', '## 音楽系の一般チャンネル Top15（クレジット紐づき率40%以上）'));
       musicGeneral.forEach((x, i) => {
         const pct = Math.round(x.rate * 100);
-        lines.push((typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_1_2_3_plays_credit_coverage_4_193', `${i + 1}. ${x.name} (${x.plays}回, クレジット率${pct}%)`, [i + 1, x.name, x.plays, pct]));
+        lines.push((typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_1_2_3_plays_credit_coverage_4_193', `${i + 1}. ${x.name} (${x.plays}本, クレジット率${pct}%)`, [i + 1, x.name, x.plays, pct]));
       });
       lines.push('');
     }

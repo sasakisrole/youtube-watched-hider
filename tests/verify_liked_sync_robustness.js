@@ -589,7 +589,7 @@ async function runLateLikedViewTests() {
     check('l1cm late rows: >3s response re-renders liked panel',
       h.element('azLikedTotal').textContent === '2');
     check('l1cm late rows: >3s response updates copied prompt source',
-      h.element('azPromptText').textContent.includes('Late Artist (2回)'));
+      h.element('azPromptText').textContent.includes('Late Artist (2本)'));
   }
   {
     const h = makeLateLikedViewHarness();
@@ -660,7 +660,7 @@ async function runLateLikedViewTests() {
     h.respond('GET_LIKED', 0, { success: true, rows: [{ channel: 'Stale Artist' }] });
     check('l1cm stale late rows: superseded generation is ignored without re-render',
       h.getRows()[0].channel === 'Fresh Artist'
-      && h.element('azPromptText').textContent.includes('Fresh Artist (1回)')
+      && h.element('azPromptText').textContent.includes('Fresh Artist (1本)')
       && !h.element('azPromptText').textContent.includes('Stale Artist')
       && h.element('azLikedTotal').textWriteCount === writesBeforeStale);
   }

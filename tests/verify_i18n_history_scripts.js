@@ -629,8 +629,8 @@ const golden = {
     "- **Credit coverage** = the share of a channel’s videos with composer, lyricist, or arranger credits (high = more likely to be a music production channel)"
   ],
   "history_scripts_top_40_artists_by_plays_youtube_topic_channels_132": [
-    "## 再生数Top40アーティスト（YouTube Topicチャンネル由来）",
-    "## Top 40 artists by plays (YouTube Topic channels)"
+    "## 本数Top40アーティスト（YouTube Topicチャンネル由来・視聴した動画の本数）",
+    "## Top 40 artists by videos watched (YouTube Topic channels)"
   ],
   "history_scripts_top_15_recent_trends_final_third_of_the_viewing_peri_133": [
     "## 直近の傾向 Top15（視聴期間の後半1/3）",
@@ -849,32 +849,32 @@ const golden = {
     "Account: $value_1$ / Last synced: $value_2$ / Videos: $value_3$"
   ],
   "history_scripts_1_2_3_plays_187": [
-    "$value_1$. $value_2$ ($value_3$回)",
-    "$value_1$. $value_2$ (plays: $value_3$)"
+    "$value_1$. $value_2$ ($value_3$本)",
+    "$value_1$. $value_2$ (videos: $value_3$)"
   ],
   "history_scripts_1_2_3_plays_188": [
-    "$value_1$. $value_2$ ($value_3$回)",
-    "$value_1$. $value_2$ (plays: $value_3$)"
+    "$value_1$. $value_2$ ($value_3$本)",
+    "$value_1$. $value_2$ (videos: $value_3$)"
   ],
   "history_scripts_self_arrangement_rate_1_189": [
     ", 自編曲率$value_1$%",
     ", self-arrangement rate $value_1$%"
   ],
   "history_scripts_1_2_3_plays_4_190": [
-    "$value_1$. $value_2$ ($value_3$回$value_4$)",
-    "$value_1$. $value_2$ (plays: $value_3$$value_4$)"
+    "$value_1$. $value_2$ ($value_3$本$value_4$)",
+    "$value_1$. $value_2$ (videos: $value_3$$value_4$)"
   ],
   "history_scripts_1_2_3_plays_191": [
-    "$value_1$. $value_2$ ($value_3$回)",
-    "$value_1$. $value_2$ (plays: $value_3$)"
+    "$value_1$. $value_2$ ($value_3$本)",
+    "$value_1$. $value_2$ (videos: $value_3$)"
   ],
   "history_scripts_sync_metadata_1_videos_192": [
     "（同期メタ情報では$value_1$件）",
     " (sync metadata: $value_1$ videos)"
   ],
   "history_scripts_1_2_3_plays_credit_coverage_4_193": [
-    "$value_1$. $value_2$ ($value_3$回, クレジット率$value_4$%)",
-    "$value_1$. $value_2$ (plays: $value_3$, credit coverage $value_4$%)"
+    "$value_1$. $value_2$ ($value_3$本, クレジット率$value_4$%)",
+    "$value_1$. $value_2$ (videos: $value_3$, credit coverage $value_4$%)"
   ],
   "history_scripts_also_bind_to_the_search_query_1_194": [
     "検索語「$value_1$」にも紐づける",
@@ -1323,7 +1323,7 @@ for (const [language, standalone] of [['ja', true], ['ja', false], ['en', false]
   ctx.renderPrompt(data, ctx.buildChannelCount(data));
   const prompt = elements.azPromptText.textContent;
   assert(prompt.includes(english ? 'You are a music curator.' : 'あなたは音楽キュレーターです。'));
-  assert(prompt.includes(english ? '1. Artist (plays: 1)' : '1. Artist (1回)'));
+  assert(prompt.includes(english ? '1. Artist (videos: 1)' : '1. Artist (1本)'));
   if (english) assert(!jp.test(prompt), 'English recommendation prompt');
   ctx.testRenderCharts({ labels: ['a', 'b', 'c'], cumulative: [1000, 1010, 1015], dailyNew: [1000, 10, 5] });
   assert.strictEqual(charts[1].options.plugins.tooltip.callbacks.label({ dataIndex: 0 }), english ? '1,000 (compressed)' : '1,000 (圧縮表示)');
