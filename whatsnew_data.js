@@ -3,6 +3,14 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.60.92",
+    "date": "2026-10-12",
+    "summary": "",
+    "points": [
+      "Clicking the dimmed area outside the External DB enrichment window closes it, like the close button. Generated candidates and selections are kept. A text selection dragged out of the window does not close it."
+    ]
+  },
+  {
     "version": "1.60.91",
     "date": "2026-10-12",
     "summary": "",

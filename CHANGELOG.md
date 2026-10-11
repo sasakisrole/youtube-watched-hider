@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.60.92 (2026-10-12)
+
+- Clicking the dimmed area outside the External DB enrichment window closes it, like the close button. Generated candidates and selections are kept. A text selection dragged out of the window does not close it.
+
 ## v1.60.91 (2026-10-12)
 
 - The External DB enrichment window now fills the browser window instead of stopping at 1180 x 860 px, and the value and source columns widen with it.

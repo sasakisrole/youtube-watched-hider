@@ -799,6 +799,14 @@
       this.modal.querySelectorAll('[data-enrich-sort]').forEach((header) => {
         header.addEventListener('click', () => this.setSort(header.dataset.enrichSort));
       });
+      // A click on the dimmed backdrop closes like the close button. Both press and release must
+      // land on it, so a text selection dragged out of the dialog does not close it.
+      let backdropPressed = false;
+      this.modal.addEventListener('mousedown', (event) => { backdropPressed = event.target === this.modal; });
+      this.modal.addEventListener('click', (event) => {
+        if (backdropPressed && event.target === this.modal) this.close();
+        backdropPressed = false;
+      });
       document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && this.modal && !this.modal.hidden && !this.committing) {
           this.close();

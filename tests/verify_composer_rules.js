@@ -220,6 +220,26 @@ async function main() {
   check('REQ-9 the Japanese UI shows the Japanese evidence',
     plainRule && plainRule.sourceDetail === actualRules[0].evidenceJa);
 
+  const backdrop = (() => {
+    const document = new FakeDocument();
+    const window = { CreditTarget: { stripTopicChannelSuffix: (channel) => channel } };
+    const chrome = { runtime: { lastError: null, getURL: () => '', getManifest: () => ({ version: 'test' }), sendMessage() {} } };
+    // eslint-disable-next-line no-new-func
+    new Function('window', 'document', 'chrome', 'fetch', src)(window, document, chrome, async () => ({ ok: true, json: async () => rulesDocument }));
+    window.EnrichCredits.create({ getRecords: () => [], beginMaintenance: () => true, endMaintenance() {} });
+    const modal = document.modal;
+    const fire = (type, target) => (modal.listeners.get(type) || []).forEach((listener) => listener({ target }));
+    const inner = new FakeElement('div', document);
+    const results = {};
+    modal.hidden = false; fire('mousedown', modal); fire('click', modal); results.backdrop = modal.hidden;
+    modal.hidden = false; fire('mousedown', inner); fire('click', inner); results.inside = modal.hidden;
+    modal.hidden = false; fire('mousedown', inner); fire('click', modal); results.dragOut = modal.hidden;
+    return results;
+  })();
+  check('REQ-10 a click on the backdrop closes the window', backdrop.backdrop === true);
+  check('REQ-11 a click inside, or a drag from inside to the backdrop, keeps it open',
+    backdrop.inside === false && backdrop.dragOut === false);
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exitCode = fail ? 1 : 0;
 }
