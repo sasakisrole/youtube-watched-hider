@@ -1188,6 +1188,10 @@
     @media (prefers-reduced-motion: reduce) {
       * { transition: none !important; }
     }
+    #enrichManualGrouping, #enrichManualList select { min-height: 44px; max-width: 100%; color: inherit; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px; }
+    #enrichManualList label { display: block; margin: 8px 0; }
+    #enrichManualList select:focus-visible, #enrichManualGrouping:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    #enrichManualList input[type="checkbox"] { min-width: 24px; min-height: 24px; vertical-align: middle; }
   </style>
 </head>
 <body>
@@ -1399,6 +1403,11 @@
             <label for="enrichManualSearch" data-i18n="history_searchVideos">動画を検索</label>
             <input id="enrichManualSearch" type="search" autocomplete="off" data-i18n-placeholder="history_manualSearchPlaceholder" placeholder="タイトル・チャンネル・videoId">
           </div>
+          <label for="enrichManualGrouping" data-i18n="history_manualGrouping">並び</label>
+          <select id="enrichManualGrouping">
+            <option value="video" data-i18n="history_manualByVideo">動画ごと</option>
+            <option value="name" data-i18n="history_manualByName">名前ごと</option>
+          </select>
           <span class="manual-review-count" id="enrichManualCount" data-i18n="history_manualInitialCount">対象 0件 / 不足 0役割</span>
         </div>
         <p class="manual-review-note" id="enrichManualStatus" role="status" aria-live="polite" data-i18n="history_manualClipboardNote">検索語のコピーはクリップボードだけを使用します。</p>

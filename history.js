@@ -1808,6 +1808,10 @@ function loadData() {
         allData = [];
       }
       render();
+      if (typeof enrichCreditsController !== 'undefined' && enrichCreditsController
+        && enrichCreditsController.activeView === 'manual') {
+        enrichCreditsController.renderManualView();
+      }
     });
   } catch (e) {
     responded = true;

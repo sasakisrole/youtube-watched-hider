@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.60.80 (2026-10-11)
+
+- Copy matching unassigned names from another channel only when the song title and duration match and all matching donors agree on the role. Other names in donor credits are not copied.
+- Group manual credit review by name, with song counts and reference roles from other songs. Choose a role and save it only on checked songs; no role is selected automatically.
+
 ## v1.60.79 (2026-10-11)
 
 - Move "Refetch channel names" from the fill-in row to Data repair, since it overwrites saved channel names rather than filling empty ones. Data repair stays open while it runs so its stop button remains reachable.

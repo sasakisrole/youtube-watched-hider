@@ -196,11 +196,7 @@
   // Split a credit field by common separators ("A, B", "A / B", "A & B", "A・B", "A · B").
   // U+00B7 (· middle dot, used by Topic Phase B `creditsRaw`) and U+30FB (・ Japanese middle dot) are both handled.
   function splitCreditField(s) {
-    if (!s) return [];
-    return String(s)
-      .split(/[,、，\/／&＆;；]|\s+and\s+|[・·]/i)
-      .map(x => x.trim())
-      .filter(Boolean);
+    return window.CreditTarget.splitCreditField(s);
   }
 
   // 動画の creditsSource を判定（未記録は channel から後方互換推定）
@@ -212,13 +208,8 @@
 
   // Unassigned Topic names are mostly the performer of the channel, a character
   // credited with its voice actor, or a label; only the rest has an unknown role.
-  const RAW_LABEL_RE = /\b(?:music|records?|label|entertainment|sound\s*team|games?)\b|\bsound$|\u682a\u5f0f\u4f1a\u793e|\u30ec\u30b3\u30fc\u30c9|\u30df\u30e5\u30fc\u30b8\u30c3\u30af/iu; // 株式会社・レコード・ミュージック
   function rawCreditKind(name, d) {
-    const artist = String((d && d.channel) || '').replace(/\s+-\s+Topic$/u, '');
-    if (/[（(]\s*CV\b/iu.test(name) || (artist && creditNameKey(name) === creditNameKey(artist))) return 'performer';
-    // An affiliation in brackets ("Name (Label Inc.)") belongs to a person.
-    if (RAW_LABEL_RE.test(name.replace(/[（(][^）)]*[）)]/gu, ''))) return 'label';
-    return 'unknown';
+    return window.CreditTarget.rawCreditKind(name, d);
   }
 
   // Build credit -> {count, duration, selfArrangeCount} filtered by source ('all'|'topic'|'general').

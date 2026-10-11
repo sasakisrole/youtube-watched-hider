@@ -3,6 +3,15 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.60.80",
+    "date": "2026-10-11",
+    "summary": "",
+    "points": [
+      "Copy matching unassigned names from another channel only when the song title and duration match and all matching donors agree on the role. Other names in donor credits are not copied.",
+      "Group manual credit review by name, with song counts and reference roles from other songs. Choose a role and save it only on checked songs; no role is selected automatically."
+    ]
+  },
+  {
     "version": "1.60.79",
     "date": "2026-10-11",
     "summary": "",

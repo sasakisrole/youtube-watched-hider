@@ -214,6 +214,35 @@
     });
   }
 
+  // Use exactly the analyzer's definition: any assigned role removes the video.
+  function unassignedNames(record) {
+    const api = window.CreditTarget;
+    if (!record || !record.creditsRaw || CREDIT_ROLES.some(role => record[role])) return [];
+    return api.splitCreditField(record.creditsRaw).filter(name => api.rawCreditKind(name, record) === 'unknown');
+  }
+
+  function getManualNameGroups(records, search = '') {
+    const api = window.CreditTarget;
+    const groups = new Map();
+    for (const record of records || []) {
+      if (!manualRecordMatchesSearch(record, search)) continue;
+      for (const name of unassignedNames(record)) {
+        const key = api.creditNameKey(name);
+        if (!groups.has(key)) groups.set(key, { key, name, records: [], references: [] });
+        const group = groups.get(key);
+        if (!group.records.some(row => row.videoId === record.videoId)) group.records.push(record);
+      }
+    }
+    for (const record of records || []) {
+      for (const role of CREDIT_ROLES) {
+        for (const key of new Set(api.splitCreditField(record[role]).map(api.creditNameKey))) {
+          if (groups.has(key)) groups.get(key).references.push({ role, record });
+        }
+      }
+    }
+    return [...groups.values()].sort((a, b) => b.records.length - a.records.length || a.name.localeCompare(b.name));
+  }
+
   function validateManualCreditInput(value, options = {}) {
     const allowBlank = options.allowBlank === true;
     const text = typeof value === 'string' ? value.trim() : '';
@@ -442,7 +471,13 @@
 
   function createSameSongDonorIndex(records) {
     const groups = new Map();
+    groups.byTitle = new Map();
     for (const record of Array.isArray(records) ? records : []) {
+      const title = normalizeSameSongTitle(record && record.title);
+      if (title && CREDIT_ROLES.some(role => !isBlank(record && record[role]))) {
+        if (!groups.byTitle.has(title)) groups.byTitle.set(title, []);
+        groups.byTitle.get(title).push(record);
+      }
       const key = sameSongGroupKey(record);
       if (!key) continue;
       if (!groups.has(key)) {
@@ -462,13 +497,12 @@
   function createSameSongDonorCandidate(record, donorIndex) {
     const key = sameSongGroupKey(record);
     const roleValues = key && donorIndex && donorIndex.get(key);
-    if (!roleValues) return null;
 
     const values = { composer: '', lyricist: '', arranger: '' };
     const sources = [];
     let matchedTitle = '';
     for (const role of getMissingCreditRoles(record)) {
-      const donorsByValue = roleValues[role];
+      const donorsByValue = roleValues && roleValues[role];
       if (!donorsByValue || donorsByValue.size !== 1) continue;
       const [value, donors] = donorsByValue.entries().next().value;
       const donor = donors.find((candidate) => candidate !== record
@@ -479,6 +513,32 @@
       sources.push(`${role}:${donor.videoId || '?'}`);
       if (!matchedTitle) matchedTitle = donor.title || '';
     }
+    // Cross-channel evidence is per name, never a whole donor field. Intersect
+    // the role sets of every eligible donor that actually credits that name.
+    const api = window.CreditTarget;
+    const titleDonors = donorIndex && donorIndex.byTitle
+      ? donorIndex.byTitle.get(normalizeSameSongTitle(record && record.title)) || [] : [];
+    const donors = titleDonors.filter(donor => donor !== record && donor.videoId !== record.videoId
+      && normalizeSameSongChannel(donor.channel) !== normalizeSameSongChannel(record.channel)
+      && isSameSongDuration(record, donor));
+    const seenNames = new Set();
+    const crossValues = Object.fromEntries(CREDIT_ROLES.map(role => [role, []]));
+    for (const name of unassignedNames(record)) {
+      const nameKey = api.creditNameKey(name);
+      if (seenNames.has(nameKey)) continue;
+      seenNames.add(nameKey);
+      const evidence = donors.map(donor => ({ donor, roles: CREDIT_ROLES.filter(role =>
+        api.splitCreditField(donor[role]).some(value => api.creditNameKey(value) === nameKey))
+      })).filter(entry => entry.roles.length);
+      if (!evidence.length) continue;
+      for (const role of getMissingCreditRoles(record)) {
+        if (values[role] || !evidence.every(entry => entry.roles.includes(role))) continue;
+        crossValues[role].push(name);
+        for (const entry of evidence) sources.push(`${role}:${entry.donor.videoId || '?'}`);
+        if (!matchedTitle) matchedTitle = evidence[0].donor.title || '';
+      }
+    }
+    for (const role of CREDIT_ROLES) if (!values[role]) values[role] = crossValues[role].join(' · ');
     if (!CREDIT_ROLES.some((role) => values[role])) return null;
 
     return {
@@ -598,6 +658,7 @@
       this.autoView = document.getElementById('enrichAutoView');
       this.manualView = document.getElementById('enrichManualView');
       this.manualSearchEl = document.getElementById('enrichManualSearch');
+      this.manualGroupingEl = document.getElementById('enrichManualGrouping');
       this.manualListEl = document.getElementById('enrichManualList');
       this.manualEmptyEl = document.getElementById('enrichManualEmpty');
       this.manualCountEl = document.getElementById('enrichManualCount');
@@ -623,6 +684,12 @@
 
       this.activeView = 'auto';
       this.manualSearch = '';
+      this.manualGrouping = 'video';
+      this.manualNameKey = '';
+      this.manualNameSelected = new Set();
+      this.manualNameRole = '';
+      this.manualNameSaving = false;
+      this.manualNameResult = '';
       this.manualMessages = new Map();
       this.manualUndoActions = new Map();
       this.manualEditing = new Set();
@@ -662,6 +729,7 @@
         el.scrollLeft = before + event.deltaY * unit;
         if (el.scrollLeft !== before) event.preventDefault();
       }, { passive: false });
+      this.bindManualGrouping();
       this.manualSearchEl && this.manualSearchEl.addEventListener('input', () => {
         this.manualSearch = this.manualSearchEl.value || '';
         // 検索を変えると別の結果集合になるので、ここだけ表示件数を戻す。
@@ -865,7 +933,7 @@
           else this.manualUndoActions.set(key, { previous: result.previous, post: result.post });
           this.manualEditing.delete(key);
           this.setManualRoleMessage(record, role, options.isUndo ? scriptMessage('history_scripts_undone_31', '元に戻しました。') : scriptMessage('history_scripts_saved_68', '保存しました。'), 'success');
-          await this.reloadManualData();
+          if (!options.deferReload) await this.reloadManualData();
           return result;
         }
 
@@ -879,7 +947,7 @@
             record.creditRoleSources = sources;
           }
           this.setManualRoleMessage(record, role, scriptMessage('history_scripts_another_update_was_applied_check_the_latest_values_a_69', '他の更新が反映されました。最新値を確認して再試行してください。'), 'error');
-          await this.reloadManualData();
+          if (!options.deferReload) await this.reloadManualData();
           return result;
         }
 
@@ -938,14 +1006,157 @@
       return button;
     }
 
+    bindManualGrouping() {
+      if (!this.manualGroupingEl) return;
+      this.manualGroupingEl.addEventListener('change', () => {
+        this.manualGrouping = this.manualGroupingEl.value === 'name' ? 'name' : 'video';
+        this.manualRenderedRows = 0;
+        this.renderManualView();
+      });
+    }
+
+    async saveManualNameGroup(nameKey, role, selectedIds) {
+      if (this.manualNameSaving || !CREDIT_ROLES.includes(role)) return;
+      const group = getManualNameGroups(this.getRecords(), this.manualSearch).find(g => g.key === nameKey);
+      if (!group) return;
+      const selected = new Set(selectedIds);
+      const rows = group.records.filter(record => selected.has(record.videoId));
+      this.manualNameSaving = true;
+      if (this.manualStatusEl) this.manualStatusEl.textContent = scriptMessage('history_scripts_saving_23', '保存しています。');
+      if (this.manualListEl) {
+        for (const tag of ['input', 'select', 'button']) {
+          this.manualListEl.querySelectorAll(tag).forEach(control => { control.disabled = true; });
+        }
+      }
+      if (this.manualGroupingEl) this.manualGroupingEl.disabled = true;
+      if (this.manualSearchEl) this.manualSearchEl.disabled = true;
+      let saved = 0;
+      try {
+        for (const snapshot of rows) {
+          // Reloads may replace objects; resolve the current record before each write.
+          const record = this.getRecords().find(row => row.videoId === snapshot.videoId);
+          const name = unassignedNames(record).find(value => window.CreditTarget.creditNameKey(value) === nameKey);
+          if (!name || !sharedMissingCreditRoles(record).includes(role)) continue;
+          const result = await this.performManualMutation(record, role, name, { deferReload: true });
+          if (result && result.updated === true) saved++;
+        }
+      } finally {
+        this.manualNameSaving = false;
+        if (this.manualGroupingEl) this.manualGroupingEl.disabled = false;
+        if (this.manualSearchEl) this.manualSearchEl.disabled = false;
+        this.manualNameResult = scriptMessage('history_manualNameSaved',
+          `保存 ${saved}件 / 未保存 ${rows.length - saved}件。未保存の曲は動画ごとの表示で確認できます。`, [saved, rows.length - saved]);
+        this.renderManualView();
+        await this.reloadManualData();
+      }
+    }
+
+    renderManualNameView() {
+      const groups = getManualNameGroups(this.getRecords(), this.manualSearch);
+      this.manualListEl.textContent = '';
+      setHidden(this.manualEmptyEl, groups.length > 0);
+      if (this.manualCountEl) this.manualCountEl.textContent = scriptMessage('history_manualNameCount',
+        `役割不明 ${groups.length}名`, [groups.length]);
+      if (this.manualStatusEl) this.manualStatusEl.textContent = this.manualNameResult || scriptMessage('history_manualNameNote',
+        '他の曲での役割は参考です。曲を確認し、役割を選んで保存してください。');
+      const label = document.createElement('label');
+      label.textContent = scriptMessage('history_manualNameLabel', '名前（曲数順）');
+      const select = document.createElement('select');
+      select.dataset.manualNameSelect = 'true';
+      const placeholder = document.createElement('option'); placeholder.value = '';
+      placeholder.textContent = scriptMessage('history_manualNameChoose', '名前を選択'); select.appendChild(placeholder);
+      for (const group of groups) {
+        const option = document.createElement('option'); option.value = group.key;
+        option.textContent = `${group.name} (${group.records.length})`; select.appendChild(option);
+      }
+      select.value = groups.some(g => g.key === this.manualNameKey) ? this.manualNameKey : '';
+      label.appendChild(select); this.manualListEl.appendChild(label);
+      select.addEventListener('change', () => {
+        this.manualNameKey = select.value; this.manualNameRole = ''; this.manualNameResult = '';
+        this.manualRenderedRows = MANUAL_CHUNK_SIZE;
+        const group = groups.find(g => g.key === select.value);
+        this.manualNameSelected = new Set(group ? group.records.map(r => r.videoId) : []);
+        this.renderManualView();
+      });
+      const group = groups.find(g => g.key === select.value);
+      if (!group) return;
+      const reference = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = scriptMessage('history_manualNameReferences', '他の曲での役割（参考）');
+      reference.appendChild(summary);
+      const references = document.createElement('ul');
+      for (const { role, record } of group.references) {
+        const item = document.createElement('li');
+        item.textContent = `${CREDIT_ROLE_LABELS[role]}: ${record.title || record.videoId} / ${record.channel || ''}`;
+        references.appendChild(item);
+      }
+      if (!group.references.length) {
+        const item = document.createElement('li'); item.textContent = scriptMessage('history_manualNameNoReference', '参考となる役割はありません。'); references.appendChild(item);
+      }
+      reference.appendChild(references); this.manualListEl.appendChild(reference);
+      const roleLabel = document.createElement('label'); roleLabel.textContent = scriptMessage('history_manualNameRole', 'チェックした曲に保存する役割');
+      const roleSelect = document.createElement('select'); roleSelect.dataset.manualNameRole = 'true';
+      const emptyRole = document.createElement('option'); emptyRole.value = ''; emptyRole.textContent = scriptMessage('history_manualNameChooseRole', '役割を選択'); roleSelect.appendChild(emptyRole);
+      for (const role of CREDIT_ROLES) {
+        const option = document.createElement('option'); option.value = role; option.textContent = CREDIT_ROLE_LABELS[role]; roleSelect.appendChild(option);
+      }
+      roleSelect.value = this.manualNameRole; roleLabel.appendChild(roleSelect); this.manualListEl.appendChild(roleLabel);
+      const save = this.createManualButton(scriptMessage('history_manualNameSave', 'チェックした曲に保存'), 'save-name', []);
+      const updateSave = () => {
+        const count = group.records.filter(r => this.manualNameSelected.has(r.videoId)).length;
+        save.disabled = !CREDIT_ROLES.includes(this.manualNameRole) || !count || this.manualNameSaving;
+        save.textContent = scriptMessage('history_manualNameSaveCount', `チェックした ${count}曲に保存`, [count]);
+      };
+      roleSelect.addEventListener('change', () => { this.manualNameRole = roleSelect.value; updateSave(); });
+      save.addEventListener('click', async () => {
+        save.disabled = true; select.disabled = true; roleSelect.disabled = true;
+        await this.saveManualNameGroup(group.key, this.manualNameRole, this.manualNameSelected);
+      });
+      this.manualListEl.appendChild(save);
+      const toggle = this.createManualButton(scriptMessage('history_manualNameToggle', '全曲のチェックを切り替え'), 'toggle-name', []);
+      toggle.addEventListener('click', () => {
+        if (this.manualNameSaving) return;
+        const all = group.records.every(r => this.manualNameSelected.has(r.videoId));
+        this.manualNameSelected = new Set(all ? [] : group.records.map(r => r.videoId)); this.renderManualView();
+      });
+      this.manualListEl.appendChild(toggle);
+      const limit = Math.max(MANUAL_CHUNK_SIZE, this.manualRenderedRows);
+      for (const record of group.records.slice(0, limit)) {
+        const row = document.createElement('div'); row.className = 'manual-video-card';
+        const checkLabel = document.createElement('label');
+        const check = document.createElement('input'); check.type = 'checkbox';
+        check.dataset.manualNameVideo = record.videoId; check.checked = this.manualNameSelected.has(record.videoId);
+        check.addEventListener('change', () => {
+          if (this.manualNameSaving) return;
+          if (check.checked) this.manualNameSelected.add(record.videoId); else this.manualNameSelected.delete(record.videoId);
+          updateSave();
+        });
+        checkLabel.appendChild(check);
+        const title = document.createElement('span'); title.textContent = `${record.title || record.videoId} / ${record.channel || ''}`;
+        checkLabel.appendChild(title); row.appendChild(checkLabel);
+        const link = document.createElement('a'); link.href = `https://www.youtube.com/watch?v=${encodeURIComponent(record.videoId)}`;
+        link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = scriptMessage('history_manualNameOpen', '動画を確認');
+        row.appendChild(link); this.manualListEl.appendChild(row);
+      }
+      if (group.records.length > limit) {
+        const more = this.createManualButton(scriptMessage('history_manualNameMore', `続きを表示（残り ${group.records.length - limit}曲）`, [group.records.length - limit]), 'more-name', []);
+        more.addEventListener('click', () => { this.manualRenderedRows = limit + MANUAL_CHUNK_SIZE; this.renderManualView(); });
+        this.manualListEl.appendChild(more);
+      }
+      updateSave();
+    }
+
+
     renderMoreManualRows() {
+      if (this.manualGrouping === 'name') return;
       if (this.manualRenderedRows >= this.getManualDisplayRows().length) return;
       this.manualRenderedRows += MANUAL_CHUNK_SIZE;
       this.renderManualView();
     }
 
     renderManualView() {
-      if (!this.manualListEl) return;
+      if (!this.manualListEl || this.manualNameSaving) return;
+      if (this.manualGrouping === 'name') { this.renderManualNameView(); return; }
       const rows = this.getManualDisplayRows();
       // 不足役割の合計は「今描いている分」でなく対象全件で数える（絞り込みの目安なので）。
       let missingCount = 0;
@@ -2064,6 +2275,7 @@
     CREDIT_SOURCE_LABELS,
     buildManualSearchQuery,
     getManualReviewRows,
+    getManualNameGroups,
     validateManualCreditInput,
     manualRecordMatchesSearch,
     needsCreditEnrichment,

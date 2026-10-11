@@ -3879,5 +3879,56 @@
   },
   "history_recheckStorageError": {
     "message": "変更案を保存・復元できませんでした。画面を閉じずに再試行してください。"
+  },
+  "history_manualGrouping": {
+    "message": "並び"
+  },
+  "history_manualByVideo": {
+    "message": "動画ごと"
+  },
+  "history_manualByName": {
+    "message": "名前ごと"
+  },
+  "history_manualNameSaved": {
+    "message": "保存 $1件 / 未保存 $2件。未保存の曲は動画ごとの表示で確認できます。"
+  },
+  "history_manualNameCount": {
+    "message": "役割不明 $1名"
+  },
+  "history_manualNameNote": {
+    "message": "他の曲での役割は参考です。曲を確認し、役割を選んで保存してください。"
+  },
+  "history_manualNameLabel": {
+    "message": "名前（曲数順）"
+  },
+  "history_manualNameChoose": {
+    "message": "名前を選択"
+  },
+  "history_manualNameReferences": {
+    "message": "他の曲での役割（参考）"
+  },
+  "history_manualNameNoReference": {
+    "message": "参考となる役割はありません。"
+  },
+  "history_manualNameRole": {
+    "message": "チェックした曲に保存する役割"
+  },
+  "history_manualNameChooseRole": {
+    "message": "役割を選択"
+  },
+  "history_manualNameSave": {
+    "message": "チェックした曲に保存"
+  },
+  "history_manualNameSaveCount": {
+    "message": "チェックした $1曲に保存"
+  },
+  "history_manualNameToggle": {
+    "message": "全曲のチェックを切り替え"
+  },
+  "history_manualNameOpen": {
+    "message": "動画を確認"
+  },
+  "history_manualNameMore": {
+    "message": "続きを表示（残り $1曲）"
   }
 }

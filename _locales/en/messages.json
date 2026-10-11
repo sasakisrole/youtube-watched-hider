@@ -3879,5 +3879,56 @@
   },
   "history_recheckStorageError": {
     "message": "Could not save or restore proposals. Keep this page open and retry."
+  },
+  "history_manualGrouping": {
+    "message": "Group by"
+  },
+  "history_manualByVideo": {
+    "message": "Video"
+  },
+  "history_manualByName": {
+    "message": "Name"
+  },
+  "history_manualNameSaved": {
+    "message": "Saved $1 / Not saved $2. Check unsaved songs in the video view."
+  },
+  "history_manualNameCount": {
+    "message": "Names with unknown roles: $1"
+  },
+  "history_manualNameNote": {
+    "message": "Roles on other songs are for reference only. Review the songs, choose a role, then save."
+  },
+  "history_manualNameLabel": {
+    "message": "Name (most songs first)"
+  },
+  "history_manualNameChoose": {
+    "message": "Choose a name"
+  },
+  "history_manualNameReferences": {
+    "message": "Roles on other songs (reference)"
+  },
+  "history_manualNameNoReference": {
+    "message": "No role references available."
+  },
+  "history_manualNameRole": {
+    "message": "Role to save on checked songs"
+  },
+  "history_manualNameChooseRole": {
+    "message": "Choose a role"
+  },
+  "history_manualNameSave": {
+    "message": "Save on checked songs"
+  },
+  "history_manualNameSaveCount": {
+    "message": "Save on checked songs ($1)"
+  },
+  "history_manualNameToggle": {
+    "message": "Toggle all songs"
+  },
+  "history_manualNameOpen": {
+    "message": "Open video"
+  },
+  "history_manualNameMore": {
+    "message": "Show more (remaining: $1)"
   }
 }

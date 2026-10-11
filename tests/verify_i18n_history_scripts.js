@@ -1,5 +1,61 @@
 // Frozen original Japanese and reviewed English.
 const golden = {
+  "history_manualNameSaved": [
+    "保存 $1件 / 未保存 $2件。未保存の曲は動画ごとの表示で確認できます。",
+    "Saved $1 / Not saved $2. Check unsaved songs in the video view."
+  ],
+  "history_manualNameCount": [
+    "役割不明 $1名",
+    "Names with unknown roles: $1"
+  ],
+  "history_manualNameNote": [
+    "他の曲での役割は参考です。曲を確認し、役割を選んで保存してください。",
+    "Roles on other songs are for reference only. Review the songs, choose a role, then save."
+  ],
+  "history_manualNameLabel": [
+    "名前（曲数順）",
+    "Name (most songs first)"
+  ],
+  "history_manualNameChoose": [
+    "名前を選択",
+    "Choose a name"
+  ],
+  "history_manualNameReferences": [
+    "他の曲での役割（参考）",
+    "Roles on other songs (reference)"
+  ],
+  "history_manualNameNoReference": [
+    "参考となる役割はありません。",
+    "No role references available."
+  ],
+  "history_manualNameRole": [
+    "チェックした曲に保存する役割",
+    "Role to save on checked songs"
+  ],
+  "history_manualNameChooseRole": [
+    "役割を選択",
+    "Choose a role"
+  ],
+  "history_manualNameSave": [
+    "チェックした曲に保存",
+    "Save on checked songs"
+  ],
+  "history_manualNameSaveCount": [
+    "チェックした $1曲に保存",
+    "Save on checked songs ($1)"
+  ],
+  "history_manualNameToggle": [
+    "全曲のチェックを切り替え",
+    "Toggle all songs"
+  ],
+  "history_manualNameOpen": [
+    "動画を確認",
+    "Open video"
+  ],
+  "history_manualNameMore": [
+    "続きを表示（残り $1曲）",
+    "Show more (remaining: $1)"
+  ],
   "history_recheckChangeLabel": ["変更の内容：$VALUE$", "Change: $VALUE$"],
   "history_recheckChangeFormat": ["区切りを「, 」に揃えるだけです（名前は変わりません）", "Separators only become \", \" (names stay the same)"],
   "history_recheckChangeClear": ["この役割の値を消します", "Clears this role"],

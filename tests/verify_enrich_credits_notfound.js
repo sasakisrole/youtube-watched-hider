@@ -70,7 +70,7 @@ const cases = {
   async 'REQ-2 rule version invalidates the stamp and bypasses old cooldown'() {
     const { h: original, record } = await negative();
     const root = {};
-    const source = read('credit_target.js').replace('var ENRICHMENT_RULE_VERSION = 1;', 'var ENRICHMENT_RULE_VERSION = 2;');
+    const source = read('credit_target.js').replace(`var ENRICHMENT_RULE_VERSION = ${CT.ENRICHMENT_RULE_VERSION};`, `var ENRICHMENT_RULE_VERSION = ${CT.ENRICHMENT_RULE_VERSION + 1};`);
     new Function('globalThis', source)(root);
     const h = harness([record], undefined, root.CreditTarget);
     assert.equal(original.hooks.needsCreditEnrichment(record), false);
@@ -78,7 +78,7 @@ const cases = {
     assert.equal(h.hooks.getEnrichmentPreCount([record]).videoCount, 1);
     await h.controller.generateCandidates();
     assert.equal(h.calls, 1, 'old cooldown must not prevent a new-version lookup');
-    assert.equal(h.saved(record.videoId).mbLookup.notFound.version, 2);
+    assert.equal(h.saved(record.videoId).mbLookup.notFound.version, CT.ENRICHMENT_RULE_VERSION + 1);
   },
   async 'REQ-3 each stored field invalidates the stamp even inside cooldown'() {
     const { h: original, record } = await negative();

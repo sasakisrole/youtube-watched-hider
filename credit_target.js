@@ -34,7 +34,7 @@
   var MB_ERROR_BASE_MS = 60 * 60 * 1000;
   var MB_ERROR_MAX_MS = 24 * 60 * 60 * 1000;
   // Bump when credit parsing, matching, or enrichment rules change.
-  var ENRICHMENT_RULE_VERSION = 1;
+  var ENRICHMENT_RULE_VERSION = 2;
   var MB_LOOKUP_STATUSES = ['found', 'not-found', 'no-roles', 'error'];
 
   var TOPIC_SUFFIX_RE = /\s*-\s*(?:topic|トピック)\s*$/i;
@@ -51,6 +51,23 @@
   // values are never rewritten with it.
   function creditNameKey(name) {
     return String(name == null ? '' : name).normalize('NFKC').replace(/\s+/gu, ' ').trim().toLowerCase();
+  }
+
+  function splitCreditField(s) {
+    if (!s) return [];
+    return String(s)
+      .split(/[,、，\/／&＆;；]|\s+and\s+|[・·]/i)
+      .map(x => x.trim())
+      .filter(Boolean);
+  }
+
+  const RAW_LABEL_RE = /\b(?:music|records?|label|entertainment|sound\s*team|games?)\b|\bsound$|\u682a\u5f0f\u4f1a\u793e|\u30ec\u30b3\u30fc\u30c9|\u30df\u30e5\u30fc\u30b8\u30c3\u30af/iu; // 株式会社・レコード・ミュージック
+  function rawCreditKind(name, d) {
+    const artist = String((d && d.channel) || '').replace(/\s+-\s+Topic$/u, '');
+    if (/[（(]\s*CV\b/iu.test(name) || (artist && creditNameKey(name) === creditNameKey(artist))) return 'performer';
+    // An affiliation in brackets ("Name (Label Inc.)") belongs to a person.
+    if (RAW_LABEL_RE.test(name.replace(/[（(][^）)]*[）)]/gu, ''))) return 'label';
+    return 'unknown';
   }
 
   function creditIsBlank(value) {
@@ -554,6 +571,8 @@
     MB_ERROR_MAX_MS: MB_ERROR_MAX_MS,
     creditIsBlank: creditIsBlank,
     creditNameKey: creditNameKey,
+    splitCreditField: splitCreditField,
+    rawCreditKind: rawCreditKind,
     getMissingCreditRoles: getMissingCreditRoles,
     effectiveRoleSource: effectiveRoleSource,
     getCreditReviewStates: getCreditReviewStates,
