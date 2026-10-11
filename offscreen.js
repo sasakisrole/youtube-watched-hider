@@ -76,6 +76,7 @@ function createExportBlobUrl(envelope) {
     // but meta-present state is NOT treated as "no_data" and skipped during a
     // pre-destructive safety backup.
     hasLikedSyncMeta: !!envelope.likedSyncMeta,
+    hasNonRoleNames: Object.keys(envelope.nonRoleNames || {}).length > 0,
     exportedAt: envelope.exportedAt,
   };
 }
@@ -134,6 +135,7 @@ async function importPayload(message, merge) {
     partialSuccess: likedError !== null,
     liked: { imported: likedCount, failed: likedError !== null, error: likedError || undefined },
     likedSyncMeta: parsed.likedSyncMeta,
+    nonRoleNames: parsed.nonRoleNames,
   };
 }
 
@@ -186,6 +188,7 @@ async function replaceApply(message) {
     // intentionally imposes the backup's meta (it is a "restore to this backup"),
     // unlike CLEAR_ALL which uses compare-and-set — see the REPLACE_IMPORT handler.
     likedSyncMeta: parsed.likedSyncMeta,
+    nonRoleNames: parsed.nonRoleNames,
     metaFaithful: true,
   };
 }
@@ -214,11 +217,12 @@ async function handleDbRpc(message) {
     case 'UPDATE_TITLE_CHANNEL':
       return WatchedDB.updateTitleAndChannel(message.videoId, message.title || '', message.channel || '', !!message.force);
     case 'EXPORT_DATA':
-      return WatchedDB.exportAll({ source: message.source || 'manual', likedSyncMeta: message.likedSyncMeta || null, appVersion: message.appVersion });
+      return WatchedDB.exportAll({ source: message.source || 'manual', likedSyncMeta: message.likedSyncMeta || null, nonRoleNames: message.nonRoleNames, appVersion: message.appVersion });
     case 'OFFSCREEN_CREATE_EXPORT_BLOB': {
       const envelope = message.envelope || await WatchedDB.exportAll({
         source: message.source || 'manual',
         likedSyncMeta: message.likedSyncMeta || null,
+        nonRoleNames: message.nonRoleNames,
         appVersion: message.appVersion,
       });
       return createExportBlobUrl(envelope);

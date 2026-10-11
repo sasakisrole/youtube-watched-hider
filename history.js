@@ -732,6 +732,12 @@ async function loadStoredJobState() {
 
 if (chrome.storage && chrome.storage.onChanged && chrome.storage.onChanged.addListener) {
   chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName === 'local' && changes.nonRoleNames && window.CreditTarget) {
+      window.CreditTarget.setNonRoleNames(changes.nonRoleNames.newValue);
+      if (typeof enrichCreditsController !== 'undefined' && enrichCreditsController) enrichCreditsController.renderManualView();
+      window.dispatchEvent(new Event('nonrole-names-changed'));
+      loadData();
+    }
     if (areaName !== 'local') return;
     const current = changes[JOB_CURRENT_KEY] ? changes[JOB_CURRENT_KEY].newValue : displayedJob;
     const recent = changes[JOB_RECENT_KEY] ? changes[JOB_RECENT_KEY].newValue : recentJobs;
@@ -1801,6 +1807,9 @@ function loadData() {
         return;
       }
 
+      if (window.CreditTarget && window.CreditTarget.setNonRoleNames) {
+        window.CreditTarget.setNonRoleNames(data && data.nonRoleNames);
+      }
       const records = unwrapWatchedRecords(data);
       if (records.length > 0) {
         allData = records;

@@ -1138,6 +1138,7 @@
   const listView = document.getElementById('content');
   const analyzeView = document.getElementById('analyzeView');
   let analyzeMode = false;
+  window.addEventListener('nonrole-names-changed', () => { if (analyzeMode) runAnalysis(); });
 
   btn.addEventListener('click', () => {
     analyzeMode = !analyzeMode;

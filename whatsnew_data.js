@@ -3,6 +3,15 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.60.81",
+    "date": "2026-10-11",
+    "summary": "",
+    "points": [
+      "Designate a name as a performer or label in manual review by name. It moves out of unknown roles into the corresponding analysis list without changing saved composer, lyricist or arranger credits. Undo designations from the designated names list.",
+      "Name designations survive extension reloads and backup export/import. Older backups remain supported."
+    ]
+  },
+  {
     "version": "1.60.80",
     "date": "2026-10-11",
     "summary": "",

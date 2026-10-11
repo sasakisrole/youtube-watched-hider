@@ -1,4 +1,28 @@
 {
+  "history_nonroleError": {
+    "message": "Could not save the designation. Please try again."
+  },
+  "history_nonroleAssigned": {
+    "message": "Designated names (undo)"
+  },
+  "history_nonrolePerformer": {
+    "message": "Performer"
+  },
+  "history_nonroleLabel": {
+    "message": "Label"
+  },
+  "history_nonroleRemove": {
+    "message": "Remove designation"
+  },
+  "history_nonroleNote": {
+    "message": "Designating this name as a performer or label removes it from unknown roles on all songs. Saved composer, lyricist and arranger values stay unchanged."
+  },
+  "history_nonroleSetPerformer": {
+    "message": "Designate as performer"
+  },
+  "history_nonroleSetLabel": {
+    "message": "Designate as label"
+  },
   "history_participantsOnlyHint": {"message": "Make description credit enrichment import only participants such as drum arrangers; composer, lyricist and arranger stay unchanged"},
   "history_rawPerformer": {"message": "Artist credits"},
   "history_rawPerformerHint": {"message": "Names without a role that are the Topic channel's own artist name (a project, band or the composer) or a character credited with a voice actor"},

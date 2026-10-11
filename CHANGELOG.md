@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.60.81 (2026-10-11)
+
+- Designate a name as a performer or label in manual review by name. It moves out of unknown roles into the corresponding analysis list without changing saved composer, lyricist or arranger credits. Undo designations from the designated names list.
+- Name designations survive extension reloads and backup export/import. Older backups remain supported.
+
 ## v1.60.80 (2026-10-11)
 
 - Copy matching unassigned names from another channel only when the song title and duration match and all matching donors agree on the role. Other names in donor credits are not copied.

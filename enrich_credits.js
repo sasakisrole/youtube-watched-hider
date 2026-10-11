@@ -1051,9 +1051,53 @@
       }
     }
 
+    async saveNonRoleName(name, kind) {
+      if (this.manualNameSaving) return;
+      this.manualNameSaving = true;
+      for (const input of this.manualListEl.querySelectorAll('button, select, input')) input.disabled = true;
+      try {
+        const choices = this.env.saveNonRoleName
+          ? await this.env.saveNonRoleName(name, kind)
+          : await new Promise((resolve, reject) => chrome.runtime.sendMessage({ type: 'SET_NONROLE_NAME', name, kind }, response => {
+            if (chrome.runtime.lastError || !response || !response.success) reject(new Error('save-failed'));
+            else resolve(response.nonRoleNames);
+          }));
+        window.CreditTarget.setNonRoleNames(choices);
+        this.manualNameKey = ''; this.manualNameRole = ''; this.manualNameSelected.clear();
+        this.manualNameResult = '';
+        if (typeof window.dispatchEvent === 'function') window.dispatchEvent(new Event('nonrole-names-changed'));
+      } catch (_) {
+        this.manualNameResult = scriptMessage('history_nonroleError', '指定を保存できませんでした。もう一度お試しください。');
+      } finally {
+        this.manualNameSaving = false;
+        this.renderManualView();
+      }
+    }
+
+    renderNonRoleNames() {
+      const entries = Object.values(window.CreditTarget.getNonRoleNames());
+      if (!entries.length) return;
+      const details = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = scriptMessage('history_nonroleAssigned', '指定済みの名前（取り消し）');
+      details.appendChild(summary);
+      for (const entry of entries) {
+        const row = document.createElement('div');
+        const label = document.createElement('span');
+        label.textContent = entry.name + ' / ' + (entry.kind === 'performer'
+          ? scriptMessage('history_nonrolePerformer', '演奏者') : scriptMessage('history_nonroleLabel', 'レーベル'));
+        row.appendChild(label);
+        const remove = this.createManualButton(scriptMessage('history_nonroleRemove', '指定を取り消す'), 'nonrole-remove', []);
+        remove.addEventListener('click', () => this.saveNonRoleName(entry.name, null));
+        row.appendChild(remove); details.appendChild(row);
+      }
+      this.manualListEl.appendChild(details);
+    }
+
     renderManualNameView() {
       const groups = getManualNameGroups(this.getRecords(), this.manualSearch);
       this.manualListEl.textContent = '';
+      this.renderNonRoleNames();
       setHidden(this.manualEmptyEl, groups.length > 0);
       if (this.manualCountEl) this.manualCountEl.textContent = scriptMessage('history_manualNameCount',
         `役割不明 ${groups.length}名`, [groups.length]);
@@ -1080,6 +1124,15 @@
       });
       const group = groups.find(g => g.key === select.value);
       if (!group) return;
+      const nonroleNote = document.createElement('p');
+      nonroleNote.textContent = scriptMessage('history_nonroleNote', 'この名前を演奏者・レーベルとして指定すると、すべての曲の役割不明から外れます。作曲・作詞・編曲の保存値は変わりません。');
+      this.manualListEl.appendChild(nonroleNote);
+      const performer = this.createManualButton(scriptMessage('history_nonroleSetPerformer', '演奏者に指定'), 'nonrole-performer', []);
+      performer.addEventListener('click', () => this.saveNonRoleName(group.name, 'performer'));
+      this.manualListEl.appendChild(performer);
+      const labelButton = this.createManualButton(scriptMessage('history_nonroleSetLabel', 'レーベルに指定'), 'nonrole-label', []);
+      labelButton.addEventListener('click', () => this.saveNonRoleName(group.name, 'label'));
+      this.manualListEl.appendChild(labelButton);
       const reference = document.createElement('details');
       const summary = document.createElement('summary');
       summary.textContent = scriptMessage('history_manualNameReferences', '他の曲での役割（参考）');

@@ -1,5 +1,37 @@
 // Frozen original Japanese and reviewed English.
 const golden = {
+  "history_nonroleError": [
+    "指定を保存できませんでした。もう一度お試しください。",
+    "Could not save the designation. Please try again."
+  ],
+  "history_nonroleAssigned": [
+    "指定済みの名前（取り消し）",
+    "Designated names (undo)"
+  ],
+  "history_nonrolePerformer": [
+    "演奏者",
+    "Performer"
+  ],
+  "history_nonroleLabel": [
+    "レーベル",
+    "Label"
+  ],
+  "history_nonroleRemove": [
+    "指定を取り消す",
+    "Remove designation"
+  ],
+  "history_nonroleNote": [
+    "この名前を演奏者・レーベルとして指定すると、すべての曲の役割不明から外れます。作曲・作詞・編曲の保存値は変わりません。",
+    "Designating this name as a performer or label removes it from unknown roles on all songs. Saved composer, lyricist and arranger values stay unchanged."
+  ],
+  "history_nonroleSetPerformer": [
+    "演奏者に指定",
+    "Designate as performer"
+  ],
+  "history_nonroleSetLabel": [
+    "レーベルに指定",
+    "Designate as label"
+  ],
   "history_manualNameSaved": [
     "保存 $1件 / 未保存 $2件。未保存の曲は動画ごとの表示で確認できます。",
     "Saved $1 / Not saved $2. Check unsaved songs in the video view."
@@ -1240,7 +1272,7 @@ function boot(language, standalone) {
     createElement: () => new Element(), createDocumentFragment: () => new Element(),
     querySelectorAll: () => [], addEventListener() {}, body: new Element(), documentElement: {},
   };
-  const ctx = { document, console, setTimeout() {}, clearTimeout() {},
+  const ctx = { document, console, setTimeout() {}, clearTimeout() {}, addEventListener() {},
     Chart: function (_, options) { charts.push(options); this.destroy = () => {}; },
     getComputedStyle: () => ({ getPropertyValue: () => '' }),
     YWHOfficialSearchFilterCore: require('../official_search_filter_core'), CreditTarget: require('../credit_target'),

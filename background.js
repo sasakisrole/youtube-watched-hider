@@ -558,12 +558,44 @@ async function resetLikedSyncMetaIfUnchanged(snapshotMeta) {
   return true;
 }
 
+let nonRoleNamesQueue = Promise.resolve();
+function writeNonRoleNames(transform) {
+  const task = nonRoleNamesQueue.then(async () => {
+    const stored = await storageLocalGet({ nonRoleNames: {} });
+    const next = transform(CreditTarget.normalizeNonRoleNames(stored.nonRoleNames));
+    await storageLocalSetChecked({ nonRoleNames: next });
+    return next;
+  });
+  nonRoleNamesQueue = task.catch(() => {});
+  return task;
+}
+function updateNonRoleName(name, kind) {
+  if (typeof name !== 'string' || !CreditTarget.creditNameKey(name) || !['performer', 'label', null].includes(kind)) {
+    return Promise.reject(new Error('invalid-nonrole-name'));
+  }
+  return writeNonRoleNames(current => {
+    const key = CreditTarget.creditNameKey(name);
+    if (kind === null) delete current[key];
+    else current[key] = { name: name.trim(), kind };
+    return current;
+  });
+}
+function restoreNonRoleNames(result, mode) {
+  if (!result || result.nonRoleNames == null) {
+    return mode === 'replace' ? writeNonRoleNames(() => ({})) : Promise.resolve();
+  }
+  const imported = CreditTarget.normalizeNonRoleNames(result.nonRoleNames);
+  return writeNonRoleNames(current => mode === 'replace' ? imported
+    : mode === 'merge' ? { ...imported, ...current } : { ...current, ...imported });
+}
+
 async function exportDataEnvelope(source = 'manual') {
-  const { likedSyncMeta } = await storageLocalGet({ likedSyncMeta: null });
+  const { likedSyncMeta, nonRoleNames } = await storageLocalGet({ likedSyncMeta: null, nonRoleNames: {} });
   const appVersion = chrome.runtime.getManifest().version;
   return sendToOffscreenDb('EXPORT_DATA', {
     source,
     likedSyncMeta,
+    nonRoleNames: CreditTarget.normalizeNonRoleNames(nonRoleNames),
     appVersion,
   });
 }
@@ -588,11 +620,12 @@ function getPreDestructiveBackupFilename(tag) {
 }
 
 async function createExportBlobUrl(source = 'manual') {
-  const { likedSyncMeta } = await storageLocalGet({ likedSyncMeta: null });
+  const { likedSyncMeta, nonRoleNames } = await storageLocalGet({ likedSyncMeta: null, nonRoleNames: {} });
   const appVersion = chrome.runtime.getManifest().version;
   return sendToOffscreenDb('OFFSCREEN_CREATE_EXPORT_BLOB', {
     source,
     likedSyncMeta,
+    nonRoleNames: CreditTarget.normalizeNonRoleNames(nonRoleNames),
     appVersion,
   });
 }
@@ -668,6 +701,7 @@ function getExportCount(blobInfo) {
     // u1ps (Codex B1 VERIFY blocker 1): a records-empty export can still carry
     // likedSyncMeta; keep it out of the "no_data" (nothing to back up) test.
     hasLikedSyncMeta: !!(blobInfo && blobInfo.hasLikedSyncMeta),
+    hasNonRoleNames: !!(blobInfo && blobInfo.hasNonRoleNames),
   };
 }
 
@@ -677,7 +711,7 @@ async function downloadExportJson({ source, filename, conflictAction = 'uniquify
     blobInfo = await createExportBlobUrl(source);
     const counts = getExportCount(blobInfo);
     // u1ps: only "nothing at all" (no records AND no sync meta) counts as no_data.
-    if (counts.total === 0 && !counts.hasLikedSyncMeta) {
+    if (counts.total === 0 && !counts.hasLikedSyncMeta && !counts.hasNonRoleNames) {
       await revokeExportBlobUrl(blobInfo);
       return { success: false, reason: 'no_data', counts, count: 0 };
     }
@@ -1467,6 +1501,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  if (message.type === 'SET_NONROLE_NAME') {
+    updateNonRoleName(message.name, message.kind)
+      .then(nonRoleNames => sendResponse({ success: true, nonRoleNames }))
+      .catch(error => sendResponse({ success: false, error: error.message }));
+    return true;
+  }
+
   if (message.type === 'EXPORT_DATA') {
     exportDataEnvelope(message.source || 'manual')
       .then((data) => sendResponse(data || { records: [] }))
@@ -1477,6 +1518,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === 'IMPORT_DATA') {
     sendToOffscreenDb('IMPORT_DATA', { data: message.data })
       .then(async (result) => {
+        await restoreNonRoleNames(result, 'import');
         if (!(result.liked && result.liked.failed)) await storeImportedMeta(result);
         const addedIds = Array.isArray(result.watchedIds) ? result.watchedIds : [];
         broadcastCacheInvalidated({
@@ -1494,6 +1536,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     // "安全に統合" (current-priority): keep current meta, fill only if absent.
     sendToOffscreenDb('MERGE_IMPORT', { data: message.data })
       .then(async (result) => {
+        await restoreNonRoleNames(result, 'merge');
         if (!(result.liked && result.liked.failed)) await storeImportedMetaIfAbsent(result);
         broadcastCacheInvalidated({ reason: 'merge-import', mode: 'reload' });
         sendResponse({ success: true, ...result });
@@ -1528,7 +1571,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         const envelope = await sendToOffscreenDb('EXPORT_DATA', { source: 'pre-replace', likedSyncMeta, appVersion });
         const watchedVideos = Array.isArray(envelope.watchedVideos) ? envelope.watchedVideos : [];
         const likedVideos = Array.isArray(envelope.likedVideos) ? envelope.likedVideos : [];
-        const hasData = watchedVideos.length > 0 || likedVideos.length > 0 || !!envelope.likedSyncMeta;
+        const hasData = watchedVideos.length > 0 || likedVideos.length > 0 || !!envelope.likedSyncMeta
+          || Object.keys(envelope.nonRoleNames || {}).length > 0;
 
         let backup = { success: false, reason: 'no_data', counts: { watchedVideos: watchedVideos.length, likedVideos: likedVideos.length } };
         if (hasData) {
@@ -1559,6 +1603,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         // fails the records are replaced while meta keeps its old value and the
         // response is an error — the state is recoverable from the pre-replace
         // backup file that was just downloaded, and a re-import re-applies meta.
+        await restoreNonRoleNames(result, 'replace');
         await storageLocalSetChecked({ likedSyncMeta: getReplaceImportedLikedMeta(result) });
         const addedIds = Array.isArray(result.watchedIds) ? result.watchedIds : [];
         broadcastCacheInvalidated({ reason: 'replace-import', mode: 'reload', clear: true, addedIds });
@@ -1628,7 +1673,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         const envelope = await sendToOffscreenDb('EXPORT_DATA', { source: 'pre-reset', likedSyncMeta, appVersion });
         const watchedVideos = Array.isArray(envelope.watchedVideos) ? envelope.watchedVideos : [];
         const likedVideos = Array.isArray(envelope.likedVideos) ? envelope.likedVideos : [];
-        const hasData = watchedVideos.length > 0 || likedVideos.length > 0 || !!envelope.likedSyncMeta;
+        const hasData = watchedVideos.length > 0 || likedVideos.length > 0 || !!envelope.likedSyncMeta
+          || Object.keys(envelope.nonRoleNames || {}).length > 0;
 
         let backup = { success: false, reason: 'no_data', counts: { watchedVideos: watchedVideos.length, likedVideos: likedVideos.length } };
         if (hasData) {

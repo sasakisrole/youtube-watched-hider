@@ -201,13 +201,14 @@ function importHarness(result) {
     return structuredClone(result);
   };
   const factory = new Function('sendToOffscreenDb', 'storageLocalGet', 'storageLocalSet',
-    'storageLocalSetChecked', 'broadcastCacheInvalidated', 'chrome',
+    'storageLocalSetChecked', 'broadcastCacheInvalidated', 'chrome', 'CreditTarget',
     fn('getImportedLikedCount', bg) + '\n' + fn('getUnverifiedImportedLikedMeta', bg) + '\n'
     + fn('storeImportedMeta', bg) + '\n' + fn('storeImportedMetaIfAbsent', bg) + '\n'
     + fn('getReplaceImportedLikedMeta', bg)
+    + '\n' + between(bg, 'let nonRoleNamesQueue', 'async function exportDataEnvelope')
     + '\nreturn function(message,sender,sendResponse){\n' + importBlock + '\nreturn false;};');
   const handler = factory(send, get, set, set, () => {},
-    { runtime: { getManifest: () => ({ version: 'test' }) } });
+    { runtime: { getManifest: () => ({ version: 'test' }) } }, require('../credit_target'));
   return { handler, storage, writes, ops };
 }
 async function importMode(type) {
@@ -215,7 +216,7 @@ async function importMode(type) {
     likedSyncMeta: null, watchedIds: [], count: 0 });
   const response = await message(h.handler, { type, data: {} });
   const m = h.storage.likedSyncMeta;
-  return { ...h, ok: response.success && h.writes.length === 1 && m.ownerUnverified
+  return { ...h, ok: response.success && h.writes.filter(w => Object.hasOwn(w, 'likedSyncMeta')).length === 1 && m.ownerUnverified
     && m.accountId === '' && m.restoredLikedCount === 3 && Number.isFinite(m.restoredAt) };
 }
 async function testsC() {

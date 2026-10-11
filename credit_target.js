@@ -62,7 +62,23 @@
   }
 
   const RAW_LABEL_RE = /\b(?:music|records?|label|entertainment|sound\s*team|games?)\b|\bsound$|\u682a\u5f0f\u4f1a\u793e|\u30ec\u30b3\u30fc\u30c9|\u30df\u30e5\u30fc\u30b8\u30c3\u30af/iu; // 株式会社・レコード・ミュージック
+  // Explicit user choices affect raw-name grouping only, never stored role values.
+  var nonRoleNames = Object.create(null);
+  function normalizeNonRoleNames(value) {
+    const clean = Object.create(null);
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return clean;
+    for (const entry of Object.values(value)) {
+      if (!entry || typeof entry.name !== 'string' || !['performer', 'label'].includes(entry.kind)) continue;
+      const key = creditNameKey(entry.name);
+      if (key) clean[key] = { name: entry.name.trim(), kind: entry.kind };
+    }
+    return clean;
+  }
+  function setNonRoleNames(value) { nonRoleNames = normalizeNonRoleNames(value); }
+  function getNonRoleNames() { return normalizeNonRoleNames(nonRoleNames); }
   function rawCreditKind(name, d) {
+    const explicit = nonRoleNames[creditNameKey(name)];
+    if (explicit) return explicit.kind;
     const artist = String((d && d.channel) || '').replace(/\s+-\s+Topic$/u, '');
     if (/[（(]\s*CV\b/iu.test(name) || (artist && creditNameKey(name) === creditNameKey(artist))) return 'performer';
     // An affiliation in brackets ("Name (Label Inc.)") belongs to a person.
@@ -573,6 +589,9 @@
     creditNameKey: creditNameKey,
     splitCreditField: splitCreditField,
     rawCreditKind: rawCreditKind,
+    normalizeNonRoleNames: normalizeNonRoleNames,
+    setNonRoleNames: setNonRoleNames,
+    getNonRoleNames: getNonRoleNames,
     getMissingCreditRoles: getMissingCreditRoles,
     effectiveRoleSource: effectiveRoleSource,
     getCreditReviewStates: getCreditReviewStates,

@@ -1102,6 +1102,7 @@ if (typeof WatchedDB === 'undefined') {
         tx.oncomplete = () => resolve(wrapExport(watchedVideos, {
           likedVideos,
           likedSyncMeta: options.likedSyncMeta || null,
+          nonRoleNames: options.nonRoleNames,
           source: options.source || 'manual',
           appVersion: options.appVersion,
         }));
@@ -1131,6 +1132,7 @@ if (typeof WatchedDB === 'undefined') {
         watchedVideos,
         likedVideos,
         likedSyncMeta: sanitizeLikedSyncMetaFlat(options.likedSyncMeta),
+        nonRoleNames: options.nonRoleNames || {},
       };
     }
 
@@ -1246,6 +1248,8 @@ if (typeof WatchedDB === 'undefined') {
 
       return {
         schemaVersion: data && typeof data === 'object' && data.schemaVersion === 2 ? 2 : 1,
+        nonRoleNames: data && data.schemaVersion === 2 && data.nonRoleNames
+          && typeof data.nonRoleNames === 'object' && !Array.isArray(data.nonRoleNames) ? data.nonRoleNames : null,
         watchedVideos: w.valid,
         likedVideos,
         likedSyncMeta,

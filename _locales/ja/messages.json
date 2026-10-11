@@ -1,4 +1,28 @@
 {
+  "history_nonroleError": {
+    "message": "指定を保存できませんでした。もう一度お試しください。"
+  },
+  "history_nonroleAssigned": {
+    "message": "指定済みの名前（取り消し）"
+  },
+  "history_nonrolePerformer": {
+    "message": "演奏者"
+  },
+  "history_nonroleLabel": {
+    "message": "レーベル"
+  },
+  "history_nonroleRemove": {
+    "message": "指定を取り消す"
+  },
+  "history_nonroleNote": {
+    "message": "この名前を演奏者・レーベルとして指定すると、すべての曲の役割不明から外れます。作曲・作詞・編曲の保存値は変わりません。"
+  },
+  "history_nonroleSetPerformer": {
+    "message": "演奏者に指定"
+  },
+  "history_nonroleSetLabel": {
+    "message": "レーベルに指定"
+  },
   "history_participantsOnlyHint": {"message": "「概要欄からクレジット補完」で、ドラム編曲などの参加だけを取り込む。作曲・作詞・編曲は変更しない"},
   "history_rawPerformer": {"message": "アーティスト名義"},
   "history_rawPerformerHint": {"message": "役割が書かれていない名前のうち、Topic チャンネルの持ち主として登録されている名前（企画・バンド・作曲家本人など）と、CV付きのキャラクター名義"},
