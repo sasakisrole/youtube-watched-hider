@@ -94,7 +94,8 @@ function revokeExportBlobUrl(message) {
 
 async function importPayload(message, merge) {
   const parsed = WatchedDB.parseImportData(message.data);
-  const watchedIds = parsed.watchedVideos
+  const reloadCache = merge || parsed.watchedVideos.length > 10000;
+  const watchedIds = (reloadCache ? [] : parsed.watchedVideos)
     .map((record) => record && record.videoId)
     .filter((videoId) => typeof videoId === 'string' && videoId);
   const watched = merge
@@ -131,6 +132,7 @@ async function importPayload(message, merge) {
       likedMetaStructural: !!parsed.likedMetaStructuralError,
     },
     watchedIds,
+    reloadCache,
     watched,
     partialSuccess: likedError !== null,
     liked: { imported: likedCount, failed: likedError !== null, error: likedError || undefined },
@@ -169,7 +171,8 @@ async function replaceApply(message) {
   // snapshot-only + put the new records — so a mid-way failure leaves the DB
   // unchanged rather than half-replaced.
   const res = await WatchedDB.replaceRecords(delWatched, delLiked, parsed.watchedVideos, parsed.likedVideos);
-  const watchedIds = parsed.watchedVideos
+  const reloadCache = parsed.watchedVideos.length > 10000;
+  const watchedIds = (reloadCache ? [] : parsed.watchedVideos)
     .map((r) => r && r.videoId)
     .filter((v) => typeof v === 'string' && v);
   return {
@@ -183,6 +186,7 @@ async function replaceApply(message) {
       likedMetaStructural: !!parsed.likedMetaStructuralError,
     },
     watchedIds,
+    reloadCache,
     liked: { imported: res.importedLiked },
     // Faithful replace: caller sets meta to exactly this (null clears). Replace
     // intentionally imposes the backup's meta (it is a "restore to this backup"),

@@ -188,9 +188,22 @@ class ElementStub {
     (this.listeners[type] ||= []).push(listener);
   }
 
+  get isConnected() {
+    return this === this.ownerDocument.body || !!this.parentNode?.isConnected;
+  }
+
+  attachShadow({ mode }) {
+    const root = new ElementStub('shadow-root', this.ownerDocument);
+    root.host = this;
+    root.mode = mode;
+    this.ownerDocument.extensionRoots.push(root);
+    this.shadowRoot = mode === 'open' ? root : null;
+    return root;
+  }
+
   click() {
     for (const listener of this.listeners.click || []) {
-      listener({ target: this, currentTarget: this });
+      listener({ target: this, currentTarget: this, isTrusted: true });
     }
   }
 
@@ -206,6 +219,7 @@ class ElementStub {
 class DocumentStub {
   constructor() {
     this.body = new ElementStub('body', this);
+    this.extensionRoots = [];
     this.listeners = {};
   }
 
@@ -215,6 +229,13 @@ class DocumentStub {
 
   createElementNS(_namespace, tagName) {
     return this.createElement(tagName);
+  }
+
+  getExtensionElementById(id) {
+    // Test-only access to the private UI; page queries below never cross roots.
+    return this.getElementById(id) || this.extensionRoots
+      .filter(root => root.host.isConnected)
+      .flatMap(root => descendants(root)).find(element => element.id === id) || null;
   }
 
   getElementById(id) {
@@ -309,6 +330,17 @@ function loadRuntime({ withCore = true } = {}) {
     document,
     location,
     run() {
+      const runtime = context.chrome?.runtime;
+      if (typeof runtime?.sendMessage === 'function') {
+        const send = runtime.sendMessage;
+        runtime.sendMessage = (message, callback) => {
+          if (message.type === 'GET_OFFICIAL_PANEL_STYLES') {
+            callback({ css: CSS });
+            return;
+          }
+          return send(message, callback);
+        };
+      }
       vm.runInNewContext(SOURCE, context, {
         filename: 'official_search_filter.js',
       });
@@ -343,7 +375,7 @@ async function main() {
   }
   check('core absent is a no-throw no-op', !absentThrew);
   check('core absent creates no panel or observer',
-    !absent.document.getElementById('ywh-osf-panel') &&
+    !absent.document.getExtensionElementById('ywh-osf-panel') &&
     MutationObserverStub.instances.length === 0);
   check('core absent exposes no runtime controller',
     !absent.context._ywhOfficialSearchFilter);
@@ -367,7 +399,7 @@ async function main() {
   const initialSnapshot = snapshotCards(cards);
   runtime.run();
 
-  let panel = runtime.document.getElementById('ywh-osf-panel');
+  let panel = runtime.document.getExtensionElementById('ywh-osf-panel');
   let handle = panel.querySelector('[data-collapsed-handle]');
   let expandedContent = panel.querySelector('[data-expanded-content]');
   let panelToggle = panel.querySelector('[data-panel-toggle]');
@@ -427,15 +459,15 @@ async function main() {
   runtime.document.dispatch('yt-navigate-finish');
   check('each /results SPA load returns to one collapsed handle',
     panel.dataset.expanded === 'false' && expandedContent.hidden === true &&
-    runtime.document.querySelectorAll('#ywh-osf-panel').length === 1 &&
-    runtime.document.querySelectorAll('[data-collapsed-handle]').length === 1);
+    runtime.document.querySelectorAll('#ywh-osf-host').length === 1 &&
+    panel.querySelectorAll('[data-collapsed-handle]').length === 1);
   panelToggle.click();
 
   const officialButton = panel.querySelector('[data-mode="official"]');
   const allButton = panel.querySelector('[data-mode="all"]');
   check('panel exists once on /results with one active observer',
-    runtime.document.querySelectorAll('#ywh-osf-panel').length === 1 &&
-    runtime.document.querySelectorAll('[data-collapsed-handle]').length === 1 &&
+    runtime.document.querySelectorAll('#ywh-osf-host').length === 1 &&
+    panel.querySelectorAll('[data-collapsed-handle]').length === 1 &&
     MutationObserverStub.instances.filter((observer) => observer.active).length === 1);
   check('default mode is all and initially hides nothing',
     allButton.getAttribute('aria-pressed') === 'true' &&
@@ -482,7 +514,7 @@ async function main() {
   setLocation(runtime.location, '/watch', '?v=official');
   runtime.document.dispatch('yt-navigate-finish');
   check('leaving /results removes panel and clears the dedicated class',
-    !runtime.document.getElementById('ywh-osf-panel') &&
+    !runtime.document.getExtensionElementById('ywh-osf-panel') &&
     cards.every((card) => !card.classList.contains('ywh-osf-hidden')));
   check('non-search cleanup preserves watched hiding',
     cards[3].style.display === 'none' && cards[3].dataset.watchedHidden === 'true');
@@ -492,13 +524,13 @@ async function main() {
 
   setLocation(runtime.location, '/results', '?search_query=Artist+-+Topic');
   runtime.document.dispatch('yt-navigate-finish');
-  panel = runtime.document.getElementById('ywh-osf-panel');
+  panel = runtime.document.getExtensionElementById('ywh-osf-panel');
   handle = panel.querySelector('[data-collapsed-handle]');
   expandedContent = panel.querySelector('[data-expanded-content]');
   panelToggle = panel.querySelector('[data-panel-toggle]');
   check('SPA round-trip restores one collapsed handle and re-resolves unbound to all',
-    runtime.document.querySelectorAll('#ywh-osf-panel').length === 1 &&
-    runtime.document.querySelectorAll('[data-collapsed-handle]').length === 1 &&
+    runtime.document.querySelectorAll('#ywh-osf-host').length === 1 &&
+    panel.querySelectorAll('[data-collapsed-handle]').length === 1 &&
     panel.dataset.expanded === 'false' && expandedContent.hidden === true &&
     panel.querySelector('[data-mode="all"]').getAttribute('aria-pressed') === 'true' &&
     cards.every((card) => !card.classList.contains('ywh-osf-hidden')));
@@ -540,14 +572,14 @@ async function main() {
     countValue(panel, core.CATEGORY.OFFICIAL) === 0 &&
     countValue(panel, core.CATEGORY.OTHER) === 3);
   check('re-render leaves one panel, one observer, and every card node in place',
-    runtime.document.querySelectorAll('#ywh-osf-panel').length === 1 &&
-    runtime.document.querySelectorAll('[data-collapsed-handle]').length === 1 &&
+    runtime.document.querySelectorAll('#ywh-osf-host').length === 1 &&
+    panel.querySelectorAll('[data-collapsed-handle]').length === 1 &&
     MutationObserverStub.instances.filter((observer) => observer.active).length === 1 &&
     results.children.length === 6 && results.children[5] === added);
 
   runtime.context._ywhOfficialSearchFilter.cleanup();
   check('explicit cleanup clears only owned UI/classes and disconnects observer',
-    !runtime.document.getElementById('ywh-osf-panel') &&
+    !runtime.document.getExtensionElementById('ywh-osf-panel') &&
     [...results.children].every((card) => !card.classList.contains('ywh-osf-hidden')) &&
     MutationObserverStub.instances.every((observer) => !observer.active));
   check('explicit cleanup still does not reveal watched-hidden nodes',

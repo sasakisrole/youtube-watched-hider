@@ -624,7 +624,7 @@ if (maintToggle && maintPanel) {
     setMaintOpen(analyzeToggle.classList.contains('active') ? false : readMaintOpenPref(), false);
   }, 0));
   maintToggle.addEventListener('click', () => {
-    if (hasRunningMaintenance()) return;
+    if (maintToggle.disabled) return;
     setMaintOpen(maintPanel.hidden);
   });
 }

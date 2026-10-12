@@ -568,7 +568,7 @@ window._ytWatchedHider = (() => {
 
   // Import toast: shows "+N件 取り込み" when new records are added to DB.
   // Accumulates count during rapid imports and auto-dismisses after idle.
-  const toastState = { el: null, count: 0, timer: null };
+  const toastState = { el: null, count: 0, timer: null, removalTimer: null };
   function showImportToast(n) {
     if (contextInvalidated || !n || n <= 0) return;
     toastState.count += n;
@@ -588,10 +588,12 @@ window._ytWatchedHider = (() => {
     }
     toastState.el.textContent = contentMessage('content_importToast', `+${toastState.count}件 視聴済みに取り込み`, [toastState.count]);
     clearTimeout(toastState.timer);
+    clearTimeout(toastState.removalTimer);
+    toastState.el.style.opacity = '1';
     toastState.timer = setTimeout(() => {
       if (!toastState.el) return;
       toastState.el.style.opacity = '0';
-      setTimeout(() => {
+      toastState.removalTimer = setTimeout(() => {
         if (toastState.el) { toastState.el.remove(); toastState.el = null; }
         toastState.count = 0;
       }, 350);
@@ -1422,8 +1424,12 @@ window._ytWatchedHider = (() => {
   let videoRetryCount = 0;
   const VIDEO_RETRY_MAX = 10;
 
-  function attachVideoEndedListener() {
-    if (DBClient.contextInvalidated) return;
+  let videoRetryTimer = null;
+  function attachVideoEndedListener(retry = false) {
+    clearTimeout(videoRetryTimer);
+    videoRetryTimer = null;
+    if (!retry) videoRetryCount = 0;
+    if (DBClient.contextInvalidated || location.pathname !== '/watch') return;
     // Clean up previous listener
     if (currentVideoElement && endedHandler) {
       currentVideoElement.removeEventListener('ended', endedHandler);
@@ -1435,7 +1441,11 @@ window._ytWatchedHider = (() => {
     if (!video) {
       if (videoRetryCount < VIDEO_RETRY_MAX) {
         videoRetryCount++;
-        setTimeout(attachVideoEndedListener, 1000);
+        const page = capturePageState();
+        videoRetryTimer = setTimeout(() => {
+          videoRetryTimer = null;
+          if (isPageStateCurrent(page)) attachVideoEndedListener(true);
+        }, 1000);
       }
       return;
     }
@@ -2129,7 +2139,8 @@ window._ytWatchedHider = (() => {
     wrap.querySelector('.yt-hv-help').textContent = contentMessage('content_harvestHelp', 'サムネ非表示＋自動スクロール＋DOM間引き');
     document.body.appendChild(wrap);
     harvest.ui = wrap;
-    wrap.querySelector('.yt-hv-btn').addEventListener('click', () => {
+    wrap.querySelector('.yt-hv-btn').addEventListener('click', (event) => {
+      if (!event.isTrusted) return;
       if (harvest.running) stopHarvest('user'); else startHarvest();
     });
     renderHarvestStatus();
@@ -2258,6 +2269,8 @@ window._ytWatchedHider = (() => {
   // Listen for YouTube SPA navigation
   function onNavigateStart() {
     invalidatePageState(true);
+    clearTimeout(videoRetryTimer);
+    videoRetryTimer = null;
     resetPlaylistAllWatched(true);
     cancelBulkOperations();
     if (harvest.running) stopHarvest('navigation');
@@ -2266,6 +2279,8 @@ window._ytWatchedHider = (() => {
   function onNavigateFinish() {
     if (contextInvalidated) return;
     invalidatePageState();
+    clearTimeout(videoRetryTimer);
+    videoRetryTimer = null;
     cancelBulkOperations();
     resetPlaylistAllWatched(true);
     if (location.pathname === '/watch') {
@@ -3702,6 +3717,8 @@ window._ytWatchedHider = (() => {
   function cleanup(keepReloadNotice = false) {
     pageDisposed = true;
     invalidatePageState();
+    clearTimeout(videoRetryTimer);
+    videoRetryTimer = null;
     cancelBulkOperations();
     resetPlaylistAllWatched();
     for (const timer of contextTimers) window.clearTimeout(timer);

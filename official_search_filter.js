@@ -106,7 +106,16 @@
     currentNormalizedQuery: '',
     temporaryRevealActive: false,
     panelExpanded: false,
+    panel: null,
+    panelHost: null,
   };
+
+  function addTrustedListener(element, type, listener) {
+    element.addEventListener(type, (event) => {
+      if (event.isTrusted !== true) return;
+      listener(event);
+    });
+  }
 
   function createDefaultSettings() {
     return {
@@ -649,7 +658,7 @@
       ])
       : '';
 
-    if (lookupKey === state.creditLookupKey) return;
+    if (lookupKey === state.creditLookupKey && (canLookup || !state.creditLookupError)) return;
 
     state.creditLookupKey = lookupKey;
     const generation = ++state.creditLookupGeneration;
@@ -783,7 +792,7 @@
   }
 
   function renderPanelState() {
-    const panel = document.getElementById?.(PANEL_ID);
+    const panel = state.panel;
     if (!panel) return;
 
     for (const [category, count] of Object.entries(state.counts)) {
@@ -1054,7 +1063,7 @@
     isError = false,
     isPending = false
   ) {
-    const status = document.getElementById?.('ywh-osf-management-status');
+    const status = state.panel?.querySelector?.('#ywh-osf-management-status');
     if (!status) return;
     status.textContent = message;
     status.dataset.status = isError
@@ -1349,7 +1358,9 @@
   }
 
   function removePanel() {
-    document.getElementById?.(PANEL_ID)?.remove();
+    state.panelHost?.remove();
+    state.panelHost = null;
+    state.panel = null;
   }
 
   function cleanupSearchPage() {
@@ -1419,7 +1430,7 @@
 
   function setPanelExpanded(expanded) {
     state.panelExpanded = Boolean(expanded);
-    const panel = document.getElementById?.(PANEL_ID);
+    const panel = state.panel;
     if (!panel) return;
 
     const content = panel.querySelector?.('[data-expanded-content]');
@@ -1466,7 +1477,7 @@
     button.setAttribute('aria-label', ariaLabel);
     button.setAttribute('aria-pressed', String(state.mode === mode));
     button.textContent = label;
-    button.addEventListener('click', () => {
+    addTrustedListener(button, 'click', () => {
       if (
         button.disabled ||
         button.getAttribute('aria-disabled') === 'true'
@@ -1515,7 +1526,7 @@
 
   function clearPendingChannel(clearInputs = false) {
     state.pendingChannel = null;
-    const panel = document.getElementById?.(PANEL_ID);
+    const panel = state.panel;
     if (!panel) return;
 
     const target = panel.querySelector?.('[data-channel-target]');
@@ -1540,7 +1551,7 @@
 
   function showPendingChannel(pending, message) {
     state.pendingChannel = pending;
-    const panel = document.getElementById?.(PANEL_ID);
+    const panel = state.panel;
     const target = panel?.querySelector?.('[data-channel-target]');
     const confirmButton = panel?.querySelector?.('[data-channel-confirm]');
     if (target) {
@@ -1621,7 +1632,7 @@
   }
 
   function renderManagementState() {
-    const panel = document.getElementById?.(PANEL_ID);
+    const panel = state.panel;
     if (!panel) return;
 
     const profileSelect = panel.querySelector?.('[data-profile-select]');
@@ -1774,7 +1785,7 @@
             officialMessage('officialReviewCandidate', `公式ソース候補を確認: ${identity}`, [identity])
           );
           prepareButton.dataset.creditCandidatePrepare = '';
-          prepareButton.addEventListener('click', () => {
+          addTrustedListener(prepareButton, 'click', () => {
             prepareCreditCandidate(candidate);
           });
           item.appendChild(prepareButton);
@@ -1809,7 +1820,7 @@
             'ywh-osf-action-button ywh-osf-action-button--danger'
           );
           removeButton.dataset.channelRemove = String(index);
-          removeButton.addEventListener('click', () => {
+          addTrustedListener(removeButton, 'click', () => {
             requestChannelRemove(activeProfile.id, channel);
           });
           item.appendChild(removeButton);
@@ -1836,7 +1847,7 @@
       officialMessage('officialStartCheckingCreditsForOtherTopicVideos', '他Topic動画のクレジット確認を開始')
     );
     start.dataset.previewCreditsStart = '';
-    start.addEventListener('click', startPreviewCredits);
+    addTrustedListener(start, 'click', startPreviewCredits);
     actions.appendChild(start);
     const cancel = createManagementButton(
       officialMessage('officialCancel', '中止'),
@@ -1845,7 +1856,7 @@
     );
     cancel.dataset.previewCreditsCancel = '';
     cancel.hidden = true;
-    cancel.addEventListener('click', cancelPreviewCredits);
+    addTrustedListener(cancel, 'click', cancelPreviewCredits);
     actions.appendChild(cancel);
     section.appendChild(actions);
     const status = appendText(section, 'p', 'ywh-osf-preview-status', '');
@@ -1879,7 +1890,7 @@
       profileSelect,
       officialMessage('officialSelectTheActiveProfile', '使用するプロフィールを選択')
     );
-    profileSelect.addEventListener('change', () => {
+    addTrustedListener(profileSelect, 'change', () => {
       clearPendingChannel();
       requestProfileSelection(profileSelect.value);
     });
@@ -1902,7 +1913,7 @@
       profileModeSelect,
       officialMessage('officialSelectTheProfileDisplayMode', 'プロフィールの表示モードを選択')
     );
-    profileModeSelect.addEventListener('change', () => {
+    addTrustedListener(profileModeSelect, 'change', () => {
       const profileId = state.settings.activeProfileId;
       if (profileId) {
         requestProfileModeChange(profileId, profileModeSelect.value);
@@ -1926,7 +1937,7 @@
       officialMessage('officialCreateAProfile', 'プロフィールを作成')
     );
     createButton.dataset.profileCreate = '';
-    createButton.addEventListener('click', () => {
+    addTrustedListener(createButton, 'click', () => {
       requestProfileCreate(createInput.value, createInput);
     });
     createRow.appendChild(createButton);
@@ -1948,7 +1959,7 @@
       officialMessage('officialRenameTheProfile', 'プロフィール名を変更')
     );
     renameButton.dataset.profileRename = '';
-    renameButton.addEventListener('click', () => {
+    addTrustedListener(renameButton, 'click', () => {
       requestProfileRename(renameInput.value, renameInput);
     });
     renameRow.appendChild(renameButton);
@@ -1958,7 +1969,7 @@
       'ywh-osf-action-button ywh-osf-action-button--danger'
     );
     deleteButton.dataset.profileDelete = '';
-    deleteButton.addEventListener('click', requestProfileDelete);
+    addTrustedListener(deleteButton, 'click', requestProfileDelete);
     renameRow.appendChild(deleteButton);
     section.appendChild(renameRow);
 
@@ -1990,7 +2001,7 @@
       officialMessage('officialLinkTheCurrentQueryToTheSelectedProfile', '現在の検索語を選択したプロフィールに関連付け')
     );
     bindingSaveButton.dataset.bindingSave = '';
-    bindingSaveButton.addEventListener('click', () => {
+    addTrustedListener(bindingSaveButton, 'click', () => {
       requestQueryBinding(bindingProfileSelect.value);
     });
     bindingRow.appendChild(bindingSaveButton);
@@ -2000,7 +2011,7 @@
       'ywh-osf-action-button ywh-osf-action-button--danger'
     );
     bindingRemoveButton.dataset.bindingRemove = '';
-    bindingRemoveButton.addEventListener(
+    addTrustedListener(bindingRemoveButton,
       'click',
       requestQueryBindingRemove
     );
@@ -2066,14 +2077,14 @@
     section.appendChild(channelFields);
 
     for (const input of [idInput, pathInput, nameInput]) {
-      input.addEventListener('input', () => clearPendingChannel());
+      addTrustedListener(input, 'input', () => clearPendingChannel());
     }
     const prepareButton = createManagementButton(
       officialMessage('officialReviewRegistration', '登録内容を確認'),
       officialMessage('officialReviewTheChannelDetailsToRegister', '登録するチャンネルの内容を確認')
     );
     prepareButton.dataset.channelPrepare = '';
-    prepareButton.addEventListener('click', () => {
+    addTrustedListener(prepareButton, 'click', () => {
       prepareChannelTarget(idInput, pathInput, nameInput);
     });
     section.appendChild(prepareButton);
@@ -2093,7 +2104,7 @@
     );
     confirmButton.dataset.channelConfirm = '';
     confirmButton.disabled = true;
-    confirmButton.addEventListener('click', () => {
+    addTrustedListener(confirmButton, 'click', () => {
       const pending = state.pendingChannel;
       if (!pending) return;
       if (pending.source === 'credit-candidate') {
@@ -2131,12 +2142,25 @@
   function ensurePanel() {
     if (!state.showSearchFilter || !isSearchPage() || !document.body) return null;
 
-    let panel = document.getElementById?.(PANEL_ID);
-    if (panel) return panel;
+    let panel = state.panel;
+    if (panel && state.panelHost?.isConnected) return panel;
 
     state.panelExpanded = false;
     panel = document.createElement('section');
     panel.id = PANEL_ID;
+    const host = document.createElement('div');
+    host.id = 'ywh-osf-host';
+    const shadow = host.attachShadow({ mode: 'closed' });
+    const style = document.createElement('style');
+    shadow.appendChild(style);
+    shadow.appendChild(panel);
+    state.panel = panel;
+    state.panelHost = host;
+    // Read the packaged stylesheet in the worker without exposing a web resource.
+    globalThis.chrome?.runtime?.sendMessage?.({ type: 'GET_OFFICIAL_PANEL_STYLES' }, (response) => {
+      if (globalThis.chrome?.runtime?.lastError) return;
+      if (typeof response?.css === 'string') style.textContent = response.css.replaceAll(':root', ':host');
+    });
     panel.setAttribute('role', 'region');
     panel.setAttribute('aria-label', officialMessage('officialOfficialFirstSearchFilter', '公式優先検索フィルター（試験中）'));
     panel.dataset.expanded = 'false';
@@ -2156,7 +2180,7 @@
     );
     globalHideButton.textContent =
       officialMessage('officialHideOtherChannelsShowOfficialAndTopic', 'その他チャンネルを隠す（公式・Topicは表示）');
-    globalHideButton.addEventListener('click', () => {
+    addTrustedListener(globalHideButton, 'click', () => {
       requestGlobalHideChange(
         globalHideButton.getAttribute('aria-checked') !== 'true'
       );
@@ -2178,7 +2202,7 @@
       officialMessage('officialOpen', '開く')
     );
     panelToggleLabel.dataset.panelToggleLabel = '';
-    panelToggle.addEventListener('click', () => {
+    addTrustedListener(panelToggle, 'click', () => {
       setPanelExpanded(!state.panelExpanded);
     });
     handle.appendChild(panelToggle);
@@ -2275,7 +2299,7 @@
     );
     temporaryRevealButton.dataset.temporaryReveal = '';
     temporaryRevealButton.setAttribute('aria-pressed', 'false');
-    temporaryRevealButton.addEventListener('click', () => {
+    addTrustedListener(temporaryRevealButton, 'click', () => {
       toggleTemporaryReveal(temporaryRevealButton);
     });
     expandedContent.appendChild(temporaryRevealButton);
@@ -2314,7 +2338,7 @@
     expandedContent.appendChild(counts);
     expandedContent.appendChild(createPreviewCreditsSection());
     expandedContent.appendChild(createManagementSection());
-    document.body.appendChild(panel);
+    document.body.appendChild(host);
     setPanelExpanded(false);
     renderManagementState();
     return panel;
@@ -2347,7 +2371,7 @@
   }
 
   function isPanelMutation(mutation) {
-    const panel = document.getElementById?.(PANEL_ID);
+    const panel = state.panel;
     if (!panel || !mutation.target) return false;
     return mutation.target === panel || panel.contains?.(mutation.target);
   }

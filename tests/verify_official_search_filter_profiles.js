@@ -85,7 +85,7 @@ function control(runtime, selector) {
 
 function dispatch(element, type) {
   for (const listener of element.listeners[type] || []) {
-    listener({ target: element, currentTarget: element });
+    listener({ target: element, currentTarget: element, isTrusted: true });
   }
 }
 

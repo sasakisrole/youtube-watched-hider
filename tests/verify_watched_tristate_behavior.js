@@ -34,6 +34,7 @@ function makeVideoEndedModule(deps) {
   // eslint-disable-next-line no-eval
   return eval('(function(deps) {\n' +
     'let enabled = true, recordWhileOff = false, currentVideoElement = null, endedHandler = null;\n' +
+    'const location = { pathname: \'/watch\' };\n' +
     'const { document, setTimeout, getCurrentVideoId, watchMetadataMatches, getWatchPageTitle,\n' +
     ' getWatchPageChannel, getCurrentVideoDurationSec, getCurrentVideoCategory, DBClient,\n' +
     ' rememberWatched, backfillTitleChannel, console } = deps;\n' +

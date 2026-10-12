@@ -106,6 +106,7 @@
       videoIds,
       options = {},
       explicitUserAction = false,
+      tabId,
       onProgress,
     } = {}) {
       if (explicitUserAction !== true) {
@@ -130,7 +131,8 @@
 
         for (const videoId of limitedVideoIds) {
           if (abortSignal.aborted || autoStopped) break;
-          const cached = cache[videoId];
+          const cacheKey = Number.isInteger(tabId) ? `${tabId}:${videoId}` : videoId;
+          const cached = cache[cacheKey];
           if (
             cached &&
             Number(cached.checkedAt) > 0 &&
@@ -141,7 +143,7 @@
             const cachedErrorKind = String(cached.result?.error?.kind || '');
             if (PREVIEW_CREDITS_STOP_REASONS.includes(cachedErrorKind)) autoStopped = true;
           } else {
-            const youtube = await fetchYouTubeCredits(videoId, abortSignal);
+            const youtube = await fetchYouTubeCredits(videoId, abortSignal, tabId);
             if (youtube?.aborted || abortSignal.aborted) break;
 
             let result;
@@ -191,7 +193,7 @@
             }
 
             results[videoId] = result;
-            cache[videoId] = { checkedAt: now(), result };
+            cache[cacheKey] = { checkedAt: now(), result };
             await writeCache(cache);
           }
 

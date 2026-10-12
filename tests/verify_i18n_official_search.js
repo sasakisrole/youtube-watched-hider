@@ -35,7 +35,7 @@ async function check(locale) {
     runtimeMessage: async () => { throw new Error('offline'); },
     core: { PREVIEW_CREDITS_MAX_VIDEOS: 20 }, PANEL_ID: 'panel',
     MODE: { ALL: 'all', OFFICIAL: 'official', DISCOVERY: 'discovery' },
-    state: { pageGeneration: 0, previewGeneration: 0, previewCreditsByVideoId: {}, counts: {}, settings: {}, mode: 'all', previewVideoIds: [], previewResults: {}, previewMessage: '', visibleCount: 0 } };
+    state: { panel, pageGeneration: 0, previewGeneration: 0, previewCreditsByVideoId: {}, counts: {}, settings: {}, mode: 'all', previewVideoIds: [], previewResults: {}, previewMessage: '', visibleCount: 0 } };
   if (locale !== null) scope.chrome = { i18n: { getMessage(key, values = []) {
     if (locale === 'throws') throw new Error('invalid context');
     if (!locale[key]) return '';
@@ -45,7 +45,7 @@ async function check(locale) {
   } } };
   vm.createContext(scope);
   vm.runInContext('const PREVIEW_CREDITS_MEMORY_MAX = 200;', scope);
-  vm.runInContext(['officialMessage', 'officialModeLabel', 'officialPreviewLabel', 'renderPanelState', 'prunePreviewCredits', 'startPreviewCredits', 'cancelPreviewCredits', 'createModeButton', 'setManagementStatus'].map(n => fn(n)).join('\n'), scope);
+  vm.runInContext(['addTrustedListener', 'officialMessage', 'officialModeLabel', 'officialPreviewLabel', 'renderPanelState', 'prunePreviewCredits', 'startPreviewCredits', 'cancelPreviewCredits', 'createModeButton', 'setManagementStatus'].map(n => fn(n)).join('\n'), scope);
   if (locale !== en) vm.runInContext(`
     const originalMessage = officialMessage;
     officialMessage = (key, fallback, substitutions) => {
@@ -56,7 +56,7 @@ async function check(locale) {
   `, scope);
   for (const mode of ['all', 'official', 'discovery']) {
     scope.nextMode = mode;
-    vm.runInContext('createModeButton(nextMode, officialModeLabel(nextMode), officialModeLabel(nextMode)).click(); renderPanelState();', scope);
+    vm.runInContext('createModeButton(nextMode, officialModeLabel(nextMode), officialModeLabel(nextMode)).click({ isTrusted: true }); renderPanelState();', scope);
     assert.equal(scope.state.mode, mode);
   }
   // Every fixed literal is checked through the shipped helper, including labels

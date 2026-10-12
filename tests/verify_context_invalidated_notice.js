@@ -105,7 +105,7 @@ function makeHarness(mode = 'throw', failOp = null) {
   vm.runInContext(`
     let enabled = true, recordWhileOff = false, processQueued = true;
     let queueAbort = false, watchLaterAbort = false, recoInterval = 7;
-    let currentVideoElement = null, endedHandler = null;
+    let currentVideoElement = null, endedHandler = null, videoRetryTimer = null;
     let queueBtnObserver = observer, watchLaterBtnObserver = observer;
     let queueAllBtn = null, watchLaterBtn = null, bulkButtonBar = null;
     const toastState = { el: null };

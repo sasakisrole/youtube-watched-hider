@@ -5,7 +5,7 @@ function whatsnewUILanguage() {
 }
 
 function isEnglish() {
-  return /^en(?:-|$)/i.test(whatsnewUILanguage());
+  return !/^ja(?:-|$)/i.test(whatsnewUILanguage());
 }
 
 function whatsnewMessage(key, fallback, substitutions = []) {

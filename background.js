@@ -418,7 +418,7 @@ async function runFetchWatchHtmlEntry(entry) {
     } else {
       let resp;
       try {
-        resp = await sendToYouTubeTab({ type: 'FETCH_WATCH_HTML', videoId: entry.videoId });
+        resp = await sendToYouTubeTab({ type: 'FETCH_WATCH_HTML', videoId: entry.videoId }, entry.fixedTabId);
       } catch (_e) {
         result = { ok: false, reason: 'no-youtube-tab' };
       }
@@ -455,10 +455,10 @@ async function runFetchWatchHtmlEntry(entry) {
   resetFetchWatchHtmlAutoStopIfIdle();
 }
 
-function fetchWatchHtmlQueued(videoId, source, abortSignal) {
+function fetchWatchHtmlQueued(videoId, source, abortSignal, fixedTabId) {
   resetFetchWatchHtmlAutoStopIfIdle();
   return new Promise((resolve) => {
-    const entry = { videoId, source, abortSignal, resolve };
+    const entry = { videoId, source, abortSignal, fixedTabId, resolve };
     if (abortSignal && abortSignal.aborted) {
       finishFetchWatchHtmlEntry(entry, { ok: false, reason: 'aborted', aborted: true });
       return;
@@ -1413,13 +1413,26 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  if (message.type === 'GET_OFFICIAL_PANEL_STYLES') {
+    fetch(chrome.runtime.getURL('official_search_filter.css'))
+      .then((response) => response.text())
+      .then((css) => sendResponse({ css }))
+      .catch(() => sendResponse({ css: '' }));
+    return true;
+  }
+
   if (message.type === 'PREVIEW_VIDEO_CREDITS') {
     const options = message.options || {};
     if (options.persistToHistory !== false) {
       sendResponse({ ok: false, reason: 'persist-to-history-not-allowed' });
       return false;
     }
+    if (!Number.isInteger(sender.tab?.id)) {
+      sendResponse({ ok: false, reason: 'no-youtube-tab' });
+      return false;
+    }
     previewCreditsService.start({
+      tabId: sender.tab.id,
       videoIds: message.videoIds,
       options,
       explicitUserAction: options.userInitiated === true,
@@ -1537,8 +1550,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         const addedIds = Array.isArray(result.watchedIds) ? result.watchedIds : [];
         broadcastCacheInvalidated({
           reason: 'import',
-          mode: addedIds.length > 10000 ? 'reload' : 'patch',
-          addedIds,
+          mode: result.reloadCache || addedIds.length > 10000 ? 'reload' : 'patch',
+          addedIds: result.reloadCache || addedIds.length > 10000 ? [] : addedIds,
         });
         sendResponse({ success: true, ...result, count: result.count || 0 });
       })
@@ -2418,11 +2431,11 @@ function parseCreditsFromDescription(desc, videoTitle) {
 // Bump manually whenever description credit parsing is improved.
 const CREDITS_PARSER_REVISION = 1;
 
-async function fetchCreditsFromWatch(videoId, abortSignal, maintenance = false) {
+async function fetchCreditsFromWatch(videoId, abortSignal, maintenance = false, fixedTabId) {
   try {
     // Route through a YouTube tab so the request carries user cookies and
     // avoids the google.com/sorry bot challenge.
-    const resp = await fetchWatchHtmlQueued(videoId, 'fix-credits', abortSignal);
+    const resp = await fetchWatchHtmlQueued(videoId, 'fix-credits', abortSignal, fixedTabId);
     if (resp.aborted) return { videoId, ok: false, reason: 'aborted', aborted: true };
     if (!resp.ok) return { videoId, ok: false, reason: resp.reason || 'proxy-failed' };
     const html = resp.html || '';
@@ -2496,7 +2509,7 @@ async function writePreviewCreditsCache(cache) {
 
 const previewCreditsService = self.YWHOfficialSearchFilterCore.createPreviewCreditsService({
   // Uses the existing shared watch-HTML queue and its pacing/sorry-stop behavior.
-  fetchYouTubeCredits: fetchCreditsFromWatch,
+  fetchYouTubeCredits: (videoId, signal, tabId) => fetchCreditsFromWatch(videoId, signal, false, tabId),
   // Uses the existing MusicBrainz source queue and >=1s rate limit.
   lookupMusicBrainz: enrichCreditsLookupMb,
   readCache: readPreviewCreditsCache,
@@ -4071,6 +4084,8 @@ async function removeOneWatchLaterRow({ syncSessionId, videoId } = {}) {
   const pick = Core.selectConfirmedCandidate(scan, { syncSessionId, videoId }, Date.now());
   if (pick.status !== 'ok') return { success: false, reason: pick.status };
 
+  // Consume before awaiting: even an ambiguous response may have edited the list.
+  lastWatchLaterScan = null;
   const sent = await sendWatchLaterRemoval(scan, pick.row);
   if (!sent.ok) return { success: false, reason: sent.reason, status: sent.status };
 
@@ -4078,7 +4093,6 @@ async function removeOneWatchLaterRow({ syncSessionId, videoId } = {}) {
   // that is now gone, and the single-row path exists to be the simple one. Rebuilding
   // a list mid-run is the batch path's job.
   const removed = { videoId: pick.row.videoId, title: pick.row.title, channel: pick.row.channel };
-  lastWatchLaterScan = null;
   return { success: true, removed };
 }
 
@@ -4096,6 +4110,7 @@ async function runWatchLaterBatch({ syncSessionId, videoIds, limit } = {}, onPro
 
   let scan = lastWatchLaterScan;
   if (!scan || scan.syncSessionId !== syncSessionId) return { success: false, reason: 'stale-scan' };
+  lastWatchLaterScan = null;
 
   const max = Number.isInteger(limit) && limit > 0 ? Math.min(limit, approved.length) : approved.length;
   const removed = [];
@@ -4136,6 +4151,7 @@ async function runWatchLaterBatch({ syncSessionId, videoIds, limit } = {}, onPro
       // deleting against ids we can no longer trust.
       if (Core.batchShouldStop(rescan.drift)) { stopped = 'setvideoid-reassigned'; break; }
       scan = lastWatchLaterScan;
+      lastWatchLaterScan = null;
       sinceRescan = 0;
     } else {
       scan = { ...scan, candidates: scan.candidates.filter((c) => c.videoId !== row.videoId) };
@@ -4145,6 +4161,7 @@ async function runWatchLaterBatch({ syncSessionId, videoIds, limit } = {}, onPro
   // Completed runs finish on a fresh scan so the next action cannot reuse stale ids.
   // An aborted run stops immediately; the caller must scan again before deleting.
   const aborted = !!(abortSignal && abortSignal.aborted);
+  lastWatchLaterScan = null;
   const finalScan = aborted ? null : await scanWatchLater({});
   const finalOk = !!(finalScan && finalScan.success);
   return {

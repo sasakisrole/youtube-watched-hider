@@ -150,7 +150,7 @@ function makeRuntime(storage, query = 'matrix query') {
 }
 
 function panel(runtime) {
-  return runtime.document.getElementById('ywh-osf-panel');
+  return runtime.document.getExtensionElementById('ywh-osf-panel');
 }
 
 function control(runtime, selector) {

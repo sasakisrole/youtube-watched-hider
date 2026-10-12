@@ -139,6 +139,7 @@ function getExportRecords(data) {
 // Format date
 function formatDate(timestamp) {
   const d = new Date(timestamp);
+  if (!Number.isFinite(d.getTime())) return '—';
   if (!/^ja(?:-|$)/i.test(popupUILanguage())) {
     return new Intl.DateTimeFormat(popupUILanguage(), { month: '2-digit', day: '2-digit' }).format(d);
   }
@@ -187,6 +188,7 @@ function loadStats(retries = 3) {
 // Format date for group headers (YYYY/MM/DD with day of week)
 function formatDateGroup(timestamp) {
   const d = new Date(timestamp);
+  if (!Number.isFinite(d.getTime())) return '—';
   if (!/^ja(?:-|$)/i.test(popupUILanguage())) {
     return new Intl.DateTimeFormat(popupUILanguage(), { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' }).format(d);
   }
@@ -200,6 +202,7 @@ function formatDateGroup(timestamp) {
 // Format time (HH:MM)
 function formatTime(timestamp) {
   const d = new Date(timestamp);
+  if (!Number.isFinite(d.getTime())) return '—';
   if (!/^ja(?:-|$)/i.test(popupUILanguage())) {
     return new Intl.DateTimeFormat(popupUILanguage(), { hour: '2-digit', minute: '2-digit' }).format(d);
   }

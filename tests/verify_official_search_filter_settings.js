@@ -143,7 +143,7 @@ function makeRuntime(storage) {
 }
 
 function panel(runtime) {
-  return runtime.document.getElementById('ywh-osf-panel');
+  return runtime.document.getExtensionElementById('ywh-osf-panel');
 }
 
 function pressed(runtime, mode) {
@@ -277,7 +277,7 @@ async function main() {
     check('external global-mode change leaves unbound cards visible',
       allVisible(runtime));
     check('external change creates no duplicate panel or observer',
-      runtime.document.querySelectorAll('#ywh-osf-panel').length === 1 &&
+      runtime.document.querySelectorAll('#ywh-osf-host').length === 1 &&
       MutationObserverStub.instances.filter((observer) => observer.active).length === 1);
     check('singleton owns exactly one storage listener', storage.listenerCount() === 1);
     runtime.context._ywhOfficialSearchFilter.cleanup();

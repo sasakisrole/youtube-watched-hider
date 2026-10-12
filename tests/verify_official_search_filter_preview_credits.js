@@ -215,7 +215,7 @@ async function main() {
       handler.includes('options.userInitiated === true') &&
       !handler.includes('sendToOffscreenDb'));
     check('preview acquisition is wired only to existing shared queue/rate-limited helpers',
-      serviceWiring.includes('fetchYouTubeCredits: fetchCreditsFromWatch') &&
+      serviceWiring.includes('fetchCreditsFromWatch(videoId, signal, false, tabId)') &&
       serviceWiring.includes('lookupMusicBrainz: enrichCreditsLookupMb') &&
       !serviceWiring.includes('sendToOffscreenDb') &&
       !serviceWiring.includes('fetch('));

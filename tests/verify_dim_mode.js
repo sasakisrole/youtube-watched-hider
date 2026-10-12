@@ -148,7 +148,7 @@ async function test(name, run) {
     const c = card(), s = boot([c]);
     s.applyWatchedDisplaySettings({ dimWatched: true }); s.hideCard(c, c.id);
     assert.equal(c.dataset.watchedDimmed, 'true');
-    Object.assign(s, { contextInvalidated: false, setTimeout() {},
+    Object.assign(s, { contextInvalidated: false, setTimeout() {}, clearTimeout() {}, videoRetryTimer: null,
       ensureQueueAllButton() {}, ensureWatchLaterButton() {}, isHistoryPage: () => false,
       removeHarvestUI() {}, watchedPositive: new Set(), recentLookup: new Map(), pendingLookup: new Map(),
       loadCache() {}, cacheLoaded: true,

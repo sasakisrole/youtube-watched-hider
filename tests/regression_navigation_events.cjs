@@ -26,7 +26,7 @@ function boot() {
     harvest: { running: false }, harvestMode: false, resetPlaylistAllWatched() {}, stopHarvest() {},
     ensureQueueAllButton() {}, ensureWatchLaterButton() {}, showAllShorts() {}, showAllMovies() {},
     hideShortsCards() {}, hideMovieCards() {}, attachVideoEndedListener() {}, startRecoPolling() {}, stopRecoPolling() {},
-    isHistoryPage: () => false, removeHarvestUI() {}, setTimeout() {},
+    isHistoryPage: () => false, removeHarvestUI() {}, setTimeout() {}, clearTimeout() {}, videoRetryTimer: null,
     queueRunGeneration: 0, watchLaterRunGeneration: 0, queueAbort: false, watchLaterAbort: false,
     queueInProgress: false, watchLaterInProgress: false,
   };

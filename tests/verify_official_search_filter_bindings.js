@@ -93,7 +93,7 @@ function control(runtime, selector) {
 
 function dispatch(element, type) {
   for (const listener of element.listeners[type] || []) {
-    listener({ target: element, currentTarget: element });
+    listener({ target: element, currentTarget: element, isTrusted: true });
   }
 }
 
@@ -363,7 +363,7 @@ async function main() {
     storage.externalUpdate(initial);
     check('cross-tab binding removal re-resolves fail-open without duplicates',
       allVisible(runtime) &&
-      runtime.document.querySelectorAll('#ywh-osf-panel').length === 1);
+      runtime.document.querySelectorAll('#ywh-osf-host').length === 1);
     runtime.context._ywhOfficialSearchFilter.cleanup();
   }
 
