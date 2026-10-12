@@ -32,6 +32,89 @@ function read(rel) {
   return fs.readFileSync(path.join(ROOT, rel), 'utf8');
 }
 
+
+// Render the real release function in a small DOM; checking summary || points in
+// test code alone would miss a regression in compact rendering.
+function releaseRenderer(source, language) {
+  class Element {
+    constructor(tag) { this.tag = tag; this.children = []; this.ownText = ''; }
+    appendChild(child) { this.children.push(child); return child; }
+    set textContent(value) { this.ownText = String(value); this.children = []; }
+    get textContent() { return this.ownText + this.children.map(c => c.textContent).join(''); }
+  }
+  const context = {
+    module: { exports: {} },
+    document: { createElement: tag => new Element(tag) },
+    chrome: { i18n: { getUILanguage: () => language } },
+  };
+  require('vm').runInNewContext(source, context);
+  return (entry, compact) => context.renderRelease(entry, compact);
+}
+
+function verifyReleaseContent(entries, source) {
+  const body = entry => [entry.summary, ...entry.points];
+  const japaneseMissing = entries.filter(entry =>
+    !/[\u3040-\u30ff\u3400-\u9fff]/.test(body(entry).join('\n')));
+  check('REQ-5.1 every release body contains Japanese',
+    entries.length > 0 && japaneseMissing.length === 0,
+    japaneseMissing.map(entry => entry.version).join(', '));
+
+  const headings = entries.filter(entry => body(entry).some(text => /^## /m.test(text)));
+  check('REQ-5.2 non-version headings never appear in release bodies',
+    headings.length === 0, headings.map(entry => entry.version).join(', '));
+
+  const empty = [];
+  for (const language of ['ja', 'en']) {
+    const render = releaseRenderer(source, language);
+    for (const entry of entries) {
+      for (const compact of [false, true]) {
+        // Exclude version/date: a heading alone is not a release body.
+        const prose = render(entry, compact).children.slice(1).map(n => n.textContent).join('');
+        if (!prose.trim()) empty.push(`${entry.version}/${language}/${compact ? 'compact' : 'full'}`);
+      }
+    }
+  }
+  check('REQ-5.3 every full and compact release renders a nonempty body',
+    entries.length > 0 && empty.length === 0, empty.join(', '));
+
+  const internalMemo = /\bPENDING\b|\bid\s*:\s*[a-z0-9]+|wrap[-_]?up|work[-_]?log|session[-_]?log|HANDOFF|\bPR[1-9]\d*[a-z]?\b|Codex|Claude|ChatGPT|OpenAI|Gemini|Copilot|\b[HMLCR][1-9]\d*[a-z]?\b|\b(?:2gkw|7jos|9ni6|qdo5|l1cm|ffkt|cnd7|7kyr)\b/i;
+  const leaks = entries.filter(entry => body(entry).some(text => internalMemo.test(text)));
+  check('REQ-5.4 release bodies contain no internal work memos',
+    leaks.length === 0, leaks.map(entry => entry.version).join(', '));
+}
+
+// Execute either generator in memory, using the supplied changelog. No checkout,
+// stash, generated-file replacement or temporary repository is needed.
+function parseWithGenerator(markdown, generator = read('tools/build_whatsnew.py')) {
+  const program = [
+    'import json, sys',
+    'payload = json.load(sys.stdin)',
+    "scope = {'__name__': 'whatsnew_test', '__file__': sys.argv[1]}",
+    "exec(compile(payload['generator'], sys.argv[1], 'exec'), scope)",
+    "print(json.dumps(scope['parse_changelog'](payload['markdown']), ensure_ascii=True))",
+  ].join('\n');
+  let lastError;
+  for (const exe of ['python3', 'python', 'py']) {
+    try {
+      return JSON.parse(execFileSync(exe,
+        ['-c', program, path.join(ROOT, 'tools', 'build_whatsnew.py')], {
+          cwd: ROOT, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'],
+          input: JSON.stringify({ generator, markdown }), maxBuffer: 4 * 1024 * 1024,
+        }));
+    } catch (error) { lastError = error; }
+  }
+  throw lastError;
+}
+
+if (process.argv.includes('--baseline')) {
+  const original = name => execFileSync('git', ['show', `HEAD:${name}`],
+    { cwd: ROOT, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+  verifyReleaseContent(parseWithGenerator(original('CHANGELOG.md'),
+    original('tools/build_whatsnew.py')), original('whatsnew.js'));
+  console.log(`\nResult: ${passed} passed, ${failed} failed (HEAD baseline)`);
+  process.exit(failed ? 1 : 0);
+}
+
 console.log('generated release notes stay in sync with CHANGELOG.md');
 // python の実行ファイル名は環境で違う（この環境では python3 が bash の shim なので
 // node から解決できない）。候補を順に試し、どれも無ければ「検査できなかった」として
@@ -70,6 +153,34 @@ check('the generated data warns against hand editing',
 
 const manifestVersion = JSON.parse(read('manifest.json')).version;
 const releases = JSON.parse(dataSrc.slice(dataSrc.indexOf('['), dataSrc.lastIndexOf(']') + 1));
+
+verifyReleaseContent(releases, read('whatsnew.js'));
+
+const parsedFixture = parseWithGenerator([
+  '# Changelog', '## v2.0.0 (2026-10-12)', '- 最初の変更', '- 次の変更',
+  '## Unreleased', '未公開の要約', '- 未公開の変更',
+  '## v1.17.0 以前', '古い版の案内', '- 古い版の項目',
+  '## vnot.a.version', '- 不正な版番号',
+  '## v1.0.0', '以前の要約', '- 以前の変更', '- Test: 開発用記録',
+].join('\n'));
+check('parser separates non-version sections and resumes at a valid release',
+  JSON.stringify(parsedFixture) === JSON.stringify([
+    { version: '2.0.0', date: '2026-10-12', summary: '', points: ['最初の変更', '次の変更'] },
+    { version: '1.0.0', date: '', summary: '以前の要約', points: ['以前の変更'] },
+  ]));
+const renderFixture = releaseRenderer(read('whatsnew.js'), 'ja');
+const bulletsOnly = { version: '1.0.0', date: '', summary: '', points: ['最初の変更', '次の変更'] };
+const compact = renderFixture(bulletsOnly, true);
+check('compact bullet-only release shows exactly its first point',
+  compact.children.length === 2 && compact.children[1].textContent === '最初の変更');
+const full = renderFixture(bulletsOnly, false);
+check('full bullet-only release keeps both points without duplicating the first',
+  full.children.length === 2 && full.children[1].tag === 'ul' &&
+  full.children[1].children.map(n => n.textContent).join('|') === '最初の変更|次の変更');
+const withSummary = renderFixture({ ...bulletsOnly, summary: '独立した要約' }, true);
+check('compact release prefers an explicit summary',
+  withSummary.children.length === 2 && withSummary.children[1].textContent === '独立した要約');
+
 check('the newest release note matches the shipped manifest version',
   releases[0] && releases[0].version === manifestVersion,
   `manifest=${manifestVersion} newest=${releases[0] && releases[0].version}`);

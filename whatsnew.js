@@ -271,7 +271,9 @@ function renderRelease(entry, compact) {
     head.appendChild(el('span', 'date', date));
   }
   box.appendChild(head);
-  if (entry.summary) box.appendChild(el('p', 'summary', entry.summary));
+  // Older releases show one line even when the changelog has only bullets.
+  const summary = entry.summary || (compact ? entry.points[0] : '');
+  if (summary) box.appendChild(el('p', 'summary', summary));
   if (!compact && entry.points.length) {
     const list = el('ul');
     for (const point of entry.points) list.appendChild(el('li', '', point));

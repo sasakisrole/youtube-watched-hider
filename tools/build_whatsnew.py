@@ -25,8 +25,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -36,7 +38,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 CHANGELOG = REPO_ROOT / "CHANGELOG.md"
 OUTPUT = REPO_ROOT / "whatsnew_data.js"
 
-VERSION_RE = re.compile(r"^## v(?P<version>[\w.]+)\s*(?:\((?P<date>[^)]*)\))?\s*$")
+VERSION_RE = re.compile(r"^## v(?P<version>\d+\.\d+\.\d+)\s*(?:\((?P<date>[^)]*)\))?\s*$")
 # 強調（**...**）・インラインコード（`...`）・リンク（[表示](url)）を素のテキストへ落とす。
 BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
 CODE_RE = re.compile(r"`([^`]+)`")
@@ -96,6 +98,10 @@ def parse_changelog(markdown: str) -> list[dict]:
             }
             entries.append(current)
             continue
+        # Non-version level-two headings end the preceding release too.
+        if raw_line.strip().startswith("## "):
+            current = None
+            continue
         if current is None:
             continue
         line = raw_line.strip()
@@ -118,6 +124,20 @@ def render(entries: list[dict]) -> str:
         "// 生成物が古いままだと tests/verify_whatsnew.js が落ちる。\n"
         "globalThis.YWH_WHATSNEW = " + payload + ";\n"
     )
+
+
+def atomic_write_bytes(path: Path, data: bytes) -> None:
+    """Replace only after the complete generated file has reached disk."""
+    fd, temporary = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
 
 
 def main() -> int:
@@ -146,7 +166,7 @@ def main() -> int:
         return 1
 
     # 改行は LF 固定（Windows で write_text が CRLF へ変換するのを避ける）。
-    OUTPUT.write_bytes(expected.encode("utf-8"))
+    atomic_write_bytes(OUTPUT, expected.encode("utf-8"))
     print(f"[build_whatsnew] {OUTPUT.name} を生成（{len(entries)} 版・最新 v{entries[0]['version']}）")
     return 0
 

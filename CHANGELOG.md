@@ -2,289 +2,289 @@
 
 ## v1.60.92 (2026-10-12)
 
-- Clicking the dimmed area outside the External DB enrichment window closes it, like the close button. Generated candidates and selections are kept. A text selection dragged out of the window does not close it.
+- 外部DB補完の画面の外側にある暗い部分をクリックすると、閉じるボタンと同じように画面を閉じられます。生成済みの候補や選択状態は保持します。画面内で文字を選択しながら外側までドラッグしても閉じません。
 
 ## v1.60.91 (2026-10-12)
 
-- The External DB enrichment window now fills the browser window instead of stopping at 1180 x 860 px, and the value and source columns widen with it.
-- Its table headers read 役割 / 出所 / 一致度 in Japanese, and MusicBrainz details (match type and review reasons such as "version-mismatch") are shown in Japanese.
+- 外部DB補完の画面を、従来の最大1180×860ピクセルからブラウザのウィンドウ全体に広がるようにしました。値と出典の列も広がります。
+- 表の見出しを「役割」「出所」「一致度」とし、MusicBrainzの照合方法や確認が必要な理由（版の不一致など）も日本語で表示します。
 
 ## v1.60.90 (2026-10-12)
 
-- External DB enrichment shows the source as "固定ルール", "同一楽曲の別動画" or "MusicBrainz" in Japanese instead of "rule" or "same-song", and channel rules show their evidence in Japanese when the browser is in Japanese.
+- 日本語表示の外部DB補完では、出所を「rule」「same-song」ではなく「固定ルール」「同一楽曲の別動画」「MusicBrainz」と表示します。ブラウザが日本語の場合、チャンネル別ルールの根拠も日本語で表示します。
 
 ## v1.60.89 (2026-10-12)
 
-- Each description read now records the version of the credit reader used. Refetching a channel in Data repair reads only videos with an empty role that the current reader has not read yet, so instrumental tracks with a filled composer are not read again on every run. Videos read before this version are read once more.
-- The reader version survives backup export and import; older backups still import.
+- 概要欄を読むたびに、使用したクレジット読取機能の版を記録します。「データ修復」でのチャンネル別再取得は、未入力の役割があり、現在の読取機能ではまだ読んでいない動画だけを対象にします。作曲者が入力済みのインスト曲などを毎回読み直さなくなります。この版より前に読み取った動画は、もう一度読み取ります。
+- 読取機能の版の記録はバックアップの書き出し・読み込みでも保持します。従来のバックアップも読み込めます。
 
 ## v1.60.88 (2026-10-12)
 
-- A ranking banner such as "**** 2020年6月度 YouTube動画利用数1位 ****" is no longer read as a song heading. It made the credits below it look like another song's, so OpenTracks videos with such a banner stayed blank.
+- 「**** 2020年6月度 YouTube動画利用数1位 ****」などのランキング表示を、曲名の見出しと誤認しないようにしました。この表示があるOpenTracksの動画で、その下のクレジットを別の曲のものと判断して空欄のままにしていた問題を修正しました。
 
 ## v1.60.87 (2026-10-12)
 
-- Move the channel refetch from the fill row into Data repair, with its own "Refetch credits for this channel" button and a note on when to use it. The fill-row "Fill credits from description" again follows "Skip checked" and "Include general" only.
+- チャンネル別のクレジット再取得を補完の操作欄から「データ修復」へ移し、専用の「このチャンネルのクレジットを再取得」ボタンと用途の説明を追加しました。補完欄の「概要欄からクレジット補完」は、再び「確認済みをスキップ」「一般動画を含める」の設定だけに従います。
 
 ## v1.60.86 (2026-10-11)
 
-- "Fill credits from description" can be limited to one channel. Type or pick a channel name and only its videos with an empty role are read again, ignoring "Skip checked" and "Include general". Use it to refill videos read before a parser fix.
-- Read colonless credit lines such as "Music & Lyrics by Name", "Music by Name" and "Arranged by Name". Lines such as "Original by", "Remix by" or "Illustration by" are not credits.
-- A handle after a credited name ("Name @handle") is dropped from the saved name.
-- Add channel composer rules for 19 single-composer channels (for example Masafumi Takada, Toby Fox, a_hisa, Yuki Kajiura, Sakuzyo). A rule now proposes its composer even when the description has no credit line; those videos are not looked up on MusicBrainz. Rule proposals are still reviewed before saving.
+- 「概要欄からクレジット補完」を1つのチャンネルに絞れます。チャンネル名を入力または選択すると、「確認済みをスキップ」「一般動画を含める」に関係なく、そのチャンネルの未入力の役割がある動画だけを読み直します。読取機能の修正前に取得した動画の補完に使えます。
+- 「Music & Lyrics by 名前」「Music by 名前」「Arranged by 名前」など、コロンのないクレジット行を読み取れます。「Original by」「Remix by」「Illustration by」などはクレジットとして扱いません。
+- クレジットの名前に続く「@handle」などのハンドルは、保存する名前から除きます。
+- 高田雅史、Toby Fox、a_hisa、梶浦由記、削除など、作曲者が1人に定まる19チャンネルの作曲者ルールを追加しました。概要欄にクレジット行がなくてもルールから作曲者を提案し、その動画はMusicBrainzへ問い合わせません。ルールによる候補も、確認してから保存します。
 
 ## v1.60.85 (2026-10-11)
 
-- The Analyze stat tile "Music plays" is now "Songs (Topic)". It counts Topic channel videos, not plays.
-- The recommendation prompt shows video counts instead of play counts in its artist, composer, arranger, liked and music channel lists, so the AI does not read them as "listened N times".
+- 分析画面の集計欄「音楽再生数」を「曲数（Topic）」に変更しました。再生回数ではなく、Topicチャンネルの動画数を数えるためです。
+- おすすめ用プロンプトのアーティスト・作曲者・編曲者・高評価・音楽チャンネルの一覧は、再生回数ではなく動画数を表示します。「何回聴いたか」と誤解されないようにしました。
 
 ## v1.60.84 (2026-10-11)
 
-- Read composer credits written as "作（編）曲 : Name" (OpenTracks / DOVA-SYNDROME) and "作・編曲: Name", crediting both composer and arranger.
-- Keep a credited name followed by a link in parentheses, such as "Composer: Name (X: https://...)". Previously the link ended the name and nothing was saved.
-- Read a whole line "Composer - Name" as a credit. A dash elsewhere in a line is still not treated as a label.
-- Videos already read with nothing found are not read again for 180 days or more, so they fill in only after their credits are fetched again with "Skip checked" turned off.
+- 「作（編）曲 : 名前」（OpenTracks / DOVA-SYNDROME）や「作・編曲: 名前」を読み取り、作曲者と編曲者の両方に記録します。
+- 「Composer: 名前 (X: https://...)」のように名前の後ろに括弧付きリンクがある場合も、名前を保存します。従来はリンク部分で読取りが途切れ、何も保存されませんでした。
+- 行全体が「Composer - 名前」の形式ならクレジットとして読み取ります。行の途中にあるハイフンだけでは、役割のラベルと判断しません。
+- 読取済みでクレジットが見つからなかった動画は180日以上再取得しないため、「確認済みをスキップ」をオフにして再取得するまで補完されません。
 
 ## v1.60.83 (2026-10-11)
 
-- Manual review by name now includes songs with some roles already filled, keeping other unassigned names available after the first save. A name listed several times in the Topic credit line stays available until it fills that many roles (for example composer and lyricist); performer or label names are excluded.
-- Bulk saving fills only an empty chosen role. Existing values and sources stay unchanged; the result counts unsaved songs and explains when the chosen role was already filled.
+- 名前別の手動確認に、一部の役割が入力済みの曲も含めます。最初の保存後も、残りの未分類の名前を確認できます。Topicのクレジット行に同じ名前が複数回ある場合は、その回数分の役割（作曲・作詞など）が埋まるまで候補に残します。出演者やレーベル名は除きます。
+- 一括保存では、選んだ役割が空欄の曲だけを補完します。既存の値と出典は変更しません。保存しなかった曲数を表示し、選んだ役割が入力済みだった場合はその理由も示します。
 
 ## v1.60.82 (2026-10-11)
 
-- Videos whose credits were completed by hand stay in manual review by video, so their manual entries can still be edited or removed after the page is reopened.
+- 手動でクレジットをすべて入力した動画も、動画別の手動確認に残します。ページを開き直した後も、手動入力した内容を編集・削除できます。
 
 ## v1.60.81 (2026-10-11)
 
-- Designate a name as a performer or label in manual review by name. It moves out of unknown roles into the corresponding analysis list without changing saved composer, lyricist or arranger credits. Undo designations from the designated names list.
-- Name designations survive extension reloads and backup export/import. Older backups remain supported.
+- 名前別の手動確認で、名前を出演者またはレーベルとして指定できます。指定した名前は未分類から対応する分析一覧へ移り、保存済みの作曲者・作詞者・編曲者は変更しません。指定済みの名前の一覧から取り消せます。
+- 名前の分類指定は、拡張の再読み込みやバックアップの書き出し・読み込みでも保持します。従来のバックアップも引き続き読み込めます。
 
 ## v1.60.80 (2026-10-11)
 
-- Copy matching unassigned names from another channel only when the song title and duration match and all matching donors agree on the role. Other names in donor credits are not copied.
-- Group manual credit review by name, with song counts and reference roles from other songs. Choose a role and save it only on checked songs; no role is selected automatically.
+- 曲名と長さが一致し、参照先のすべての動画で役割が一致する場合に限り、別チャンネルの動画から同じ未分類の名前の役割を補完します。参照先にある他の名前はコピーしません。
+- クレジットの手動確認を名前別にまとめ、曲数と他の曲での役割を参考表示します。役割を選び、チェックした曲だけに保存できます。役割は自動選択しません。
 
 ## v1.60.79 (2026-10-11)
 
-- Move "Refetch channel names" from the fill-in row to Data repair, since it overwrites saved channel names rather than filling empty ones. Data repair stays open while it runs so its stop button remains reachable.
+- 「チャンネル名を再取得」を補完の操作欄から「データ修復」へ移しました。空欄の補完ではなく、保存済みのチャンネル名を上書きする操作のためです。実行中も「データ修復」を開いたままにし、停止ボタンを操作できるようにしました。
 
 ## v1.60.78 (2026-10-11)
 
-- The proposals-to-review scope checks only videos with a kept proposal or a check that recorded one, instead of revisiting every video held before v1.60.77.
+- 「要確認の変更案」を対象にした再点検では、保存済みの変更案がある動画、または点検時に変更案が記録された動画だけを調べます。v1.60.77より前に保留となったすべての動画を読み直すことはなくなります。
 
 ## v1.60.77 (2026-10-11)
 
-- The held recheck scope is split into three: proposals to review, held credits that could not be read, and held videos with no credit in the description. Each check now records why a video stays held, so a scope revisits only its own videos; videos checked before this version are revisited once by every held scope.
+- 保留分の再点検対象を「要確認の変更案」「クレジットを読み取れなかった動画」「概要欄にクレジットがない動画」の3つに分けました。点検ごとに保留理由を記録し、選んだ対象だけを再点検します。この版より前に点検した動画は、それぞれの保留区分で一度ずつ再点検します。
 
 ## v1.60.76 (2026-10-11)
 
-- A proposal kept from an earlier recheck no longer counts as checked on the reopened page, so its video is fetched again when due and an outdated proposal is replaced.
+- 以前の再点検で残した変更案があっても、開き直したページでは点検済みと扱わないようにしました。再取得の時期になった動画を読み直し、古くなった変更案を更新します。
 
 ## v1.60.75 (2026-10-11)
 
-- A credit copied from another video of the same song is cleared, like a description credit, when it carries another work's singer note and the video is not a song (for example an endurance clip). It was only trimmed before, keeping the wrong composer.
+- 同じ曲の別動画から補完したクレジットに別作品の歌手注記があり、動画自体も曲ではない場合（耐久動画など）は、概要欄由来のクレジットと同様に削除対象にします。従来は注記だけを除き、誤った作曲者を残していました。
 
 ## v1.60.74 (2026-10-10)
 
-- Saved credit rechecks use the matching song section before cleaning old values, and hold ambiguous multi-song credits. Compound music, lyrics and arrangement labels are read together.
-- Typo annotations no longer add another contributor. Japanese spellings with a confirmed shared MusicBrainz artist identity are combined while preserving the credited Japanese spelling.
-- Instrumental and off-vocal titles keep their saved lyricists during MusicBrainz rechecks.
+- 保存済みクレジットの再点検では、対応する曲の区画を確認してから古い値を整え、複数曲の区別が曖昧なクレジットは保留します。作曲・作詞・編曲を併記したラベルもまとめて読み取ります。
+- 誤字の注記を別の担当者として追加しないようにしました。MusicBrainzで同一人物と確認できた日本語の表記揺れは、クレジットに使われた日本語表記を保ってまとめます。
+- インスト版やオフボーカル版の曲は、MusicBrainzを使った再点検でも保存済みの作詞者を保持します。
 
 ## v1.60.73 (2026-10-10)
 
-- The saved credit recheck also stores participants (part arrangers) from each description it reads, so no separate pass over the whole history is needed. Composer, lyricist and arranger are still never changed by a recheck; the summary reports how many participants were saved.
+- 保存済みクレジットの再点検で、読み取った概要欄の参加者（パート別の編曲担当）も保存します。参加者のためだけに履歴全体を読み直す必要がなくなります。作曲者・作詞者・編曲者は引き続き再点検だけでは変更せず、保存した参加者の件数を結果に表示します。
 
 ## v1.60.72 (2026-10-10)
 
-- Move the participants-only option next to the other enrichment options and shorten its label; the full explanation is in its tooltip.
+- 参加者だけを補完する選択肢を他の補完設定の隣へ移し、表示名を短くしました。詳しい説明は、カーソルを合わせると表示します。
 
 ## v1.60.71 (2026-10-10)
 
-- Opening the analysis folds the data management panel so the analysis starts right below the search box; closing it restores the panel as it was. Recent jobs collapse into one line with a count and open on demand.
-- Rename the Performers credit list to Artist credits: it holds the Topic channel's own artist name, which can be a project, a band or the composer, plus characters credited with a voice actor.
+- 分析を開くとデータ管理パネルを折りたたみ、検索欄のすぐ下に分析を表示します。分析を閉じるとパネルを元の状態に戻します。最近の処理は件数付きの1行にまとめ、必要なときに展開できます。
+- クレジットの「出演者」一覧を「アーティスト表記」に変更しました。Topicチャンネルのアーティスト名は、企画名・バンド名・作曲者名の場合もあり、声優が併記されたキャラクター名も含むためです。
 
 ## v1.60.70 (2026-10-10)
 
-- Split the unassigned credit list: the channel's artist and characters credited with a voice actor move to a new Performers list, labels and sound teams to a new Labels list, and Unassigned keeps only names whose role is unknown.
-- External DB credit enrichment remembers a completed search that found nothing for the missing roles, together with the rule version and the saved values. Such a video leaves the targets, estimates and slot limits until the rules or its saved credits change. It is not shown as confirmed, and errors or partial results are not remembered.
+- 未分類のクレジット一覧を分割しました。チャンネルのアーティスト名と声優が併記されたキャラクター名は新しい「出演者」一覧へ、レーベルやサウンドチーム名は「レーベル」一覧へ移し、「未分類」には役割が不明な名前だけを残します。
+- 外部DB補完で不足する役割が見つからず検索を完了した動画は、その結果をルールの版と保存値とともに記録します。ルールか保存済みクレジットが変わるまで、対象件数・所要時間の見積り・実行件数の上限から除きます。確認済みとは表示せず、エラーや一部だけの結果は記録しません。
 
 ## v1.60.69 (2026-10-10)
 
-- Keep part arrangement credits (for example "Drums arrange: Kenbo", "Strings Arrangement", "ピアノ編曲") as participants with their role, outside composer, lyricist, arranger and the unassigned list. History > Analysis > Credits gains a Participants list with a role column, and history search finds participant names.
-- To fill existing videos, choose "participants only" and run description credit enrichment; composer, lyricist and arranger values stay unchanged.
+- 「Drums arrange: Kenbo」「Strings Arrangement」「ピアノ編曲」などのパート別編曲を、作曲・作詞・編曲や未分類とは別に、役割付きの参加者として保存します。「履歴 → 分析 → クレジット」に役割欄付きの「参加者」一覧を追加し、履歴検索でも参加者名を検索できます。
+- 既存の動画に補完するには「参加者のみ」を選び、概要欄からのクレジット補完を実行します。作曲者・作詞者・編曲者の値は変更しません。
 
 ## v1.60.68 (2026-10-10)
 
-- A part arrangement credit such as "Strings Arrangement:" or "Drums arrange:" no longer counts as the song's arranger, matching how "ピアノ編曲" was already read. The parser revision changes, so every video becomes a recheck target again.
+- 「Strings Arrangement:」「Drums arrange:」などのパート別編曲を、曲全体の編曲者として扱わないようにしました。「ピアノ編曲」と同じ扱いです。読取機能の版が変わるため、すべての動画が再点検の対象に戻ります。
 
 ## v1.60.67 (2026-10-10)
 
-- Fewer recheck proposals need visual review. A romanized name seen beside several unrelated Japanese names (for example Diggy-MO' beside different composers) cannot be one of their readings, so adding it is bulk-adoptable. Removing a name that the description gives only as a producer, label, publisher or song title is bulk-adoptable.
-- A non-song credit that only carries an honorific such as 様 (common in cover credits) is cleaned instead of cleared.
-- Add a "Held and needs review only" recheck scope. Each check now records whether the video was left with held roles or proposals to review; videos checked before this version are included until they are checked again.
+- 目視確認が必要な再点検の変更案を減らしました。無関係な複数の日本語名に併記されるローマ字名（異なる作曲者に併記されるDiggy-MO'など）は、その日本語名の読みとは考えられないため、追加案を一括採用できます。概要欄でプロデューサー・レーベル・出版社・曲名としてだけ記載される名前の削除案も一括採用できます。
+- 曲以外の動画のクレジットに「様」などの敬称だけが付いている場合（カバー元の表記など）は、クレジット全体を削除せず敬称だけを除きます。
+- 再点検の対象に「保留・要確認のみ」を追加しました。点検のたびに保留の役割や要確認の変更案が残ったかを記録します。この版より前に点検した動画は、再点検するまで対象に含めます。
 
 ## v1.60.66 (2026-10-10)
 
-- Stop proposing to replace a saved Japanese name with the romanized spelling from a Topic description (for example 宮崎誠 to Makoto Miyazaki). The two are treated as spellings of the same credit, so the Japanese name stays; proposals that add or remove people are unchanged. Saved proposals from the previous rules are rebuilt on the next recheck.
+- 保存済みの日本語名をTopicの概要欄のローマ字表記へ置き換える変更案（宮崎誠からMakoto Miyazakiなど）を出さなくなりました。同じクレジットの表記違いとして日本語名を残し、人物の追加・削除の変更案は従来どおり表示します。以前のルールで保存された変更案は、次の再点検で作り直します。
 
 ## v1.60.65 (2026-10-10)
 
-- Say what each recheck proposal changes on its card: separators only, names added or removed, extra text removed, a Japanese reading, a spelling change, or a cleared role. Separator-only proposals previously showed two values that looked identical.
+- 再点検の変更案のカードに、区切り文字だけの変更・名前の追加や削除・余分な文字の除去・日本語の読みへの変更・表記変更・役割の消去など、何が変わるかを表示します。従来は区切り文字だけの変更で、同じに見える値が2つ並んでいました。
 
 ## v1.60.64 (2026-10-10)
 
-- Keep the recheck's end-of-run message visible. Each progress update rebuilt the status line and erased it, so a finished overnight run looked stopped; the run now ends with an explicit completion message, including a note when some videos could not be fetched.
+- 再点検の完了メッセージを表示したままにします。進捗更新のたびに表示が消え、夜間に完了した処理が途中停止したように見える問題を修正しました。一部の動画を取得できなかった場合の注記も含め、完了を明示します。
 
 ## v1.60.63 (2026-10-10)
 
-- Drop saved recheck proposals made under older proposal rules instead of showing them, and mark their videos for the next recheck so the proposals are rebuilt with the current rules.
+- 古い提案ルールで作成・保存した再点検の変更案は表示せず破棄し、対象の動画を次回の再点検へ戻します。現在のルールで変更案を作り直します。
 
 ## v1.60.62 (2026-10-10)
 
-- Narrow the non-song check: only BGM attribution labels count (not phrases such as "Event Menu BGM" or a free-BGM notice), soundtrack uploads and songs named on a "Music title" line are kept, an anime or game name quoted in the title no longer counts as the song, and names match only as whole words. A name followed by a separate singer credit is dropped while the song's own composer stays, and an honorific in the description no longer becomes a proposal.
+- 曲ではない動画の判定を絞り込みました。BGMの出典を示すラベルだけを判定に使い、「Event Menu BGM」などの語句やフリーBGMの案内は使いません。サウンドトラックの投稿や「曲名」行に記載された曲は残し、タイトル中に引用されたアニメ・ゲーム名を曲名と扱わず、名前は単語全体で照合します。別の歌手表記が続く名前は除きつつ、その曲の作曲者は残します。概要欄に敬称があるだけでは変更案を出しません。
 
 ## v1.60.61 (2026-10-10)
 
-- Offer individually reviewed removal of non-song description credits, prevent automatic refill, and support undo.
+- 曲ではない動画に概要欄から付いたクレジットを、1件ずつ確認して削除できます。削除後の自動再補完を防ぎ、取り消しにも対応します。
 
 ## v1.60.60 (2026-10-09)
 
-- Preserve pending recheck proposals across reloads and separate bulk adoption, visual review, and adopted items with accurate counts and report buckets.
+- 未採用の再点検の変更案をページの再読み込み後も保持します。一括採用できるもの・目視確認が必要なもの・採用済みのものを分け、件数とレポートの分類を正確に表示します。
 
 ## v1.60.59 (2026-10-09)
 
-- Offer individually reviewed cleanup of saved credit honorifics and trailing vocal annotations while preserving affiliations and confirmed values. Space MusicBrainz requests by 1.1 seconds, retry temporary failures within the queue, and export failure details.
+- 保存済みクレジットの敬称や末尾の歌唱注記を、1件ずつ確認して除去できます。所属表記と確定済みの値は保持します。MusicBrainzへの問い合わせは1.1秒間隔とし、一時的な失敗は処理待ちの列で再試行します。失敗の詳細も書き出せます。
 
 ## v1.60.58 (2026-10-09)
 
-- Export current recheck proposals and their adopt-all eligibility, including MusicBrainz readings and confirmed-value fixes. Offer bulk-adoptable comma separator cleanup while preserving contributor order, separators inside parentheses, and confirmed values.
+- 現在の再点検の変更案と一括採用できるかどうかを書き出せます。MusicBrainzによる読みや確定済みの値の修正も含みます。カンマ区切りを整える変更案は一括採用でき、担当者の順序・括弧内の区切り・確定済みの値は保持します。
 
 ## v1.60.57 (2026-10-09)
 
-- Merge romanized and Japanese names in the same credit when an exact-name MusicBrainz artist search confirms the same reading. Japanese-language rechecks with MusicBrainz enabled also revisit mixed-script credits, including confirmed values, without resetting other recheck results.
+- MusicBrainzの完全一致のアーティスト名検索で同じ読みと確認できた場合、同じクレジット内のローマ字名と日本語名をまとめます。日本語表示でMusicBrainzを使う再点検では、確定済みの値も含めて両表記が混在するクレジットを再点検します。他の再点検結果はリセットしません。
 
 ## v1.60.56 (2026-10-09)
 
-- Adopt-all no longer adds or removes a name that sits beside a name in the other script (romanized vs Japanese). Descriptions sometimes credit one person twice, such as "Eiko Shimamiya" and a Japanese spelling, so these changes are reviewed one by one.
+- ローマ字名と日本語名が併記されている場合、その名前の追加・削除を一括採用しないようにしました。「Eiko Shimamiya」と日本語表記のように、概要欄が同じ人物を2回記載する場合があるため、1件ずつ確認して採用します。
 
 ## v1.60.55 (2026-10-09)
 
-- Unify romanized names into the Japanese spelling only when the browser language is Japanese. In other languages, names stay as credited and a MusicBrainz name in another script is only reported.
+- ローマ字名を日本語表記に統一するのは、ブラウザの言語が日本語の場合だけにしました。他の言語ではクレジットの表記を保ち、MusicBrainzに別の文字種の名前があっても報告だけにします。
 
 ## v1.60.54 (2026-10-09)
 
-- Correct the adopt-all confirmation: it now says that confirmed values matching the description only return to the recheck source with their value unchanged, besides romanized names unified to Japanese.
+- 一括採用の確認文を修正しました。ローマ字名の日本語への統一に加え、概要欄と一致する確定済みの値は、値を変えずに出所だけを再点検へ戻すことを説明します。
 
 ## v1.60.53 (2026-10-09)
 
-- A recheck with MusicBrainz now revisits every video last checked without it, so a quick pass without MusicBrainz can be followed by one with it.
+- MusicBrainzを使う再点検では、前回MusicBrainzを使わず点検した動画をすべて再点検します。まず概要欄だけで短時間に点検し、その後MusicBrainzを使って点検できます。
 
 ## v1.60.52 (2026-10-09)
 
-- Keep earlier recheck results: instead of marking every video unchecked, only videos that have confirmed values are checked once more for the recheck-source change.
+- 以前の再点検結果を保持するようにしました。全動画を未点検に戻すのではなく、確定済みの値がある動画だけを、出所を再点検へ変更するためにもう一度点検します。
 
 ## v1.60.51 (2026-10-09)
 
-- Values adopted from a credit recheck now keep the source "Recheck" instead of becoming manual, so later rechecks can still correct them. Only values a person enters are protected as manual.
-- A recheck also lists confirmed values that exactly match the video's description (typically ones adopted earlier) and, with "Adopt all proposals", returns them to the recheck source without changing the value. This can be undone.
+- 再点検から採用したクレジットの出所を、手動ではなく「再点検」のまま保持します。後の再点検でも修正できるようにし、本人が入力した値だけを手動入力として保護します。
+- 動画の概要欄と完全一致する確定済みの値（以前の再点検で採用したものなど）も一覧に表示し、「変更案をすべて採用」で値を変えずに出所を再点検へ戻せます。この操作は取り消せます。
 
 ## v1.60.50 (2026-10-09)
 
-- Keep rechecking batch after batch until no unchecked videos remain ("Keep going until none are left", on by default). The stop button, a YouTube-side stop such as a bot check, or unticking the box ends the run.
+- 未点検の動画がなくなるまで、指定件数ごとの再点検を続けます（「未点検がなくなるまで続行」は初期状態でオン）。停止ボタンを押す、YouTube側の確認画面などで止まる、またはチェックを外すと終了します。
 
 ## v1.60.49 (2026-10-09)
 
-- In the credit ranking, count one person once when the same credited name differs only in letter case, character width or spacing (for example Mitsukiyo and MITSUKIYO), shown under the spelling used most. Stored credits are unchanged.
+- クレジットのランキングでは、大文字・小文字、全角・半角、空白だけが異なる名前（MitsukiyoとMITSUKIYOなど）を同じ人物として数え、最も多く使われる表記で表示します。保存済みのクレジットは変更しません。
 
 ## v1.60.48 (2026-10-09)
 
-- Match romanized names against MusicBrainz readings written with macrons (for example "Saitō, Shin'ya").
+- 「Saitō, Shin'ya」など、長音記号付きのローマ字で書かれたMusicBrainzの読みとも名前を照合できるようにしました。
 
 ## v1.60.47 (2026-10-09)
 
-- A recheck with MusicBrainz may also rewrite a confirmed (manual) credit, but only from a romanized name to the Japanese name with the same MusicBrainz reading. These changes are listed, confirmed with "Adopt all proposals", and can be undone with "Undo all adoptions".
+- MusicBrainzを使う再点検で、確定済み（手動）のクレジットも変更できるようにしました。ただし、MusicBrainzで読みが同じと確認できたローマ字名から日本語名への変更だけです。変更案を一覧で確認し、「変更案をすべて採用」で確定できます。「採用をすべて元に戻す」で取り消せます。
 
 ## v1.60.46 (2026-10-09)
 
-- When "Also check MusicBrainz" is selected, propose the Japanese spelling for a romanized credit whose reading matches the artist's MusicBrainz sort name, and drop description proposals that only romanize a Japanese credit. Aliases are not used, so another name of a person is still reported, not merged.
+- 「MusicBrainzも照合する」を選ぶと、MusicBrainzのアーティストの並べ替え用の読みと一致するローマ字名に、日本語表記を提案します。日本語名をローマ字にするだけの概要欄由来の変更案は出しません。別名は照合に使わず、同じ人物の別名でも報告だけにして統合しません。
 
 ## v1.60.45 (2026-10-09)
 
-- Limit "Adopt all proposals" to proposals that add or remove contributors. Changes of spelling, letter case or script, and replacements that share no name with the saved credit, can still be adopted one by one.
+- 「変更案をすべて採用」の対象を、担当者が追加・削除される変更案に限定しました。綴り・大文字小文字・文字種の変更や、保存済みクレジットと共通の名前がない置換は、引き続き1件ずつ採用できます。
 
 ## v1.60.44 (2026-10-09)
 
-- In credit enrichment, skip channels whose every video is waiting on the MusicBrainz cooldown without showing them as work, and spend a limited run on videos that can still produce a result first. Results are unchanged.
+- クレジット補完で、全動画がMusicBrainzの再検索待ちになっているチャンネルは、処理対象として表示せず飛ばします。件数を制限した実行では、結果が得られる可能性のある動画を優先します。照合結果自体は変わりません。
 
 ## v1.60.43 (2026-10-09)
 
-- Use English as the default language, so browsers set to languages other than Japanese or English show English instead of Japanese. Japanese browsers are unchanged.
+- 標準の表示言語を英語にしました。日本語・英語以外に設定されたブラウザでは、日本語ではなく英語で表示します。日本語のブラウザでの表示は変わりません。
 
 ## v1.60.42 (2026-10-09)
 
-- Keep credits as the name used on the work: a MusicBrainz name that only spells the person differently (real name, other script, alias) is reported as a different name instead of proposed. Matches are reported as matches, and only added contributors become proposals.
-- Mark held roles whose names appear on the auto-generated description row, noting that the row cannot confirm the role.
+- クレジットには作品で使われた名前を残します。MusicBrainzに同じ人物の本名・別の文字種・別名があるだけの場合は、変更案にせず表記違いとして報告します。一致したものは一致と表示し、担当者が追加される場合だけ変更案にします。
+- 保留中の役割の名前が自動生成の概要欄の行にある場合は、その旨を表示します。その行だけでは役割を確定できないことも説明します。
 
 ## v1.60.41 (2026-10-09)
 
-- Replace the "recheck checked videos too" button with a checkbox so its state is visible, explain that options apply to the next run, and size the recheck checkboxes normally.
+- 「点検済みも再点検」をボタンからチェックボックスに変更し、選択状態を見えるようにしました。設定は次の実行から適用されることを説明し、再点検のチェックボックスを通常の大きさに整えました。
 
 ## v1.60.40 (2026-10-09)
 
-- Optionally look up held credit roles on MusicBrainz during a recheck (off by default). Only strict title and artist matches become proposals, and they are reviewed one by one rather than adopted in bulk.
+- 再点検で保留になった役割を、必要に応じてMusicBrainzでも照合できます（初期状態はオフ）。曲名とアーティストが厳密に一致したものだけを変更案にし、一括ではなく1件ずつ確認して採用します。
 
 ## v1.60.39 (2026-10-09)
 
-- Read role lists that contain multi-word roles such as "Double Bass" or "Mixing Engineer", so a composer on such a line is no longer dropped from recheck proposals.
+- 「Double Bass」「Mixing Engineer」など、複数の単語からなる役割を含む一覧を読み取れるようにしました。同じ行の作曲者が再点検の変更案から抜け落ちる問題を修正しました。
 
 ## v1.60.38 (2026-10-09)
 
-- Remember which credit rechecks are done. A video stays checked across page reloads until its credits change or the description parser is updated; "Recheck checked videos too" still includes everything.
+- クレジットの再点検済み状態を記録します。ページを再読み込みしても、クレジットの変更や概要欄の読取機能の更新までは点検済みのままです。「点検済みも再点検」を選ぶと、従来どおりすべてを対象にできます。
 
 ## v1.60.37 (2026-10-09)
 
-- Disable "Adopt all proposals" when nothing is left to adopt, and keep the batch undo available after an empty run.
+- 採用できる変更案が残っていないときは「変更案をすべて採用」を押せないようにしました。結果が0件の点検後も、前の一括採用の取り消しは使えます。
 
 ## v1.60.36 (2026-10-09)
 
-- Ask for confirmation before undoing a batch of adopted credit proposals.
+- クレジット変更案の一括採用を取り消す前に、確認を表示するようにしました。
 
 ## v1.60.35 (2026-10-09)
 
-- Treat a remix's own title stored in a credit field by older parsing as invalid, so "Repair invalid credit values" can clear it after preview.
+- 古い読取機能がクレジット欄に保存したRemix自体の曲名を、不正な値として扱います。「不正なクレジット値を修復」で確認してから消去できます。
 
 ## v1.60.34 (2026-10-09)
 
-- Adopt all credit recheck proposals at once, and undo that batch at once. Each role still goes through the stored-value check, manual values are untouched, and only roles whose single proposal came from the recheck are adopted.
+- クレジット再点検の変更案をまとめて採用し、まとめて元に戻せるようにしました。役割ごとに保存値を確認し、手動入力値は変更しません。その役割の候補が再点検由来の1件だけの場合に採用します。
 
 ## v1.60.33 (2026-10-09)
 
-- Do not treat the label and publisher names ASOBINOTES and Bandai Namco Music Live, Inc. as composers or lyricists.
+- レーベル・出版社名のASOBINOTESとBandai Namco Music Live, Inc.を、作曲者や作詞者として扱わないようにしました。
 
 ## v1.60.32 (2026-10-09)
 
-- Save credit recheck results as a JSON file in the youtube-watched-hider-reports folder under Downloads.
-- Do not treat the label name MOTTO MUSIC as a composer or lyricist.
+- クレジットの再点検結果を、ダウンロード内のyoutube-watched-hider-reportsフォルダにJSONファイルとして保存できます。
+- レーベル名のMOTTO MUSICを、作曲者や作詞者として扱わないようにしました。
 
 ## v1.60.31 (2026-10-08)
 
-- Avoid credit recheck proposals when contributor lists differ only in separator spacing, comma style, or order. Preserve meaningful differences within names and continue showing actual contributor additions and removals.
+- 担当者一覧の違いが区切り前後の空白・カンマの種類・並び順だけなら、再点検の変更案を出さないようにしました。名前の中の意味のある違いは残し、実際の担当者の追加・削除は引き続き表示します。
 
 ## v1.60.30 (2026-10-08)
 
-- Recover remix composition and lyrics from original credits, recognize decorated role lists and exact song-title variants, and keep notices and hashtags out of song scoping without inheriting original arrangement credits.
+- Remixの作曲・作詞を原曲のクレジットから補い、装飾付きの役割一覧や正確に対応する曲名の表記違いを読み取ります。案内文やハッシュタグを曲の区切りと誤認せず、原曲の編曲者は引き継ぎません。
 
 ## v1.60.29 (2026-10-08)
 
-- Copy credit recheck results as JSON with role-specific evidence, held reasons, and retrieval failures for troubleshooting.
+- クレジットの再点検結果をJSON形式でコピーできます。問題の確認に使えるよう、役割ごとの根拠・保留理由・取得失敗の情報を含めます。
 
 ## v1.60.28 (2026-10-08)
 
-- Show role-specific reasons for held credit rechecks and distinct retrieval failure messages, keeping proposed roles out of the held list.
+- クレジットの再点検で、保留理由を役割ごとに表示し、取得失敗の理由も区別して表示します。変更案がある役割は保留一覧に含めません。
 
 ## v1.60.27 (2026-10-08)
 
-- Fix missing roles in comma-separated credit labels and preserve co-contributors across lines during enrichment and rechecking, while keeping song/version boundaries and excluding remix-only credits from arrangement.
+- カンマ区切りのクレジットラベルで役割が抜ける問題を修正し、補完・再点検で複数行の共同担当者を保持するようにしました。曲や版の区切りは維持し、Remixだけの担当者を編曲者に含めません。
 
 ## v1.60.26 (2026-10-08)
 
@@ -443,7 +443,7 @@
 - 注意: 「後で見る」への追加はログインが必要なため実機確認は未実施です。**確認観点**: ①プレイリストのページに2つのボタンが出る ②つまみ聞きした曲が件数から外れている ③「未再生を後で見る」で後で見るに入る。
 
 ## v1.55.0 (2026-09-27)
-**履歴画面・分析画面・使い方のページも英語で出るようにしました**。v1.54.0 ではポップアップと YouTube 上の表示だけが英語に対応していて、履歴画面は日本語のままでした。Chrome の表示言語が英語なら、履歴一覧・「後で見る」の整理・データ管理・クレジット補完と確認・分析タブ（Claude 向けのおすすめプロンプトを含む）・使い方のページが英語で出ます。日本語の表示は変わりません。
+**履歴画面・分析画面・使い方のページも英語で出るようにしました**。v1.54.0 ではポップアップと YouTube 上の表示だけが英語に対応していて、履歴画面は日本語のままでした。Chrome の表示言語が英語なら、履歴一覧・「後で見る」の整理・データ管理・クレジット補完と確認・分析タブ（おすすめ用プロンプトを含む）・使い方のページが英語で出ます。日本語の表示は変わりません。
 - **更新履歴の本文は日本語のままです**。英語表示のときは、その旨を1行添えます。
 - 概要欄から作曲・作詞・編曲を読み取る処理は、日本語の表記を探す仕組みなので変えていません。
 - Test: 回帰ハーネス**65本 0 failed**。英語表示で日本語が残っていないか・日本語の表示が変わっていないかを、画面ごとに検査するテストを足しました。
@@ -586,8 +586,8 @@
 - 実機での動作確認は実施済みです。
 
 ## v1.46.0 (2026-08-11)
-**実際にストアへ提出する版です**。v1.45.0（提出用に組んだが未提出のままだった版）に、その後 main へ入った**クレジット候補の生成をパネルで選んだプロフィールで動かす修正**（cnd7）を足しました。公開版 v1.42.8 からの差分はこの版に全部入っています。
-- **公式優先フィルターのクレジット候補が、紐付けていない検索語では1件も出なかったのを直しました**（cnd7）。パネルで選んだプロフィールと、候補生成が実際に見ていたプロフィール（検索語から解決）が別物だったのが原因です。候補リストは選択中のプロフィールで作り、隠す・残すの分類は従来どおり検索語から解決したプロフィールで判定します（分類まで選択中に寄せると無関係な検索で絞り込みが緩むため、この非対称は意図的です）。
+**ストアへ提出する版です。** 未提出だったv1.45.0に、クレジット候補をパネルで選んだプロフィールから生成する修正を加えました。公開版v1.42.8からの差分をすべて含みます。
+- **公式優先フィルターで、紐付けていない検索語ではクレジット候補が出ない問題を修正しました。** 候補はパネルで選択中のプロフィールから生成します。動画を隠す・残す判定には従来どおり検索語に対応するプロフィールを使い、無関係な検索で絞り込みが緩まないようにしています。
 - クレジットのデータベース照会は1回のままで増えていません。二段階の明示採用も変更ありません。
 - 権限は増えていません（`permissions` / `host_permissions` は v1.45.0 と同一です）。
 - Test: 回帰ハーネス**29本 0 failed**。cnd7 分は `tests/verify_official_search_filter_credits.js` に REQ-1〜5 を追加しました（19 passed）。感応性＝呼び出し側の分離を潰す変異で REQ-1/REQ-2 の2件が FAIL・復元後 SHA 一致を確認しました。
@@ -603,12 +603,12 @@
 
 ## v1.44.0 (2026-08-10)
 **ストア公開版 v1.42.8 以来の提出版**。新機能を足す版ではなく、v1.43.x で積み上げた修正をまとめて利用者へ届けるための版上げ。中でも**概要欄クレジットの誤保存を保存前に止める仕組み**（v1.43.11）が公開版に入るのがこの版の主目的。
-- **バックアップの取り込みが「1件でも壊れていると全部落ちる」のをやめた**（2gkw）。読める行は取り込み、壊れた行・形式不正・部分的にしか成功しなかったことを画面に出す。あわせて、不正な高評価同期メタを黙って捨てる／視聴の取り込みが成功した後に高評価側が失敗しても見えない／任意項目の型違いでレコードごと落ちる、の3点を塞いだ。
-- **公式プロファイルの「直せない状態」を画面から直せるようにした**（7jos）。v1.43.5〜v1.43.6 で小文字のまま保存されたチャンネルIDを、登録し直さずに修復できる。Analyze の候補登録に検索語の結び付けも追加。
-- **クレジット候補生成の推定所要時間の下限を実挙動へ合わせた**（9ni6）。通信が0回になる2経路を反映し、短すぎる表示を解消。
-- **公式優先フィルターで、未知の動画のクレジットを明示操作のときだけ調べられるようにした**（qdo5 PR6）。
-- **高評価同期の応答が遅れて届いたときに、画面とコピー用プロンプトへ反映されない穴を塞いだ**（l1cm）。
-- **外部通信の開示に MusicBrainz を追記**し、公開文書と実装の食い違いを解消（ffkt・`docs/privacy.html`）。
+- **バックアップの取り込みが「1件でも壊れていると全部落ちる」のをやめた**。読める行は取り込み、壊れた行・形式不正・部分的にしか成功しなかったことを画面に出す。あわせて、不正な高評価同期メタを黙って捨てる／視聴の取り込みが成功した後に高評価側が失敗しても見えない／任意項目の型違いでレコードごと落ちる、の3点を塞いだ。
+- **公式プロファイルの「直せない状態」を画面から直せるようにした**。v1.43.5〜v1.43.6 で小文字のまま保存されたチャンネルIDを、登録し直さずに修復できる。Analyze の候補登録に検索語の結び付けも追加。
+- **クレジット候補生成の推定所要時間の下限を実挙動へ合わせた**。通信が0回になる2経路を反映し、短すぎる表示を解消。
+- **公式優先フィルターで、未知の動画のクレジットを明示操作のときだけ調べられるようにした**。
+- **高評価同期の応答が遅れて届いたときに、画面とコピー用プロンプトへ反映されない穴を塞いだ**。
+- **外部通信の開示に MusicBrainz を追記**し、公開文書と実装の食い違いを解消。
 - Test: バックアップ復元のスモークを Playwright で自動化。高評価同期の3経路・公式プロファイル修復導線・所要時間の見積り・視聴3状態に、実コードを走らせる挙動試験を追加。回帰ハーネス28本 0 failed（2026-08-10 実走）。
 - 注意: v1.44.0 という組み合わせでの実機スモークは未実施（v1.43.11 単体のスモークは 2026-08-05 に PASS 済み）。**確認観点**: ①ポップアップの版表示が v1.44.0 ②Fix Credits 後に URL・曲名・別役割ラベルの混ざったクレジットが増えない ③バックアップの取り込みが従来どおり通る。
 
@@ -631,7 +631,7 @@
 - 未認識の単語ラベル（`Xxx:`）を値の境界として扱い、`Composer: Song Title` の曲名や `Lyrics: Vocal: Alice` のような別役割ラベル入りの値を人名として保存しないようにした。
 - 人名でない `BGM` を拒否（完全一致のみ・`BGM Records` などの名称は対象外）。
 - 動画タイトルと同一の値を NFKC・空白正規化で照合して拒否。取得時に watch ページのタイトルと照合し、保存時も再検査する。
-- あわせて収載: クレジット候補生成の推定所要時間を実際の通信モデルへ補正（9ni6）／複数名クレジット（編曲2名など）と creditsRaw の保持に対応（7kyr）。
+- クレジット候補生成の推定所要時間を、実際の通信に合わせて修正しました。複数名のクレジット（編曲者が2名など）と、元のクレジット表記の保持にも対応しています。
 - Test: `tests/verify_credit_validator.js` 75→90。感応性＝非人物語リストを空にすると2件 FAIL・タイトル同一性判定を無効化すると5件 FAIL・復元後 90 passed。クレジット系4ハーネス 0 failed。
 - 注意: 実機スモーク未実施（拡張の再読込が必要）。**確認観点**: ① Fix Credits 後に URL・権利表示・曲名・`BGM`・別役割ラベルの混ざった値が増えない ② 正常な人名の取得が退行しない。
 
@@ -668,14 +668,14 @@
 - ⚠️ 実機スモーク未実施（拡張の再読込が必要）。**確認観点**: ①「公式プロファイル」タブをクリックすると候補一覧が出る ②アーティストタブに候補欄が出ない ③他タブの表示が従来どおり。
 
 ## v1.43.6 (2026-07-30)
-**「候補チャンネルを開く」がトップページに飛ぶ不具合を修正**（実利用フィードバック / v1.43.5 の 7jos）。候補の多くを占める Topic チャンネルはハンドルを持たないため oEmbed が `/channel/UC...` を返すが、その path を**比較用の正規化関数（小文字化する）**に通してから URL を組み立てていた。YouTube のチャンネルIDは case-sensitive で、小文字化した `/channel/uc...` は **404**（実測）。ハンドル `/@Name` は case-insensitive のため一部だけ動いて見えていた。
+**「候補チャンネルを開く」で正しいページへ移動できない問題を修正しました。** TopicチャンネルなどのURLに含まれるチャンネルIDを小文字に変えていたため、ページが見つからなくなる場合がありました。大文字・小文字を区別して、正しいIDのまま開きます。
 - **併発していた実害（同根・こちらの方が重い）**: 保存する `channelId` も同じ小文字 path から切り出していたため、検索結果側が返す実ID（`UC...`・字面保持）と exact 比較で一致せず、**Analyze から登録した公式チャンネルが公式優先フィルターで機能していなかった**。
 - Fix: `official_search_filter_core.js` に**字面を保つ** `canonicalChannelPath()` を追加し、`normalizeChannelPath()` はその小文字版として再定義（比較の意味論は不変）。`analyze_official_profiles.channelFromInput()` が遷移URL・保存IDの両方を字面保持側から作るようにした。
 - ⚠️ **v1.43.5 で登録済みの公式プロファイルは、チャンネルIDが小文字で保存されている**ため登録し直しが必要（自動移行は入れていない）。
 - Test: `tests/verify_analyze_official_profiles.js` 12→17。ID path・ハンドル・保存IDの字面保持、比較正規化が従来どおり畳むこと、字面保持IDで `isSameChannel` が一致することを固定。感応性＝修正を戻すと新規3件が FAIL・復元後 sha256 一致。全20ハーネス 0 failed。
 
 ## v1.43.5 (2026-07-29)
-**Analyze画面から公式プロファイルを半自動登録できるようにする**（PENDING id:7jos）。公式優先フィルターの初期設定は channelId を手で探して登録する必要があり、コストが高かった。Analyze（分析）画面は既にアーティスト・クレジット・チャンネルを集計しているので、そこから候補を出して確認1回で登録できるようにした。
+**分析画面から公式プロファイルを半自動登録できます。** 公式優先フィルターの初期設定でチャンネルIDを手で探す手間を減らしました。分析済みのアーティスト・クレジット・チャンネルから候補を出し、確認して登録できます。
 - `official_profile_store.js` を新設し profile/channel の保存経路を共有化（content script へ追加・**新規権限なし**）。
 - Analyze の集計から公式/Topic候補を提示し、**ユーザー確認後に** profile＋channel を保存する。
 - 名前一致だけで公式確定はしない原則を維持（未確認時は storage の read/write ゼロ）。
@@ -683,14 +683,14 @@
 - ⚠️ 実機スモーク未実施。
 
 ## v1.43.4 (2026-07-29)
-**クレジット候補生成の事前確認に推定所要時間と件数上限を追加**（PENDING id:9ni6）。v1.42.15 で件数の事前提示は入ったが、「何分かかるか」と「何件で止めるか」は選べなかった。
+**クレジット候補を生成する前に、推定所要時間と件数上限を確認できます。** v1.42.15での件数表示に加えて、何分かかるかの目安と、何件で止めるかを選べるようにしました。
 - 確認ダイアログに、対象件数と `background.js` の実レート制御値から算出した**推定所要時間**を表示。
 - 処理件数の上限（全件 / 上位N件）を選べるようにし、生成ループがN件で停止する。
 - Test: `tests/verify_manual_credits_ui.js` に3ケース追加（58→61 passed）。感応性＝上限適用行を差し替えると当該1件のみ FAIL・復元後 61/61。
 - ⚠️ 実機スモーク未実施。
 
 ## v1.43.3 (2026-07-28)
-**公式チャンネル候補をクレジットDBから推測して提示する**（PENDING id:7kyr）。公式チャンネル登録が「channelId を自分で探す」手作業でしかできなかったのを減らす。
+**クレジットの記録から公式チャンネルの候補を提示します。** チャンネルIDを自分で探して登録する手間を減らします。
 - 検索結果の videoId 群からクレジットを **DBへ一括取得**（1件ずつ問い合わせない）。
 - `creditAliases` を NFKC 正規化して突き合わせ、公式/関連チャンネル候補を生成。
 - 候補は**提示のみ**。`userAccepted=true` の明示採用時だけ登録する（名前一致・部分クエリ一致だけでは自動確定しない）。
@@ -699,13 +699,13 @@
 - ⚠️ 実機スモーク（実YouTube検索DOM・実DB/offscreen lifecycle・SPA遷移）未実施。
 
 ## v1.43.2 (2026-07-28)
-**高評価同期を開始時のタブ・認証アカウントへ固定する**（HANDOFF §8.1 / PENDING id:w2mp）。同期中に別タブ・別アカウントへ切り替えると、別アカウントの結果を取り込みうる穴があった。
+**高評価同期を開始時のタブとアカウントに固定します。** 同期中に別のタブやアカウントへ切り替えたとき、別アカウントの結果が混ざる問題を修正しました。
 - 同期開始時に syncSessionId / tabId / authUser を固定し、終了時に一致を確認する。
 - 途中の fetch 応答が別 authUser だった場合のガードを配線。
 - Test: `tests/verify_liked_sync_robustness.js` を 138→147 passed へ。中間HTMLの authUser 照合は**既存テストで無試験だった**（条件を false に潰しても 146 green のまま）ため、開始・終了は同一で fetch 応答だけ別 authUser のケースを追加し、browse未実行・終了時ガード未到達・DB書込み0 を検証。感応性＝正常147 / 変異146+1 failed / 復元147。
 
 ## v1.43.1 (2026-07-25)
-**不正な likedSyncMeta の import 警告を配線**（PENDING id:2gkw ①）。バックアップ import 時、`likedSyncMeta`（高評価の同期アカウント情報）が存在するのに非plain-object（string/number/boolean/array）だと、従来は**無警告で null 化**され利用者が気づけなかった。既存の `likedStructural`（非配列 likedVideos）と対称に可視化する。**捨てる挙動は不変**（throwしない・meta は従来どおり null 化）＝診断フラグと警告表示の追加のみ。
+**バックアップ内の高評価の同期アカウント情報が不正な場合、読み込み時に警告します。** 従来は黙って破棄していました。不正な情報だけを破棄し、読み込み自体は止めない動作は変わりません。
 - `db.js`: `parseImportData` に `likedMetaStructuralError`（present かつ非plain-object限定＝空object・identity欠落の正当metaは誤警告しない）／`diffImport.invalid` へ伝播。
 - `offscreen.js`: importPayload・replaceApply 両経路の dropped へ配線。
 - `popup.js`: プレビュー / import結果 / sync結果 の3経路に警告表示（droppedNote 配列化で複数理由を併記）。
@@ -713,11 +713,11 @@
 - 安全: DB書込 / データ削除 / 外部通信 / manifest権限 / DBスキーマ 変更なし。
 
 ## v1.43.0 (2026-07-23)
-**YouTube検索に「公式優先フィルター」を導入**（PENDING id:qdo5 / PR1〜PR4＋後続2件）。検索結果でアーティストの公式・本人Topicチャンネルを見やすくする新サブシステム。転載の自動判定はせず、**登録チャンネルのホワイトリスト方式**。
-- PR1: 純粋関数 core＋専用テスト（未配線）。
-- PR2: 仮UI＋検索結果ページへの安全配線。
-- PR3a/3b/3c: 設定保存基盤（`chrome.storage.local`・mode永続化）／プロフィール・投稿元管理／queryBinding・プロフィール別 mode。
-- PR4: 発掘モード＋3つのUI契約（公式のみ / 発掘 / すべて表示）。
+**YouTube検索に「公式優先フィルター」を追加しました。** アーティストの公式・本人のTopicチャンネルを見つけやすくします。登録したチャンネルを優先する方式で、転載の自動判定は行いません。
+- 公式優先フィルターの判定処理と、その動作を確かめるテストを用意しました。この段階では画面には接続していません。
+- 操作画面を用意し、検索結果ページに接続しました。
+- 設定と表示モードの保存、プロフィールと投稿元の管理、検索語との紐付け、プロフィール別の表示モードに対応しました。
+- 発掘モードを追加し、「公式のみ」「発掘」「すべて表示」を切り替えられるようにしました。
 - 追加: 登録不要のグローバル「その他を隠す」トグル（設定ゼロで使える）／パネルを**既定折りたたみ**の非侵襲UIへ（実利用フィードバック＝常時パネルが YouTube の結果とUIを塞ぐ、への対応）。
 - 安全条件: `.ywh-osf-hidden` 限定・`style.display` / watched dataset / 並び順 / 件数に触れない・manifest権限・外部通信の変更なし。
 - Test: 全18ハーネス 727 passed / 0 failed。
@@ -734,57 +734,57 @@
 > ⚠️ v1.42.15〜v1.43.5 は、実装時にバージョンを上げそびれたぶんを **2026-07-30 に遡って機能単位で採番**したもの（コードは各コミット時点のまま）。以後は機能ごとにその場で `manifest.json` を上げ、本ファイルへ追記する。
 
 ## v1.42.14 (2026-07-12)
-**概要欄クレジット補完（Path A）を「動画まるごと」から「不足ロール単位」判定へ**（HANDOFF §3.1 + §3.4 軽量版 / PENDING id:wryh・Path B に続く残り）。「クレジット補完（概要欄）」ボタンの対象選定 `runFixCredits` の targets フィルタが `!(composer || lyricist || arranger || creditsRaw)` ＝**作曲・作詞・編曲のどれか1つでも埋まっていれば永久に除外**していたため、「作曲だけ埋まって編曲が空」の部分クレジット動画が二度と概要欄を再スキャンされなかった（取りこぼし・HANDOFF §14 最優先）。Path B（enrich_credits.js の MusicBrainz/uta-net ウォーターフォール）は v1.42.13 までで role-unit 化済みだが、概要欄バッチ（Path A）は whole-video 判定のまま残っていた。
-- **Fix(§3.1・ロール単位判定)**: 対象選定を新モジュール `credit_target.js` の `isFixCreditsTarget()` に集約。composer/lyricist/arranger の**どれかが空なら対象**に含める（既存値は上書きしない＝background の `UPDATE_CREDITS` が `!existing[k]` で空欄のみ埋める挙動は不変）。判定を enrich_credits.js から独立させ Path A を自己完結に保つ（Path B は据え置き・単一ソース原則）。
-- **Fix(§3.4 軽量・再取得クールダウン)**: 概要欄は**単一ソース**なので、内容が変わらない動画を即再取得しても同じ結果しか返らず、無制限に再fetchすると YouTube の bot チャレンジを踏む。取得元別 `attempts` スキーマ（§3.4 フル・DB v6 マイグレーション）は**別PRに据え置き**、既存の `creditsCheckedAt`（この経路では＝YouTube取得時刻）を **30日リトライ窓**として流用。「チェック済みスキップ」ON 時は**直近30日以内にチェック済みの動画だけ**を除外し、それより前にチェックした動画（パーサ改善・概要欄編集で拾える可能性）は再取得の対象に戻す。取得失敗（`creditsCheckedAt` 未スタンプ）は従来どおり即再試行可。「スキップ」OFF は不足ロールのある動画を窓に関係なく強制再取得。
+**概要欄からのクレジット補完で、不足している役割ごとに読み直すようにしました。** 作曲・作詞・編曲のどれかが入力済みだと、他の役割が空欄でも再取得されない問題を修正しました。外部DBによる補完と同様に、概要欄からの補完でも不足分を補えます。
+- 作曲・作詞・編曲のどれかが空欄なら、概要欄からの補完対象に含めます。既存の値は上書きしません。外部DBからの補完の動作は変更していません。
+- 「チェック済みスキップ」がオンの場合、直近30日以内に確認した動画だけを除き、それより前の動画は再取得の対象へ戻します。取得に失敗した動画はすぐに再試行でき、スキップをオフにすれば期間に関係なく不足分を再取得します。取得元ごとの再試行日の管理は、今回は追加していません。
 - **UI**: 「チェック済みスキップ」チェックボックスの説明を新挙動（最近チェック済み=30日以内を除外／それ以前は再取得対象）に更新。DB スキーマ・background の書き込み経路は不変。
 - **Test**: `tests/verify_credit_target.js`（node・**24件**）。§3.1 回帰（旧 whole-video ゲートが部分クレジット動画を EXCLUDE ／新ゲートが INCLUDE を両方 assert・退行検出力を実測）＋ role-unit（部分/全埋め/未取得 Topic）＋ クールダウン（直近スキップ/40日で復活/30日境界/skip OFF 強制/取得失敗は即対象/既定値 true）＋定数 sanity。Path B の `verify_enrich_credits_roles.js`（26件）も回帰 green。**24 + 26 passed**。
-- **既知の割り切り（軽量版の範囲）**: 単一 `creditsCheckedAt` を全取得元共通のクールダウンに流用するため、YouTube と MusicBrainz を独立に再試行日管理する用途では不足（＝§3.4 フルの per-source `attempts` は別PR）。概要欄が実際には変わっていない動画も30日窓の満了ごとに再fetch対象になりうる（パーサ改善時に拾える利点とのトレードオフ・件数は実行前の confirm ダイアログで可視）。初回実行時に「30日以上前にチェック済み＋不足ロールあり」の動画がまとまって対象化しうるが、レート制限・中止可能・confirm で件数提示のため暴走はしない。
+- 再取得の待機期間は取得元ごとには分かれていません。概要欄が変わっていなくても30日後には対象へ戻る場合があります。実行前に件数を確認でき、通信の間隔制限と中止操作も利用できます。
 - ⚠️ **実機スモーク未実施**（拡張再読込が必要）。`history.js` / `history.html` 変更＋新規 `credit_target.js` のみ・DBスキーマ据え置き＝移行なし。**確認観点**: ①「クレジット補完（概要欄）」を開くと、作曲だけ埋まって編曲が空の Topic 動画が**対象件数に含まれる**（旧版では除外されていた）②「チェック済みスキップ」ON で直近チェック済みが除外され、30日以上前は含まれる ③通常の全埋め動画は対象にならない ④confirm ダイアログの件数が想定より極端に多くないか（多ければ中止できる）。
 
 ## v1.42.13 (2026-07-12)
-**高評価同期: unknown保存の確認が account-change 確認まで同時承認してしまう穴を塞ぐ**（Codex 2026-07-11 wrapup-review_9 M1 / PENDING id:ivhb）。`account-unknown` の初回確認後、analyzer の同期ボタンハンドラが2回目の `SYNC_LIKED` に `confirmUnknownAccount:true` と `confirmAccountChange:true` を**同時に**渡していた。background は unknown ガード（L2466）→ account-change ガード（L2481）の二段構えだが、UI が両フラグを一度に渡すため、**既存 `likedSyncMeta` が既知アカウントでも「未識別のまま保存しますか？」の1確認だけで known→unknown の account-change まで承認扱い**になっていた。実害: owner 抽出が一時的に失敗しただけの同期で、既存の既知アカウントとは別の未識別アカウントの高評価が同じデータセットに混入し、推薦材料・集計・エクスポートが汚染される。
-- **Fix(M1・ガードごとに個別確認)**: 確認エスカレーションを純関数 `resolveLikedSync({ doSync, confirm })` に切り出し（DOM 非依存＝ユニットテスト可）、**フラグを個別に累積**するよう変更。`account-unknown` 承認後の再実行は `confirmUnknownAccount` のみを運び、既存メタが既知なら background が `account-changed` を返す → 既存の account-changed ハンドラが「旧: 既知 / 新: unknown」を表示して**第2確認**に進む → 承認で両フラグを付けて保存。ボタンハンドラは `confirm(kind, resp)` コールバックでダイアログ文言を組むだけに縮退。first-sync unknown（メタなし）と unknown→unknown は従来どおり1確認で保存（誤った第2確認は出さない）。
+**高評価同期で、アカウント未識別のまま保存する確認と、アカウント変更の確認を分けました。** 従来は未識別での保存を承認すると、アカウント変更まで承認した扱いになり、別アカウントの高評価が混ざる場合がありました。
+- アカウントを識別できない場合の保存を承認しても、保存済みのアカウントから変わる場合は別途確認します。初回の同期や、以前も未識別だった場合は従来どおり1回だけ確認します。
 - **Test**: 純関数 `resolveLikedSync` を analyzer.js から brace 抽出し、**フラグ依存の忠実な background モック**（L2466/L2481 のガードを再現）で駆動する escalation テスト11件＋drift guard 3件。known→unknown で①両ガードが順に発火・確認される②再実行が3回（初回＋2再実行）③unknown 再実行は `confirmUnknownAccount` のみ（`confirmAccountChange` を含まない）④最終再実行で両フラグ⑤change を decline すれば保存されず cancel、を検証。**旧ハンドラ（両フラグ同時）では account-changed が発火せず known→unknown が単一確認で保存される＝RED を実測確認**（feedback_regression_test_must_fail_on_old）。**123 passed → 137 passed**。
-- **別解は見送り**（Codex disposition どおり）: 別解1（dry-run/commit 分離）・別解3（unknown を別 namespace に隔離）は現行の二段確認で実害を塞げるため過剰。identity 強度モデル（別解2）は v1.42.11/12 の name-only で既に部分導入済み。
+- 今回は個別の確認で混在を防ぎ、未識別データを別枠で保存する方式などは採用していません。表示名だけで識別した場合の注意表示は、引き続き利用できます。
 - ⚠️ **実機スモーク未実施**（拡張再読込が必要）。`analyzer.js` のみ変更・background/DBスキーマ据え置き＝移行なし。**確認観点**: ①既知アカウントで同期後、owner 抽出が失敗する状況（未ログイン等）で再同期 → 「未識別のまま保存しますか？」を承認 → **続けて「アカウントが変更されています 旧:既知 / 新:(unknown)」の第2確認が出る**こと ②その第2確認を拒否すると保存されないこと ③通常の識別済み同期では確認ダイアログが一切出ないこと。
 
 ## v1.42.12 (2026-07-11)
-**name-only 弱識別の2つの穴を塞ぐ（強い識別への格上げ＋コピー用プロンプトへの警告伝播）**（Codex 2026-07-11 wrapup-review_10 M1/M2 / PENDING id:eekv）。v1.42.11 で name-only を可視化したが、①格上げ経路と②警告の伝播が弱かった。
-- **Fix(M1・強度ランクで格上げ)**: `syncLikedPlaylist` の browse owner 復元条件が `!ownerChannelId && !ownerHandle && !ownerName`（＝**HTML が完全に空のときだけ**）だったため、HTML から**表示名だけ**取れた name-only 状態では、初回 VLLL browse 応答に channelId/handle があっても `extractOwnerIdentity(initResp.data)` を試さず、弱い表示名のまま `accountId` に保存していた（v1.42.11 の「表示名は弱い」という主旨と不整合・同名混入と account-change ノイズが残存）。識別を**強度ランク（channelId/handle=2 > 表示名=1 > なし=0）**で扱い、browse がより強ければ**厳密増加で上書き**するよう変更。VLLL browse は本人の高評価プレイリストに対して authoritative なので identity を丸ごと採用して安全（表示名が食い違えば既存の account-change ガードが発火）。`identitySource` を `html`/`browse` から **`html-strong`/`html-name-only`/`browse-upgraded`** に細分（診断可読性向上・強識別で browse 復元は従来どおり `identityConfidence='browse-recovered'`）。
-- **Fix(M2・コピー用プロンプトにも弱識別警告)**: analyzer のメタ行では `name-only`/`unknown-confirmed` を赤表示していたが、`renderPrompt` の高評価 Top30 セクションは `partial` だけ注記し `identityConfidence` を見ていなかった。**Top30 はまさに外部の推薦AIへ持ち出すデータ**なので、コピー後に弱識別警告が落ちると混入リスクのある高評価データが完全なデータとして扱われる。純関数 `likedPromptNotes(meta)` を新設し、`partial`（部分同期）／`unknown-confirmed`（アカウント未識別）／`name-only`（表示名のみ弱識別）の注記をプロンプト本文に出力（DOM 非依存なのでユニットテスト可）。
+**高評価同期のアカウント識別を改善し、おすすめ用プロンプトにも注意書きを付けました。** 表示名しか分からなかった場合に、追加情報からチャンネルIDなどを取得して識別を補強します。
+- 最初に表示名だけが取れた場合も、高評価プレイリストの追加応答にチャンネルIDやハンドルがあれば、そちらを優先します。同名アカウントの混在や不要なアカウント変更の警告を減らし、識別情報の取得元も記録します。名前が変わった場合は従来どおり変更を確認します。
+- コピー用のおすすめプロンプトにも「部分同期」「アカウント未識別」「表示名のみで識別」の注意書きを付けます。コピーした後も、高評価データの不足や混在の可能性が分かります。
 - **Test**: E2E **Scenario K**（HTML=表示名のみ・browse header に channelId/handle → `accountId` が **channelId に格上げ**・`identityConfidence='browse-recovered'`・`identitySource='browse-upgraded'`）＋ M1 drift guard（強度ランク上書きが body に残ること）＋ M2 `likedPromptNotes` ユニット7件（name-only/unknown-confirmed で警告・強識別で無警告・partial 独立・両立・meta なしで空）＋ renderPrompt drift（`likedPromptNotes(likedMeta)` を実際に消費すること）。**Scenario K/M1 drift は旧コードで RED（4件）・M2 drift も RED＝退行検出力を実測確認**。**110 passed → 123 passed**。
-- **別解 L1/L2 は見送り**（Codex disposition どおり）: L1（name-only を保存単位でも隔離 namespace に分離）は現状でも可視化されるため Low・次回 identity 改修で合わせて検討。L2（CHANGELOG 未検証事項をテスト側 pending fixture 化）も任意ドキュメント改善のため見送り。
+- 表示名だけで識別したデータを別枠へ分ける変更は行わず、今回も注意表示で知らせます。未検証事項の記録方法の変更も見送っています。
 - ⚠️ **実機スモーク未実施**（拡張再読込が必要）。`background.js` / `analyzer.js` のみ変更・DBスキーマ据え置き＝移行なし。**確認観点**: ①通常時（channelId/handle 取得）はメタ行・プロンプトともに弱識別注記が出ないこと ②HTML が表示名だけ・browse に channelId/handle があるケースで `accountId` が channelId に格上げされ、メタ行が `ℹ️ アカウントはブラウズ応答から復元` になること ③name-only のまま確定するケースでコピーしたプロンプト先頭の高評価セクションに `表示名のみ（弱識別）` 注記が入ること。
 
 ## v1.42.11 (2026-07-11)
-**高評価同期で「表示名だけの識別」を強い識別扱いしない（`identityConfidence` に `name-only` を追加）**（Codex 2026-07-11 wrapup-review_9 M2 / PENDING id:2oc3）。`extractOwnerIdentity` は `ownerText.runs[0].text` を `ownerName` に入れるが、`navigationEndpoint.browseEndpoint` が無いと channelId/handle を得られない。にもかかわらず `accountId = ownerChannelId || ownerHandle || ownerName || 'unknown'` により**表示名だけを accountId として採用**しており、①`'unknown'` ではないので account-unknown ガードを通らず ②`identityConfidence` も `html` / `browse-recovered` になり**通常の完全識別成功と見分けが付かなかった**。channelId/handle は強い識別だが、表示名だけは**同名の別チャンネル・表示名変更に弱い**——channelId/handle を失った応答で表示名だけが一致すると、別アカウントの高評価が同じデータセットに静かに混入し、account-change 検出も同名同士を区別できない。
-- Fix(M2・弱識別マーカー): `strongIdentity = !!(ownerChannelId || ownerHandle)` を判定し、accountId が表示名のみ（強い識別が無い）のときは `identityConfidence = 'name-only'` を記録。強度優先順位は **`unknown-confirmed` > `name-only` > `browse-recovered` / `html`**（browse から復元しても強い識別が無ければ `name-only`）。
-- Fix(M2・メタ行で可視化): analyzer のアカウント行に `⚠️ 表示名のみで識別（同名の別アカウント混入に注意・再同期で強い識別が付けば解消）` を赤表示（`liked-partial` クラス付与）。次回開いても「通常の完全成功」と同じ見た目にならない。
-- **ブロッキング確認は追加しない（設計判断）**: name-only は `unknown` より強い識別で、v1.42.10 M1 は「browse 復元で不要なプロンプトを減らす」方向だった。name-only ごとに確認を挟むとその設計に逆行しノイズになる。文字列が変わる劣化（強識別 `UCabc` → 表示名 `Ken`）は既存の account-changed ガードが既に発火する。残る静かな穴は「同名の別アカウントで文字列一致」のみで、これは確認ダイアログでも判別不能なため、**可視化が最も正直で過剰でない対処**と判断（Codex 別解2「弱い方向への遷移は警告」を可視化で実装・保存保留は見送り）。
+**高評価同期で、表示名しか分からない場合を明示します。** 表示名だけでは同名の別アカウントや名前の変更を区別できないため、チャンネルIDやハンドルで識別できた場合と分けて扱います。
+- チャンネルIDやハンドルが取れず、表示名だけで識別した状態を記録します。追加の応答から名前を取得できても、表示名しか分からない場合は同じ扱いにします。
+- 分析画面のアカウント欄に「表示名のみで識別」と注意を表示します。ページを開き直しても注意は残り、再同期でチャンネルIDなどを取得できれば解消します。
+- 表示名だけで識別した場合の確認ダイアログは増やしていません。アカウントの識別文字列が変わる場合は既存の確認を使い、同名の別アカウントを区別できない場合は注意表示で知らせます。
 - Test: 単体（`extractOwnerIdentity` が `ownerText.text` のみ・`browseEndpoint` 無しで name 取得・channelId/handle 空）＋ drift guard（body に `'name-only'` 分岐と `ownerChannelId || ownerHandle` 強識別判定が残ること）＋ E2E Scenario J（HTML degraded・browse header が表示名のみ → **confirmUnknownAccount なしで成功**・`accountId='Ken'`・`identityConfidence='name-only'`（`browse-recovered` より優先）・meta 永続）。**Scenario J は旧コードで RED**（name-only を `browse-recovered` と記録＝退行検出力あり）。**100 passed → 110 passed**。
 - ⚠️ **実機スモーク未実施**（拡張再読込が必要）。`background.js` / `analyzer.js` のみ変更・DBスキーマ据え置き＝移行なし。**確認観点**: ①通常時（channelId/handle が取れる）はメタ行に `name-only` 注記が出ないこと ②実LL応答で `ownerText` に browseEndpoint が付かないケースが実在すると `⚠️ 表示名のみで識別` が出る（＝弱識別の可視化が意図どおり効く）。
 
 ## v1.42.10 (2026-07-11)
-**高評価同期の degraded mode でアカウント識別を諦めるのが早すぎる問題を塞ぐ**（Codex 2026-07-10 wrapup-review_8 M1 / PENDING id:fc16）。v1.42.8 の degraded mode（`ytInitialData` parse 失敗でも同期を止めない）は正しかったが、`parseLikedPlaylistHtml` の owner 抽出が **`ytInitialData = {...};</script>` の end-anchored 正規表現1本**に依存しており、YouTube が代入形式・script の包み方を変えただけで、HTML内に owner 情報が残っていても `no-ytInitialData` → owner unknown → `account-unknown` 確認ダイアログへ流れていた。結果「別アカウント混入を人間の確認に依存する時間」が増える。M1 の3改善を実装:
-- Fix(M1①・balanced 抽出): `ytInitialData` を `extractInnertubeContext` と同じ **ブレースバランス抽出**（新規共有ヘルパ `matchBalancedJsonObject`）で取得する `extractYtInitialData` を新設。`window["ytInitialData"]=` / `window.ytInitialData=` / `var ytInitialData=` / 素の `ytInitialData=` / `;</script>` アンカー無し・minify・後続 script 混在の各フォームで owner を失わない。全マーカー出現を試し最初に parse 成功したものを採用。返り値 `{data, matched}` で **「マーカーはあったが壊れている＝parse-failed」と「そもそも無い＝no-ytInitialData」を分離**（degraded 診断の粒度を維持）。owner 抽出ロジックは `extractOwnerIdentity(data)` に切り出し（HTMLとbrowse応答の両方に適用可能に）。
-- Fix(M1②・browse からの owner 復元): degraded で HTML から owner が取れなくても、権威ある `browseId:'VLLL'` 初回応答の `header`（`playlistHeaderRenderer` / `pageHeaderRenderer`）から owner/channel identity を `extractOwnerIdentity` で復元し `accountId` に反映。復元できれば `account-unknown` プロンプトに落ちない（＝別アカ混入を人手確認に頼る時間が消える）。復元は **追加的**（取れなければ従来どおり unknown ガードに委譲・ガードは一切緩めない）。
-- Fix(M1③・identity confidence の可視化): `likedSyncMeta` に `identityConfidence`（`html` / `browse-recovered` / `unknown-confirmed`）＋ `unknownConfirmedAt` を記録。`confirmUnknownAccount` で unknown のまま保存した場合は **次回開いても「通常の完全成功」と同じ見た目にならない**よう、analyzer のメタ行に `⚠️ アカウント未識別のまま保存（確認済・別アカウント混入に注意）` を赤表示。browse 復元時は `ℹ️ アカウントはブラウズ応答から復元` の情報注記。`unknown-confirmed` は unknown ガードが明示 opt-in を強制した後にしか保存されない。
+**高評価同期で、アカウント情報をより確実に読み取るようにしました。** YouTubeのページ内データの書き方が変わっただけで未識別になり、不要な保存確認が出る問題を減らしました。
+- ページ内データの複数の書き方に対応し、後ろに別の処理が続く場合もアカウント情報を読み取ります。データがない場合と壊れている場合は、引き続き区別して記録します。
+- ページからアカウント情報が取れなくても、高評価プレイリストの初回応答から復元を試みます。復元できれば未識別の確認を省き、できなければ従来どおり保存前に確認します。
+- アカウント情報の取得元と、未識別のまま保存を承認した日時を記録します。未識別で保存した場合は、次回も分析画面に注意を表示します。追加応答から復元した場合も、その旨を表示します。
 - Test: 単体（`extractYtInitialData` の4代入フォーム＋decoy＋corrupt/absent の matched 分岐・`extractOwnerIdentity` の playlistHeader/pageHeader/空応答）＋ E2E Scenario H（HTML degraded だが browse header で owner 復元 → **confirmUnknownAccount なしで成功**・`identityConfidence=browse-recovered`・meta 永続）・Scenario I（browse も header 無し → unknown ガード発火・confirm 後保存で `unknown-confirmed`＋`unknownConfirmedAt` 記録）。**旧 end-anchored 正規表現は window-bracket/window-dot/no-anchor の3フォームを取りこぼす**ことを別途確認（退行検出力あり）。**75 passed → 100 passed**。
 - ⚠️ **実機スモーク未実施**（拡張再読込が必要）。`background.js` / `analyzer.js` のみ変更・DBスキーマ据え置き＝移行なし。**確認観点**: ①通常時は従来どおり「同期完了・警告0件」でメタ行に confidence 注記が出ないこと ②実LL応答の `browseId:'VLLL'` 初回応答が `header.playlistHeaderRenderer` / `pageHeaderRenderer` で owner を実際に carry するか（carry しなければ②は無害に空振りするだけで unknown ガードに委譲）。**残る M1 の別解（unknown は dry-run confirmation で2回目に保存）は未採用**（現行の確認ダイアログ＋confidence 可視化で心理的ハードルは担保できると判断）。
 
 ## v1.42.9 (2026-07-11)
-**高評価同期の primary container 選定を「件数ヒューリスティック」から「構造アンカー」へ寄せる（部分対応）**（Codex 2026-07-10 wrapup-review_8 H1・M2 / PENDING id:zn5r ①②③④）。v1.42.7 は「コンテナ名は証明でなく tie-breaker」に降格したつもりだったが、`LL_ITEM_CONTAINERS` に **汎用 continuation envelope**（`appendContinuationItemsAction` / `reloadContinuationItemsCommand`）が入ったまま `named` を子孫に伝播していた。そのため兄弟の推薦シェルフが同じ汎用 envelope 配下に入り、本体より多くの lockup を持つと **兄弟が primary に誤選定**され、別セクションの動画が `scoped` として高評価DB・推薦材料・エクスポートを汚染し、token も誤選定側から採るため pagination も逸れうる残存穴があった。
-- Fix(H1・構造アンカー化): `LL_ITEM_CONTAINERS` を2つに分割。**`LL_PRIMARY_RENDERERS`**（`playlistVideoListRenderer` / `richGridRenderer`＝プレイリスト固有レンダラ・LL由来の実証拠）だけが `named` を伝播し、primary 選定で **件数に関わらず勝つ**（＝構造アンカー）。**`LL_CONTINUATION_ENVELOPES`**（汎用 envelope）は優先材料から外し、選定にバイアスを与えない（token は元々 primary 部分木からしか採らないので、envelope の名前照合は不要）。素の**件数比較は最後の fallback** に降格。
-- Fix(H1・不確実なら partial): アンカーが無く件数 fallback が **同点**（複数の無名配列が最多件数で並ぶ＝どれが本体か証明不能）のとき `primaryUncertain` を立て、**token を信頼せず**（`continuationScoped=false`）、caller が `init-browse: primary-uncertain` / `page-N: primary-uncertain` を積んで **partial** にする（コインフリップの当て推量を「完了」と偽らない）。本体が唯一の最多配列＝strict max のときは従来どおり確定（＝通常応答に誤発火しない）。
-- Fix(H1・named の深いネストへのフラッド遮断／Codex 2026-07-11 独立レビュー R 指摘): `named` を **固有レンダラの直下アイテム配列だけ**に限定し、ネストしたオブジェクトへは流さない。配列は `named` を継承する（`renderer.contents` は named 維持）が、ネスト**オブジェクト**へ降りると継承 named を落とし、そのキー自身が固有レンダラのときだけ再付与する。これがないと `richGridRenderer.header.shelfRenderer.contents` のような**固有レンダラ配下の深いネスト棚**が named を継承し、本体より多い lockup を持つと primary を内側から奪う＝H1が子孫経由で再侵入する穴が残っていた（分割前は汎用 envelope、分割後も flood 伝播でこの子孫経路が残存）。
+**高評価同期で、動画の件数だけでなくプレイリストの構造を優先して取得元を選ぶようにしました。** おすすめ欄の動画が高評価より多い場合に、おすすめを誤って取り込む問題を減らす部分的な改善です。
+- 高評価プレイリスト固有の一覧を優先し、件数にかかわらずそちらを取得元にします。一般的な応答の入れ物の名前は判断材料にせず、件数比較は他の手がかりがないときだけ使います。
+- 固有の手がかりがなく、最多件数の一覧も複数あって区別できない場合は、続きの取得を信用せず「部分同期」と表示します。最多の一覧が1つだけなら従来どおり取得します。
+- プレイリスト内に入れ子になったおすすめ欄にも、本体と同じ優先度が伝わる問題を修正しました。高評価一覧の直下だけを優先し、内側の別の欄が取得元に選ばれないようにします。
 - Test(M2・負け筋を固定): ①`playlistVideoListRenderer` 配下の本体2件 vs 汎用 envelope 配下の兄弟**3件**でアンカー勝ち ②無名2配列の同点で `primaryUncertain`＋token拒否 ③Scenario G で end-to-end に「大きい兄弟の token を **fetch しない**・DBに入れない」 ④`richGridRenderer.header.shelfRenderer` 配下の**深いネスト棚3件**が本体2件を奪わない（named フラッド遮断）。**旧実装／flood版でこれら該当アサーションが RED**（大きい兄弟/ネスト棚を primary に選び token 追従＝退行検出力あり・別スクリプトで確認）。既存の H1 mixed fixture も汎用 envelope → `playlistVideoListRenderer` に更新。**61 passed → 75 passed**。
 - ⚠️ **実機スモーク未実施・H1完全クローズは未確定**。今回は「新しいアンカーパスの当て推量を焼き込まない」安全な絞り込み（既知の固有レンダラ名への限定＋不確実時 partial）に留める。**残る観点＝「初回 `browseId:'VLLL'` 応答で高評価本体が実際に `playlistVideoListRenderer` / `richGridRenderer` 配下に来るか」の現物確認**（拡張再読込＋実LL応答の構造確認）。ここを確認するまで「本体も兄弟も汎用 envelope・兄弟の方が多い」最難負け筋は未カバー（当て推量アンカーは v1.42.6 の scope-fallback 偽陽性の轍のため意図的に見送り）。`background.js` のみ変更・DBスキーマ据え置き＝移行なし。
 
 ## v1.42.8 (2026-07-10)
-**高評価同期を degraded mode 化：`ytInitialData` の parse 失敗で全面停止しない**（Codex 2026-07-10 wrapup-review M3・別解 / PENDING id:2x0d ③）。
+**高評価同期で、ページ内の初期データを読めなくても取得を続けられるようにしました。**
 - 背景: v1.42.7 で静的HTML由来の continuation フォールバックを撤去し、items も token も **権威ある `browseId:'VLLL'` browse が供給** するようになった。にもかかわらず `parseLikedPlaylistHtml` が `no-ytInitialData` / `parse-failed` を返すと即 return しており、**YouTube が初期データの代入形式を変えただけで高評価同期が丸ごと死ぬ**脆さが残っていた。いまや静的HTMLは前座で、parse 失敗で失うのは **owner identity だけ**。それは `account-unknown` の明示確認ガードが既にカバーしている。
-- Fix(M3): parse 失敗時も **owner unknown の skeleton のまま browse へ進む**。parse error は `errors` に `html: <reason>` として積み、`degraded` フラグ（＋ `diagnostics.degraded` / `likedSyncMeta.degraded`）に残す。items が取れて account が unknown なら、従来どおり **既存の明示確認ガード**（analyzer の confirm ダイアログ）に委ねる。
+- 初期データを読めなくても高評価プレイリストへの問い合わせを続け、読取失敗は記録します。動画を取得できてもアカウントが不明な場合は、従来どおり保存前に明示的な確認を求めます。
   - **partial にはしない**: items は権威ある browse から取得しページングも完走しているので完全。parse 失敗を「部分同期」と表示すると v1.42.6 の `scope-fallback` と同じ**偽陽性警告**を再生産する。警告としては `警告1件` に出る。
   - **degraded の床（安全弁）**: `INNERTUBE_API_KEY` も InnerTube context も取れないHTMLは、そもそも使えるYouTubeページではない（同意ウォール・エラーページ）。browse が撃てないので **従来どおり元の reason で hard fail** し、無意味な「アカウント不明のまま保存しますか？」を出さない。
   - degraded 時もアカウントガードは一切緩めない（**委譲するだけ**）。
@@ -792,74 +792,74 @@
 - ⚠️ 実機スモーク未実施（拡張再読込が必要）。`background.js` のみ変更・DBスキーマ据え置き＝移行なし。**確認観点**: 通常時は従来どおり「同期完了・警告0件」（degraded 経路に入らないこと）。
 
 ## v1.42.7 (2026-07-10)
-**高評価同期の「出どころ証明」を完成させる**（Codex 2026-07-10 wrapup-review H1 / PENDING id:2x0d ①②）。v1.42.6 の scoping は **コンテナ「名前」** を信頼していたが、`appendContinuationItemsAction` / `reloadContinuationItemsCommand` は **LL固有ではなく継続応答の汎用 envelope**。よって逸れた token の応答が同じ envelope で新規 lockup を返すと `scoped` 判定で保存され、`no-scoped-items` にも落ちなかった（v1.42.6 の残存穴）。
-- Fix(H1・出どころ証明の完成): **コンテナ名の allowlist を「証明」から降格し、構造的な primary container 選択に置換**。`extractItemsAndContinuation` は ①アイテムが実際に入っている配列（既知LL名を優先、無ければ最多アイテム数の配列）を **primary container** として特定 ②primary 内の item のみ `scoped`（他配列＝推薦シェルフ等は `loose`）③**continuation token は primary container の内側からしか採らない**（兄弟の `continuationItemRenderer`、無ければ **primary の部分木に限定した**正規表現）。
-  - **これが H1 を本当に塞ぐ理由**: 旧コードは `JSON.stringify(応答全体)` の最初の `continuationCommand` を拾うフォールバックを持ち、これが**唯一の逸れの入口**だった。いったん別セクションの token を fetch すると、その応答は本物のLLページと構造的に区別できない（同じ汎用 envelope）ため、下流のどんな検査でも検出不能。**アイテムを採った配列の外から token を絶対に採らない**ことで、権威ある `browseId:'VLLL'` 応答を起点に LL 由来が **帰納的に** 保証される。
+**高評価同期で、高評価プレイリスト由来と確認できる動画と続きの取得先だけを使うようにしました。** 応答の入れ物の名前だけでは、おすすめなど別の欄を誤って取り込む場合があったためです。
+- 実際に動画が並ぶ一覧を取得元に選び、その中の動画と続きの取得先だけを使います。既知の高評価一覧を優先し、見つからないときは動画数が最も多い一覧を選びます。
+  - 応答全体から続きの取得先を探すのをやめ、動画を取得した一覧の中だけから探します。別の欄へ移ってしまい、おすすめを高評価として保存する問題を防ぎます。
   - `parseLikedPlaylistHtml` の「Fallback 1: stringify(data) 正規表現」「Fallback 2: 生HTML 正規表現」を **撤去**（現代のLLページでは推薦シェルフの token を掴む常習犯）。静的HTMLに token が無くても、権威ある VLLL browse が本物を供給する。
   - **未証明 token は使わない＋partial で警告**: `continuationScoped` が偽の token はページングに使わず、`rejectedTokenCount`（primary 外に token があった件数）を返す。拒否したら `unproven-continuation` を errors に積み **partial** にする（＝正当な token を拒否してしまった場合でも「同期完了」と偽らない）。
-- Fix(M1・Codex 2026-07-10): init-browse の loose フォールバックが loose を全件無条件採用する問題は、**設計ごと消滅**。`allowFallback` / `scopeFallbacks` の救済機構は「コンテナ名で scoped を決めていたから、名前が未知だと scoped が0件になる」ことへの対症療法だった。primary container は構造的に選ばれるので、**アイテムがある応答は必ず scoped を1件以上持つ**（zero-scoped-with-items は起こり得ない）。v1.42.6 の偽陽性 partial（`init-browse: scope-fallback`）も同時に消える。
+- 最初の応答で、一覧の名前が未知という理由だけで全動画を無条件に取り込む処理を廃止しました。一覧の構造から取得元を選ぶため、名前が未知なだけで「部分同期」と誤表示することもなくなります。
 - Test: Scenario C を **H1 の直接回帰テスト**に置換 — primary container の外（推薦シェルフ）にある token を **一度も fetch しないこと**・そのページの動画がDBに入らないこと・拒否時に partial になり理由が `unproven-continuation` であることを検証。旧実装なら全体正規表現で当該 token を拾って fetch するため **必ず落ちる**（退行検出力あり）。Scenario B は「名前未知のコンテナを構造的に受理し非partial」に更新。**46 passed → 52 passed**。
 - ⚠️ 実機スモーク未実施（拡張再読込が必要）。`background.js` のみ変更・DBスキーマ据え置き＝移行なし。**確認観点**: 同期完了・件数が従来どおり（〜4,618件・47ページ）・警告0件。もし「部分同期 [init-browse: unproven-continuation]」が出たら、実LL応答で token がアイテム配列の外に置かれている＝primary container の判定を実応答に合わせて調整する必要がある（**その場合もデータ汚染は起きず、警告として可視化される**）。
 
 ## v1.42.6 (2026-07-09)
-高評価同期の**完全性の深堀り**（Codex wrapup-review_2026-07-05 / PENDING id:k25d）。v1.42.5 は「異常を検出して止める」前進だったが、根本の「どの item/token が高評価プレイリスト由来か」を証明できていなかった。出所証明・partial永続表示・読み込み世代管理の3点で埋める。
-- Fix(H1・出所証明): `extractItemsAndContinuation` を**スコープ認識化**。既知のLLアイテムコンテナ（`playlistVideoListRenderer`/`richGridRenderer`/`appendContinuationItemsAction`/`reloadContinuationItemsCommand`）配下で見つかった item を `source:'scoped'`、圏外を `'loose'` とタグ付け（`continuationScoped` も同様）。`syncLikedPlaylist` は **scoped のみ保存し loose（他セクションの推薦シェルフ等が同一応答に混在した動画）を除外**（`droppedLoose` で診断計上）。従来は応答全体を再帰走査して別セクションの `lockupViewModel` も高評価データとして保存し、推薦プロンプト・集計・エクスポートを静かに汚染しうる余地があった（v1.42.5 の `newOnPage>0` ガードは別セクション由来の**新規**videoIdを返す逸れを止められない）。
-  - **scoping の本質は「継続トークンの逸れ検出」**（Codex の懸念＝逸れた token が推薦シェルフを拾う）。初回フェーズ（静的HTML・VLLL init browse）は**その高評価プレイリスト自体のクエリ結果**なので、アンカー未収録コンテナに入っていても中身は正当＝**「未知コンテナだが完全」であって partial ではない**。YouTube は LL のコンテナ構造をリクエストごとに変える（後述スモークで実測）ため、初回応答の scoped 0 を partial 扱いすると偽陽性になる。
+**高評価同期の取得元の確認、部分同期の注意表示、遅れて届く応答の扱いを改善しました。** 高評価以外の動画の混入を防ぎ、不完全な結果を完了済みと誤認しにくくします。
+- 高評価プレイリストの一覧に含まれる動画だけを保存し、同じ応答内のおすすめなど別の欄の動画は除きます。除いた件数も確認できるようにしました。
+  - 初回の高評価プレイリストへの問い合わせでは、一覧の形式が未知という理由だけで部分同期としません。続きの取得で別の欄へ移っていないかを確認します。
   - **フェーズ別の扱い**: ①`init-browse`（VLLL・権威）= フォールバック許可・zero-scoped は loose を採用するが **`scopeFallbacks` 診断に記録するだけ（errorに積まない＝partialにしない）** ②静的HTML = フォールバック禁止（browse が必ず backfill する前座なので loose は捨てる＝推薦のみの静的ページが混入を撒くのを防ぐ） ③継続ページ = フォールバック禁止・zero-scoped は token 逸れ（`no-scoped-items`＝真のerror→partial）とみなし停止し loose を保存しない。
   - 永続化前に一時タグ `source` を除去（DBの高評価レコードには残さない）。
   - ⚠️ **残存リスク（本版時点・→ v1.42.7 で解消済み）**: `appendContinuationItemsAction`/`reloadContinuationItemsCommand` は **LL固有のコンテナではなく continuation 応答の汎用 envelope**。よって「逸れた token の応答が同じ標準 envelope で新規 lockup を返す」ケースでは、その item も `scoped` と判定され保存されうる（`no-scoped-items` に落ちない）。本版の scoping が証明しているのは「継続 envelope の内側にいる」ことであって「LLプレイリスト由来」ではない。→ **v1.42.7 で primary container 方式＋token provenance に置換し解消**。
   - **実機スモーク（2026-07-09・2回）**: (1回目) 前版コードで `取得4617件/47ページ/完了`・`droppedLoose:0`・`accountId`実チャンネルID取得（H1が正当itemを誤除外していない／unknown-guardクリア）を確認。唯一 `html: scope-fallback` ノイズを検出→html を `allowFallback=false` 化。(2回目) 最新コードで **`init-browse: scope-fallback` が「部分同期」として誤警告**されるのを発見（データは4618件全取得できているのに「部分同期・再同期推奨」＝**偽陽性**。YouTube が init 応答のコンテナを間欠的に変えるため）。これは初回フェーズを partial 扱いした設計ミス→上記のとおり **scope-fallback を非partialな `scopeFallbacks` 診断に格下げ**して修正。**この2回目のスモークで M1 の部分同期メタ行赤字表示が実機動作することも確認できた**（`[init-browse: scope-fallback]` が再読込後もメタ行に赤字表示された）。DBスキーマ据え置き＝移行なし。
-- Fix(M1・partial永続表示): `renderLikedPanel()` のアカウントメタ行に partial/lastError を**恒久表示**（部分同期時は「⚠️ 部分同期（全件取得できていません・再同期推奨）」＋危険色）。`renderPrompt()` の高評価セクションにも部分同期注記を追加。v1.42.5 は partial を `likedSyncMeta` に保存していたが同期直後の一時トーストにしか出しておらず、**再読込で警告が消え**、不完全な高評価データを完全同期済みと誤認して推薦プロンプトを使える silent partial だった。
-- Fix(M2b・Codex 2026-07-10 指摘の実バグ): **推薦プロンプトへの部分同期注記が実際には出ていなかった**のを修正。`renderLikedPanel()` が `GET_LIKED_META` を非同期に投げる一方 `renderPrompt()` は直後に同期実行されるため、`renderPrompt()` は更新前の `likedMeta`（初回は `null`）を読み、上記 M1 の「プロンプトへの partial 注記」が事実上デッドパスだった。meta 取得を `loadLikedMeta()` として Promise 化（`loadLikedSeq` と同型の世代ガード付き）し、`renderLikedPanel()` はキャッシュ済み `likedMeta` を同期読みするだけに変更。全呼出側（`runAnalysis` 初回・同期完了後）で `await` してから描画する。
-- Fix(L1・Codex 2026-07-10): meta が無い（未同期）ときに `liked-partial` の危険色クラスが解除されず、「未同期」が赤字のまま残る問題を修正。
-- Fix(L2・Codex 2026-07-10): テスト Scenario B のコメントが `fallback + partial` のままで実 assertion（`partial === false`）と矛盾していたのを訂正（将来 v1.42.6 の意図と逆に「直される」のを防ぐ）。
-- Fix(M2・読み込み世代管理): `loadLiked()` に単調増加 `loadLikedSeq` を導入し、**最新以外の応答は `likedRecords`/UI を更新しない**。従来は初回表示時の3秒タイムアウト後に遅れて戻った `GET_LIKED` が、同期完了後の `await loadLiked()` で取得した新しい `likedRecords` を古い/空データで上書きしうるレースがあった。
+- 部分同期とその理由をアカウント欄に残し、ページを再読み込みしても「全件取得できていません・再同期推奨」と表示します。おすすめ用プロンプトにも部分同期の注記を付けます。
+- おすすめ用プロンプトに部分同期の注記が反映されない問題を修正しました。同期状態を読み終えてから表示し、古い応答が新しい状態を上書きしないようにします。
+- まだ同期していないときに、以前の注意表示の赤色が残る問題を修正しました。
+- 初回取得の形式が未知でも、正しく取得できた場合は部分同期にしない動作を、今後も維持するための検証記録を整えました。
+- 高評価の古い読込応答が遅れて届いても、同期後の新しい一覧を上書きしないようにしました。初回読込みが3秒を超えた場合も、新しい結果を優先します。
 - Test(L1): 合成検証を mirror predicate 依存から脱却。`sendToYouTubeTab`/`sendToOffscreenDb`/`chrome`/`parse+ytcfg` をモック注入し **`syncLikedPlaylist` 本体を実行**して検証（出所不明lockup混在の除外・init-browse フォールバックが**非partial**であること・静的HTML loose の drop+browse backfill・継続ページ逸れ時の停止=partial）。加えて H1 スコープタグ付けの単体検証と M2 世代ガードのシミュレーションを追加。**22 passed → 46 passed（`node tests/verify_liked_sync_robustness.js`）**。
 - 実機スモーク（2026-07-09・2回）: **H1・M1 は実機確認済み**（上記 H1 bullet 参照＝正常同期・件数一致・`droppedLoose:0`・unknown-guardクリア／2回目で M1 部分同期メタ行の赤字表示が再読込後も残ることを確認・偽陽性partialは修正済）。**M2（遅延応答の世代破棄）は未発火**＝高評価件数が多く `loadLiked` が3秒超になったときに初めて観測できるため次の機会に持ち越し（合成検証で担保済み）。`background.js`/`analyzer.js`/`history.html`（`.liked-partial` CSS）/`manifest.json` のみ変更・DBスキーマ据え置き＝移行なし。
 
 ## v1.42.5 (2026-07-05)
-高評価同期（Liked動画取得）の完全性・堅牢性強化。v1.41.1 で「取得できるように」はしたが、部分データを成功扱いする設計・アカウント同一性チェックの弱さを Codex が指摘（wrapup-review_2026-06-28_13 / PENDING id:ywh2）。CWS 公開（id:yt41）前に H1/M1 を中心に対応。
-- Fix(H1・実害級): `accountId === 'unknown'` のまま同期成功させない（`background.js` `syncLikedPlaylist`）。従来は静的HTML header から owner を取れないと `accountId='unknown'` で黙って保存でき、初回 unknown や「保存済みも unknown」のとき **別アカウントの高評価が混入してもアカウント変更検知を通過**した（account-change 検知は unknown 同士を区別できない）。`account-unknown` 理由で停止し、Analyzer 側で明示確認（`confirmUnknownAccount`）を取ってからのみ保存。推薦プロンプト・集計・エクスポートの汚染を防ぐ。
-- Fix(M1): ページング途中失敗を「同期完了」表示しない。continuation が残ったまま cap 到達／page 失敗／empty-page／init-browse 失敗で打ち切ると、従来は取得済み分を UPSERT して `success:true`＝「同期完了」表示だった。`partial`/`hasMore`/`lastError` を戻り値と `likedSyncMeta` に持たせ、Analyzer は「⚠️ 部分同期（全件取得できていません・再同期してください）」と表示。古い高評価欠落状態を「完了」と誤認させない。
-- Fix(M2・完全性ガード): continuation token が逸れる／ループする事故を検知。各ページで**新規 videoId が 0 件**なら（mis-scoped な正規表現 fallback token 等でページングが別セクションへ逸れた兆候）`all-duplicate` として停止し partial 扱い。正規表現 fallback は lockupViewModel 応答で必要なため残置（token 出所は `continuationSource` で判別可能に）。
-- Fix(L1): `lockupViewModel` の channel fallback が非チャンネル文字列（再生数・投稿日等）を拾う可能性を排除。browseEndpoint(UC) linked な metadata part が無いときは channel を**空**にする（Analyzer は「チャンネル不明」として扱う）。高評価アーティスト集計の汚染防止。
-- Fix(L2): `loadLiked()` の3秒タイムアウト後に `GET_LIKED` 応答が遅延到着したら再描画（`renderLikedPanel`/`renderPrompt`）。高評価件数が多く読み込みが3秒を超えた場合に、古い/空の高評価データで推薦プロンプトが生成される問題を解消。
-- CHANGELOG 表現も M1 に合わせ「成功時は最大5000件・50ページ／途中失敗時は部分取得（警告表示）」の実態に整合。
+**高評価同期の完全性と安定性を改善しました。** 一部しか取得できていない結果を完了扱いせず、アカウントを識別できない場合は確認してから保存します。
+- アカウントが不明なまま黙って保存せず、分析画面で確認してから保存します。初回や前回も未識別だった場合に、別アカウントの高評価が混ざる可能性を知らせます。
+- 件数上限への到達、途中の取得失敗、空のページ、初回の問い合わせ失敗などで止まった場合は、「部分同期（全件取得できていません・再同期してください）」と表示し、理由を保存します。
+- 続きのページに新しい動画が1件もない場合は、同じページの繰り返しや取得先の逸れを疑って停止し、部分同期とします。続きの取得先をどこから得たかも確認できるようにしました。
+- チャンネル名の代わりに再生数や投稿日などを取り込まないようにしました。チャンネルへのリンクがない場合は空欄にし、分析では「チャンネル不明」として扱います。
+- 高評価の読込みが3秒を超えて応答が届いた場合も、一覧とおすすめ用プロンプトを更新します。古いデータや空のデータのまま表示される問題を修正しました。
+- 更新履歴の説明を、実際の動作に合わせて「成功時は最大5000件・50ページ、途中で失敗した場合は部分取得して警告表示」に統一しました。
 - ⚠️ 実機スモーク（拡張リロード後の同期 UI・unknown 確認ダイアログ・部分同期表示・遅延再描画）は未実施。`background.js`/`analyzer.js`/`manifest.json` のみ変更・DB スキーマ据え置き＝移行なし。合成検証は下記。
 
 ## v1.42.4 (2026-07-03)
-- Fix(H1 sibling・実害級): `getCurrentVideoDurationSec()` に **videoId 照合** を追加（PENDING id:8v48）。v1.42.1 で category 経路にのみ videoId 照合を入れ duration は「proven path 未変更」として残していたが、`getInitialPlayerResponseDurationSec()` も同じく `document.scripts` を走査するため **同一の盲点**があった。SPA遷移後に前ページの `ytInitialPlayerResponse` script が残っていると現在動画に**前動画の長さ**を保存しうる（長さ分布・長さ別嗜好が静かに汚染）。`getInitialPlayerResponseDurationSec(expectedVideoId)` へ拡張し、`videoDetails.videoId` が一致する player response のみ採用（不一致・videoId 欠落は stale 扱いでスキップ）。`recordCurrentVideo` の watch ページ経路（`domAgrees` 時）から現在 `videoId` を渡す。category の `getCurrentVideoCategory` と同じ `accept` 構造でミラー。
+- 動画の長さを保存する際に動画IDを照合し、ページ移動前の動画の長さが混ざる問題を修正しました。IDが一致しない情報やIDがない古い情報は使いません。
 - meta[itemprop="duration"] / `<video>.duration` / `.ytp-time-duration` の fallback は **未ガードのまま維持**（これらは live DOM/player を読むうえ、呼び出しは `watchMetadataMatches(videoId)` が真＝現在動画で DOM が確定した後に限定されるため）。ライブ動画の `-1` セマンティクスも保持。seekbar カード経路（`getDurationFromCard`）はカードスコープで staleness 無縁のため未変更。
 - 退行検出付き合成検証: content.js から実関数を抽出し 8 ケース PASS（win/script の match・mismatch・videoId欠落・no-gate後方互換・live・win mismatch→script fallback）。旧実装は mismatch ケースで前動画長を返し FAIL する＝退行検出力あり。
 - ⚠️ 実機スモーク（実 watch ページで SPA 遷移後に前動画の長さが混入しないか・正常動画で長さが従来どおり保存されるか）は拡張再読込が必要なため当初未実施だった。**2026-07-03 追記: 自動スモークハーネス `tests/smoke_duration_videoid_gate.py`（Playwright で実拡張をロード→stale 罠を注入→`ended` dispatch→拡張DB照合）で検証済み・PASS**（distinct 罠 id≠B→実長で罠を skip / match 罠 id=B→罠 9999 を観測、で teeth 両立）。content.js のみ変更・DB スキーマ据え置き＝移行なし。
 
 ## v1.42.3 (2026-07-02)
-- Fix(M2・レース防止): `clearAll()` / `clearLikedByAccount('')` が `request.onsuccess`（transaction コミット前に発火）で resolve していたのを **`tx.oncomplete` で resolve に統一**（PENDING L299 / Codex wrapup-review_5）。await 直後に件数表示・エクスポート・キャッシュ無効化を行うと DB コミット前状態を観測しうる／request success 後に transaction abort しても成功扱いで返るレースを解消。両関数に `tx.onabort` の reject も追加。`clearLikedByAccount` の clear-all 分岐を早期 return から通常フローへ統一。
-- Fix(M3・バックアップ復旧の実害軽減): import / merge を **tolerant mode 化**。従来は `validateWatchedRecords()` / `validateLikedRecords()` の事前検証で **1件でも型不一致があると全件拒否**だった（後段の `filter(isValidRecord)` は到達不能な dead code だった）。`parseImportData` / `importData` / `mergeImport` / `importLikedData` を「配列でない＝構造破壊時のみ throw、個別の壊れレコードは落として残りを復元」に変更。除外件数は `parseImportData` が `droppedWatched` / `droppedLiked` として返し、offscreen → background → popup に伝播して import/merge 完了トーストに「N skipped」を表示。壊れた1件でバックアップ全体が復元不能になる事故を防止。
+- 履歴や高評価の全削除は、保存処理が確定してから完了を返すようにしました。完了直後の件数表示や書き出しで古い状態が見える問題と、途中で取り消された削除を成功扱いする問題を修正しました。
+- バックアップの読み込み・統合で、一部の記録が壊れていても、読める記録は復元するようにしました。ファイル全体の構造が不正な場合だけ中止し、個別の不正な記録を除いた場合は完了通知に除外件数を表示します。
 - Chore: 上記で参照されなくなった `validateWatchedRecords` / `validateLikedRecords`（内部・非export）を削除。
 - ⚠️ 実機スモーク（拡張リロード後の clear/import/merge 動作・壊れレコード混入バックアップの部分復元・トーストの skipped 表示）は未実施。db.js / offscreen.js / popup.js / manifest.json のみ変更・DB スキーマ（DB_VERSION=5）据え置き＝移行なし。
-- 見送り（別PENDING）: M1（高評価の `[accountId, videoId]` 複合キー化）は単一アカウント運用では実益ゼロ・スキーマ移行のブリックリスクと実機検証必須のため今回は見送り。M1 の移行設計は複数アカウント運用が必要になった時に単独リリースする。Low3点（category 正規化の DB 層化 / host 権限分離 / CHANGELOG Unreleased 位置）も見送り。
+- 複数アカウントの高評価を別々に保存する仕組みへの移行は、今回は行いません。カテゴリの保存方法、接続先の権限の分割、未公開の更新履歴の配置も変更していません。
 
 ## v1.42.2 (2026-07-02)
-- Fix(M1): `addWatched()` が seekbar 由来レコード（`playCount:0`）を self 再生したとき、再生回数が `0→2` に跳ねる既存バグを修正（PENDING L99）。原因は `(existing.playCount || 1) + 1` の `||` が実数 0 を 1 に coerce していたこと。`??`（nullish）に変更し、真の 0 は保持して `0→1`（初回 self 再生）、`1→2`（2回目）と正しく数える。保持側（seekbar 再検出）も同根で `0→1` に化けていたのを `0→0` へ修正。playCount 過大計上による関与度（artist/channel ランキング）の過大評価を解消。
+- 視聴済み表示から記録した再生回数0の動画を初めて再生すると、回数が2になる問題を修正しました。初回は1、次は2と数え、視聴済み表示を再検出しただけでは0のまま保持します。ランキングの過大集計を防ぎます。
 - category とは無関係の既存挙動・低影響（db.js のみ変更）。null/undefined フォールバックは 0（移行済みレコードは v2 migration で playCount≥1・normalizeRecord も 0 既定のため実挙動は不変）。
 - Chore: アイコン刷新（icon16/48/128.png）。旧アイコンは `icons/_old_redcircle/`（gitignore）に退避。
 - 注記: 本リリースは未タグだった v1.42.0（category 前進キャプチャ）・v1.42.1（category ハードニング・実機スモークPASS済）を含めて v1.42.2 として一括公開。
 
 ## v1.42.1 (2026-06-29)
-- Fix(H1・実害級): `getCurrentVideoCategory()` に **videoId 照合** を追加（PENDING L98 / Codex wrapup-review_4）。SPA遷移後に前ページの `ytInitialPlayerResponse` script が `document.scripts` に残っていると、現在動画に**前動画の category** を付けてしまい（音楽タイトル動画が誤って非音楽 veto される）盲点があった。`recordCurrentVideo` から現在 `videoId` を渡し、`videoDetails.videoId` が一致する player response のみ採用（不一致・videoId 欠落は stale 扱いでスキップ＝誤attach するくらいなら空で返す）。duration の proven path は未変更（category 経路のみに限定）。
-- Fix(L1・locale堅牢化): category の veto を **既知の非音楽カテゴリ集合**一致時のみに限定（`analyze_video_taste.py`）。従来は `category != 'Music'` の完全一致依存で、JP locale の localized 値（「音楽」等）・空白・大小文字差が来ると全動画が非Music扱いになり音楽タイトルを全 veto する恐れがあった。保存時 `trim()`＋分析時 `strip().casefold()`＋既知集合照合に変更。未知値（localized/将来/typo）は **veto に使わず** §0.6b 監査枠に surface（`category_unknown_values` metric）。
-- Fix(M3): `mergeImport()` の既存レコード補完に `category` を追加（db.js）。category 入りバックアップを merge してもローカル既存レコードが欠損のままだった漏れを修正（durationSec backfill と同パターン・前進のみ補完）。
-- 退行ゼロ: 実データ 28,039 件で music 17,080 / 非音楽 10,959・§0.5 残存 1 が v1.42.0 baseline と一致（category 空のため pre-fix と同一挙動）。H1（videoId 照合 6 ケース）・L1（locale/strip/casefold/L97保持/強ch優先 9 ケース）は合成データで検証済。
+- カテゴリを保存する際に動画IDを照合し、ページ移動前の動画のカテゴリが混ざる問題を修正しました。IDが一致しない場合や不明な場合は、そのカテゴリを使いません。動画の長さの取得方法は今回変更していません。
+- 既知の非音楽カテゴリに一致した場合だけ、音楽ではないと判断します。日本語などの表示言語、前後の空白、大文字小文字の違いで音楽動画を誤って除外しないようにしました。未知の値は除外の根拠にせず、確認対象として残します。
+- バックアップを統合するとき、既存の記録でカテゴリが空欄なら補完します。すでにあるカテゴリは上書きしません。
+- 既存の音楽・非音楽の分類結果が変わらないことを確認しました。動画IDが異なる場合や、表示言語・空白・大文字小文字の違いについても検証しています。
 - ⚠️ 実機スモーク（実 watch ページで category が DB 保存され export に乗るか・保存値が en か localized か）は拡張再読込が必要なため未実施。
 
 ## v1.42.0 (2026-06-29)
-- Feature: 視聴記録に YouTube の microformat `category`（"Music" / "Gaming" / "Education" / "Comedy" …）を**前進キャプチャ**で保存（PENDING L98）
+- これから記録する視聴履歴に、YouTubeの「音楽」「ゲーム」「教育」「コメディ」などのカテゴリも保存します。
   - `/watch` ページの `ytInitialPlayerResponse.microformat.playerMicroformatRenderer.category` を duration と同じ経路で抽出し、`recordCurrentVideo`（source=self）で取得。seekbar カード経路は microformat を持たないため未取得（`category: ''`）
   - DB（`addWatched` / `normalizeRecord` / `isValidRecord`）に `category` 文字列フィールドを追加。新規ストア・index は増やさないため IndexedDB のバージョン bump は不要（既存レコードはキー不在＝分析側で空文字フォールバック）。エクスポートは生レコードを直列化するため自動で `category` が乗る
-  - 履歴の一括 harvest（background.js のクレジット取得経路）は今回触らない＝過去レコードには付かない前進キャプチャのみ。費用対効果が低い「おまけ」のため evidence 扱い限定（`projects/video-taste/music-tagging-detail.md` の 2026-06-29 GO/NO-GO 判定に準拠）
-  - 分析側 `analyze_video_taste.py` は `category` を **負の証拠**として使用: `category != "Music"`（Gaming/Comedy/Education…）は最弱の title 正規表現ヒットを veto して非音楽確定。`category == "Music"` は確定証拠にしない（教則/機材/替え歌が全て Music を返すため・2026-06-29 probe）＝既存 is_music へフォールバック。category 欠損時は pre-L98 と完全に同一挙動（実データ 28,039 件で music 17,080 / 非音楽 10,959・§0.5 残存 1 件が baseline と一致を確認）
-  - 非音楽側のジャンル粒度（おまけ）として §0.6「非音楽ジャンル内訳」を追加（前進キャプチャ分が蓄積するまでは静かにスキップ）
+  - 過去の履歴を一括で読み直してカテゴリを追加することはしません。これから取得できた分を、分析の補助情報として使います。
+  - 分析では、ゲーム・コメディ・教育などのカテゴリを音楽ではないことの補助的な根拠にします。「音楽」カテゴリだけでは確定せず、従来の判定も使います。カテゴリがない記録の扱いは変わりません。
+  - 分析に「非音楽ジャンル内訳」を追加しました。カテゴリの記録が蓄積するまでは表示を省きます。
   - content.js / db.js / offscreen.js のみ変更。background.js / analyzer.js / popup.js は変更なし
 
 ## v1.41.1 (2026-06-28)
@@ -892,7 +892,7 @@
 - Feature: content script の watched 判定キャッシュを3層化
   - `watchedPositive` は full preload 成功時に全 watched ID を保持し、50,000件超でも cache を破棄しない
   - `recentLookup` は positive / negative の直近判定を LRU 20,000件で保持し、未視聴カードの1秒ポーリング中 DB 再照会を TTL 10分で抑制
-  - `pendingLookup` で同一 videoId の並行 `DB_CHECK_MULTIPLE` を coalesce
+  - 同じ動画の視聴済み確認が同時に走った場合は、問い合わせをまとめて重複を減らします。
 - Improve: watched ID preload を `DB_GET_WATCHED_IDS_PAGE` の paged key load へ変更
   - 1回 8,000件ずつ `openKeyCursor` で読み込み、巨大配列を offscreen から content へ単発転送しない
   - 120,000件超は警告のみ、200,000件超は `partial` mode に切替し、読み込んだ positive Set は保持
@@ -907,7 +907,7 @@
   - `no-duration` / `empty-html` / `no-playerResponse` 等の一時失敗も保存されてしまい、次回 Fix Durations の対象から永続除外される問題があった
   - whitelist 方式に変更し、`playability-*`（age-restricted・removed・private 等）の動画固有の永続失敗のみ保存するよう修正
   - history.js の in-memory キャッシュ更新も同ロジックに同期
-  - レビュー指摘 M1 対応
+  - 一時的な取得失敗の後も、動画の長さを再取得できるようにしました。
 
 ## v1.38.0 (2026-05-12)
 - Feature: watchedVideos DB schema を v5 に更新し、視聴済みレコードへ `durationSec` を追加
@@ -976,7 +976,7 @@
   - CSS変数で配色トークン化、絵文字ゼロのモノトーン設計
 - Improve: Analyzeクレジットタブの「名義同一」列を「セルフアレンジ曲」に改名
   - 作曲・編曲タブのみ集計対象とし、作詞・未割当タブでは em ダッシュ表示（指標として意味を成さないため）
-- Improve: Analyze「Claude推薦プロンプト」をブラッシュアップ
+- Improve: Analyze「おすすめ用プロンプト」をブラッシュアップ
   - 用語注釈追加（Topic / 自編曲率 / クレジット率）
   - 多様性要件（裏方クレジット系最低3名、別ジャンル最低2名）
   - 推薦根拠の4観点を明示（共通作家・楽曲構造・コミュニティ・歌詞テーマ）
@@ -1058,7 +1058,7 @@
   - 後続バージョンで history.html に内訳分析タブを追加予定
 
 ## v1.31.4 (2026-04-26)
-- Improve: Codexコードレビューの低リスク改修を反映（critical無し）
+- 表示の安全性、バックアップの復元、高評価同期の安定性を改善しました。
   - XSS耐性: Analyzer/Popup/Historyの動的レンダリングを `innerHTML` → DOM API + `textContent` に置換
   - 外部検索リンクに `rel="noopener"` 追加
   - 動画リンク生成で `videoId` を `encodeURIComponent`（URL injection防止）
@@ -1121,7 +1121,7 @@
   - Analyzerに「高評価」タブ追加。「高評価を同期」ボタンで `youtube.com/playlist?list=LL` から直近100件を取得しIndexedDBに保存
   - DBバージョン 3 → 4。新ストア `likedVideos`（`videoId, title, channel, likedAt, accountId, syncedAt, playlistIndex`）
   - アカウント変更検知：`chrome.storage.local.likedSyncMeta` に前回のアカウント情報を保存し、別アカウントの高評価が混ざる前に確認ダイアログを表示
-  - Claude推薦プロンプトに「高評価Top30アーティスト」セクション追加
+  - おすすめ用プロンプトに「高評価Top30アーティスト」セクション追加
   - 動作には YouTube タブを開いた状態が必要（既存の Fix Credits と同じ仕組み）
   - ※初回ページ（≒最近の高評価100件）のみ。ページング対応は次バージョン予定
 
@@ -1266,9 +1266,9 @@
 ## v1.21.0 (2026-04-15)
 - Music Taste Analyzer を history.html に統合
   - `Analyze` ボタンで分析ビューに切替
-  - アーティスト（-Topic）/ 全チャンネル / キーワード / Claude推薦プロンプト の4タブ
+  - アーティスト（-Topic）/ 全チャンネル / キーワード / おすすめ用プロンプト の4タブ
   - Topic検索 / YT検索 / 類似検索 のワンクリックリンク
-  - プロンプトTop40アーティスト+Top15一般チャンネルをClaudeに渡して推薦取得
+  - プロンプトTop40アーティスト+Top15一般チャンネルを使っておすすめを取得
 
 ## v1.20.1 (2026-04-14)
 - 埋め込み禁止動画（oEmbed 401/403）のフォールバック対応

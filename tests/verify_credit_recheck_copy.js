@@ -524,7 +524,9 @@ async function main() {
   });
   await check('REQ-6: release and locale metadata', () => {
     assert.equal(JSON.parse(read('manifest.json')).version, read('CHANGELOG.md').match(/^## v(\d+\.\d+\.\d+)/m)[1]);
-    assert.match(read('CHANGELOG.md'), /## v1\.60\.29[^]*?Copy credit recheck results as JSON/);
+    const releaseNote = read('CHANGELOG.md').split(/^## v1\.60\.29[^\n]*\n/m)[1]?.split(/^## /m)[0];
+    assert(releaseNote, 'v1.60.29 release note exists');
+    assert.match(releaseNote, /クレジット.*再点検結果.*JSON.*コピー/);
     const ja = JSON.parse(read('_locales/ja/messages.json')), en = JSON.parse(read('_locales/en/messages.json'));
     assert.deepEqual(Object.keys(ja).sort(), Object.keys(en).sort());
     for (const key of ['history_recheckCopy', 'history_recheckCopySuccess', 'history_recheckCopyFailure',
