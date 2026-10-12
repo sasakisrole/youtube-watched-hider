@@ -140,7 +140,7 @@ async function generate(records) {
       },
     },
   };
-  const window = { CreditTarget: { stripTopicChannelSuffix: (channel) => channel } };
+  const window = { CreditTarget: { ...require('../credit_target.js'), stripTopicChannelSuffix: (channel) => channel } };
   const fakeFetch = async () => ({ ok: true, json: async () => rulesDocument });
 
   // eslint-disable-next-line no-new-func
@@ -222,7 +222,7 @@ async function main() {
 
   const backdrop = (() => {
     const document = new FakeDocument();
-    const window = { CreditTarget: { stripTopicChannelSuffix: (channel) => channel } };
+    const window = { CreditTarget: { ...require('../credit_target.js'), stripTopicChannelSuffix: (channel) => channel } };
     const chrome = { runtime: { lastError: null, getURL: () => '', getManifest: () => ({ version: 'test' }), sendMessage() {} } };
     // eslint-disable-next-line no-new-func
     new Function('window', 'document', 'chrome', 'fetch', src)(window, document, chrome, async () => ({ ok: true, json: async () => rulesDocument }));

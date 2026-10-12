@@ -76,13 +76,26 @@
   }
   function setNonRoleNames(value) { nonRoleNames = normalizeNonRoleNames(value); }
   function getNonRoleNames() { return normalizeNonRoleNames(nonRoleNames); }
+  // Consume each bracket span once; an unmatched opener retains its text.
+  function stripBracketedText(value, opens, closes) {
+    var text = String(value || ''), parts = [], start = 0, opened = -1;
+    opens = opens || '(（[【'; closes = closes || ')）]】';
+    for (var i = 0; i < text.length; i++) {
+      if (opened < 0 && opens.includes(text[i])) opened = i;
+      else if (opened >= 0 && closes.includes(text[i])) {
+        parts.push(text.slice(start, opened)); start = i + 1; opened = -1;
+      }
+    }
+    parts.push(text.slice(start));
+    return parts.join('');
+  }
   function rawCreditKind(name, d) {
     const explicit = nonRoleNames[creditNameKey(name)];
     if (explicit) return explicit.kind;
     const artist = String((d && d.channel) || '').replace(/\s+-\s+Topic$/u, '');
     if (/[（(]\s*CV\b/iu.test(name) || (artist && creditNameKey(name) === creditNameKey(artist))) return 'performer';
     // An affiliation in brackets ("Name (Label Inc.)") belongs to a person.
-    if (RAW_LABEL_RE.test(name.replace(/[（(][^）)]*[）)]/gu, ''))) return 'label';
+    if (RAW_LABEL_RE.test(stripBracketedText(name, '(（', ')）'))) return 'label';
     return 'unknown';
   }
 
@@ -111,10 +124,7 @@
   var REVIEW_SAME_SONG_DISALLOWED_RE = /[^a-z0-9\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/gu;
 
   function reviewSameSongTitle(value) {
-    return String(value || '')
-      .normalize('NFKC')
-      .toLowerCase()
-      .replace(/[\(\uff08\[\u3010][\s\S]*?[\)\uff09\]\u3011]/g, '')
+    return stripBracketedText(String(value || '').normalize('NFKC').toLowerCase())
       .replace(REVIEW_SAME_SONG_DECORATOR_RE, '')
       .replace(REVIEW_SAME_SONG_DISALLOWED_RE, '');
   }
@@ -419,7 +429,7 @@
   }
 
   function isValidCreditValue(value, videoTitle) {
-    if (typeof value !== 'string') return false;
+    if (typeof value !== 'string' || value.length > 120) return false;
     var raw = value.normalize('NFKC');
     if (/[\u0000-\u001f\u007f-\u009f]/u.test(raw)) return false;
     var normalized = raw.trim();
@@ -429,10 +439,11 @@
     var comparableTitle = normalizeComparableCreditText(videoTitle);
     if (comparableTitle && comparable === comparableTitle) return false;
     // Old parses stored a remix's own title ("Music title:" rows) as its composer.
-    // Requiring the remix marker keeps an artist from "Artist - Song" titles valid.
+    // A parenthesized remix qualifier distinguishes that title from an artist name.
     if (comparableTitle && /remix|リミックス/iu.test(comparable)) {
       var valueHead = comparable.split(/\s*[\/／]\s*/u)[0];
-      if (valueHead === comparableTitle || valueHead === comparableTitle.split(/\s+-\s+/u)[0]) return false;
+      if (valueHead === comparableTitle || (/\([^)]*(?:remix|リミックス)[^)]*\)/iu.test(valueHead)
+        && valueHead === comparableTitle.split(/\s+-\s+/u)[0])) return false;
     }
     if (/(?:https?:)?\/\//iu.test(normalized) || /(?:^|\s)www\./iu.test(normalized)) return false;
     if (/(?:^|[\s([{'"<>])(?:bit\.ly|t\.co|music\.apple\.com|youtube\.com)(?=$|[\s/\\:?#)\]}'"<>])/iu.test(normalized)) return false;
@@ -551,10 +562,33 @@
     return result.filter(Boolean);
   }
 
+  function creditRejectionValues(signature) {
+    if (typeof signature !== 'string' || signature.length > 16384) return [];
+    try {
+      var values = JSON.parse(signature);
+      return Array.isArray(values) && values.length <= 128
+        && values.every(function (v) { return typeof v === 'string' && v.trim() && v.length <= 4096; })
+        ? Array.from(new Set(values.map(function (v) { return v.trim(); }))).sort() : [];
+    } catch (_error) { return []; }
+  }
+  function normalizeCreditReviewRejections(value) {
+    var result = {};
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return result;
+    CREDIT_ROLES.forEach(function (role) {
+      var values = creditRejectionValues(value[role]);
+      if (values.length) result[role] = JSON.stringify(values);
+    });
+    return result;
+  }
+  function isRejectedCreditSignature(stored, candidate) {
+    var values = creditRejectionValues(candidate), rejected = new Set(creditRejectionValues(stored));
+    return values.length > 0 && values.every(function (value) { return rejected.has(value); });
+  }
+
   function normalizeParticipants(value) {
     if (!Array.isArray(value)) return [];
     var seen = new Set();
-    return value.filter(function (p) {
+    return value.slice(0, 256).filter(function (p) {
       if (!p || typeof p.name !== 'string' || typeof p.role !== 'string'
         || !isValidCreditValue(p.name) || !p.role.trim() || p.role.length > 80) return false;
       var key = creditNameKey(p.name) + '\n' + creditNameKey(p.role);
@@ -572,6 +606,9 @@
   var api = {
     splitParticipantNames: splitParticipantNames,
     normalizeParticipants: normalizeParticipants,
+    creditRejectionValues: creditRejectionValues,
+    normalizeCreditReviewRejections: normalizeCreditReviewRejections,
+    isRejectedCreditSignature: isRejectedCreditSignature,
     isParticipantCreditsTarget: isParticipantCreditsTarget,
     CREDIT_ROLES: CREDIT_ROLES,
     CREDIT_RECHECK_MS: CREDIT_RECHECK_MS,
@@ -589,6 +626,7 @@
     creditNameKey: creditNameKey,
     splitCreditField: splitCreditField,
     rawCreditKind: rawCreditKind,
+    stripBracketedText: stripBracketedText,
     normalizeNonRoleNames: normalizeNonRoleNames,
     setNonRoleNames: setNonRoleNames,
     getNonRoleNames: getNonRoleNames,

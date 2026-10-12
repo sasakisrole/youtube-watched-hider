@@ -40,6 +40,9 @@
   "history_recheckChangeClear": {"message": "Clears this role"},
   "history_recheckChangeCleanup": {"message": "Removes extra text that is not part of the names"},
   "history_recheckChangeReading": {"message": "Uses the same person's Japanese name"},
+  "history_recheckChangeSource": {
+    "message": "Keeps the name and changes its source from manually confirmed to rechecked (future rechecks can propose changes)"
+  },
   "history_recheckChangeSpelling": {"message": "Changes how the same name is written (case or symbols)"},
   "history_recheckChangeAdded": {"message": "Adds $VALUE$", "placeholders": {"value": {"content": "$1"}}},
   "history_recheckChangeRemoved": {"message": "Removes $VALUE$", "placeholders": {"value": {"content": "$1"}}},

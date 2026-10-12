@@ -38,6 +38,25 @@
     var checked = new Set(), scanned = new Set(), snapshots = new Map(), candidates = new Map();
     var port = null, failed = 0, held = 0;
     var exports = new Map(), exportScopes = new Set();
+    var exportEvidenceSize = 0;
+    function storeExport(videoId, item) {
+      var previous = exports.get(videoId);
+      if (previous) Object.values(previous.roles).forEach(function (role) {
+        exportEvidenceSize -= (role.evidence || []).reduce(function (size, line) { return size + line.length; }, 0);
+      });
+      // Keep the report's rows and counts, but bound evidence retained across batches.
+      Object.values(item.roles).forEach(function (role) {
+        var lines = [];
+        (role.evidence || []).forEach(function (line) {
+          var kept = line.slice(0, Math.max(0, 2097152 - exportEvidenceSize));
+          if (kept.length !== line.length) item.evidenceTruncated = true;
+          if (kept) lines.push(kept);
+          exportEvidenceSize += kept.length;
+        });
+        role.evidence = lines;
+      });
+      exports.set(videoId, item);
+    }
     var start = document.getElementById('creditRecheckStart');
     var stop = document.getElementById('creditRecheckStop');
     var includeChecked = document.getElementById('creditRecheckIncludeChecked');
@@ -151,7 +170,7 @@
           if (!exports.has(p.videoId)) {
             var r = snapshots.get(p.videoId), roles = {};
             ['composer', 'lyricist', 'arranger'].forEach(function (role) { roles[role] = { current: r[role] || '', evidence: [] }; });
-            exports.set(p.videoId, { videoId: p.videoId, title: r.title, channel: r.channel, status: 'proposal', roles: roles });
+            storeExport(p.videoId, { videoId: p.videoId, title: r.title, channel: r.channel, status: 'proposal', roles: roles });
           }
         });
         storageReady = true;
@@ -422,7 +441,7 @@
     function continueRun() {
       if (stopRequested || !continueBox || !continueBox.checked || port) return;
       if (!root.CreditMaintenance.targets(scanRecords(), scope.value, scanned, 1, root.CreditTarget, includeStamped, mbOn(), reviewIds()).length) return;
-      root.setTimeout(function () { if (!stopRequested && !port) runBatch(); }, 1500);
+      root.setTimeout(function () { if (!stopRequested && continueBox && continueBox.checked && !port) runBatch(); }, 1500);
     }
     function runBatch() {
       if (port || review.busy.size || restoring) return;
@@ -453,7 +472,7 @@
             });
             snapshots.set(record.videoId, record);
           }
-          exports.set(record.videoId, root.CreditMaintenance.exportItem(record, result, root.CreditTarget));
+          storeExport(record.videoId, root.CreditMaintenance.exportItem(record, result, root.CreditTarget));
           exportScopes.add(batchScope);
           copyStatus.textContent = '';
           // Only a successful fetch counts as checked; failures stay targets. With

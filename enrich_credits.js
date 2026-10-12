@@ -433,7 +433,7 @@
     const rejections = record && record.creditReviewRejections;
     if (!rejections || typeof rejections !== 'object' || Array.isArray(rejections)) return false;
     const signature = candidateRejectionSignature(value);
-    return !!signature && rejections[role] === signature;
+    return !!signature && window.CreditTarget.isRejectedCreditSignature(rejections[role], signature);
   }
 
   function sourceToCreditsSource(source) {
@@ -470,10 +470,7 @@
   const SAME_SONG_DISALLOWED_RE = /[^a-z0-9\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/gu;
 
   function normalizeSameSongTitle(value) {
-    return String(value || '')
-      .normalize('NFKC')
-      .toLowerCase()
-      .replace(/[\(\uff08\[\u3010][\s\S]*?[\)\uff09\]\u3011]/g, '')
+    return window.CreditTarget.stripBracketedText(String(value || '').normalize('NFKC').toLowerCase())
       .replace(SAME_SONG_DECORATOR_RE, '')
       .replace(SAME_SONG_DISALLOWED_RE, '');
   }

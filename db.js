@@ -461,7 +461,13 @@ if (typeof WatchedDB === 'undefined') {
               });
             }
             if (rejectCandidate) {
-              rejections[role] = rejectCandidate;
+              const incoming = globalThis.CreditTarget.creditRejectionValues(rejectCandidate);
+              const combined = Array.from(new Set(globalThis.CreditTarget.creditRejectionValues(previousRejection).concat(incoming))).sort();
+              const signature = JSON.stringify(combined);
+              if (!incoming.length || combined.length > 128 || signature.length > 16384) {
+                result = { error: 'invalid_value' }; return;
+              }
+              rejections[role] = signature;
             } else if (typeof args.restoreCandidateRejection === 'string'
               && args.restoreCandidateRejection) {
               rejections[role] = args.restoreCandidateRejection;
@@ -1328,6 +1334,8 @@ if (typeof WatchedDB === 'undefined') {
         durationFetchFailed: typeof record.durationFetchFailed === 'string' ? record.durationFetchFailed : '',
         category: typeof record.category === 'string' ? record.category : '',
       };
+      const rejections = globalThis.CreditTarget.normalizeCreditReviewRejections(record.creditReviewRejections);
+      if (Object.keys(rejections).length) normalized.creditReviewRejections = rejections;
       const mbLookup = sanitizeMbLookup(record.mbLookup);
       if (mbLookup) normalized.mbLookup = mbLookup;
       if (typeof record.creditsRecheck === 'string' && record.creditsRecheck && record.creditsRecheck.length <= 100) {

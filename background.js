@@ -865,6 +865,7 @@ async function runEnrichRateLimited(source, task) {
 async function fetchEnrichText(source, url, headers = {}) {
   return runEnrichRateLimited(source, async () => {
     let retries = 0, timeoutRetries = 0;
+    const retryDeadline = Date.now() + 90000;
     while (true) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), ENRICH_FETCH_TIMEOUT_MS);
@@ -892,6 +893,8 @@ async function fetchEnrichText(source, url, headers = {}) {
       } finally {
         clearTimeout(timer);
       }
+      retryDelay = Number.isFinite(retryDelay) ? Math.min(retryDelay, 10000) : 10000;
+      if (Date.now() + retryDelay >= retryDeadline) throw new Error('retry deadline');
       retries++;
       // Hold the source queue during backoff, including the next attempt.
       await sleep(Math.max(retryDelay, ENRICH_RATE_LIMIT_MS - (Date.now() - enrichRateState.mb.lastStartedAt)));
@@ -1090,6 +1093,17 @@ function collectMbRole(roles, rel, sortNames) {
   if (name && sortNames && rel.artist['sort-name']) sortNames[name] = rel.artist['sort-name'];
 }
 
+function mbResponseArray(payload, field) {
+  if (!payload || !Array.isArray(payload[field]) || payload[field].some(item => !item || typeof item !== 'object' || Array.isArray(item))) {
+    throw new Error('Invalid MusicBrainz ' + field + ' response');
+  }
+  if (field === 'recordings' && payload[field].some(item => typeof item.id !== 'string' || !item.id
+    || typeof item.title !== 'string' || !Array.isArray(item['artist-credit']))) {
+    throw new Error('Invalid MusicBrainz recording response');
+  }
+  return payload[field];
+}
+
 async function getMbRecordingRoles(recordingId) {
   const full = await mbGet(`recording/${encodeURIComponent(recordingId)}`, {
     inc: 'work-rels+artist-rels',
@@ -1102,7 +1116,7 @@ async function getMbRecordingRoles(recordingId) {
   };
   const sortNames = {};
   const workIds = new Set();
-  for (const rel of full.relations || []) {
+  for (const rel of mbResponseArray(full, 'relations')) {
     collectMbRole(roles, rel, sortNames);
     if (rel.work && rel.work.id) workIds.add(rel.work.id);
   }
@@ -1111,7 +1125,7 @@ async function getMbRecordingRoles(recordingId) {
       inc: 'artist-rels',
       fmt: 'json',
     });
-    for (const rel of work.relations || []) collectMbRole(roles, rel, sortNames);
+    for (const rel of mbResponseArray(work, 'relations')) collectMbRole(roles, rel, sortNames);
   }
   return {
     composer: Array.from(roles.composer).sort(),
@@ -1178,7 +1192,7 @@ async function enrichCreditsLookupMb(artist, title, missingRoles = null) {
   const strict = await mbGet('recording/', { query: strictQuery, fmt: 'json', limit: '5' });
   let chosen = null;
   let stage = '';
-  const strictRecordings = strict.recordings || [];
+  const strictRecordings = mbResponseArray(strict, 'recordings');
   const findStrictMatches = (recordings) => recordings.filter((recording) => {
     if (!recording.id) return false;
     if (Number(recording.score || 0) < 90) return false;
@@ -1196,14 +1210,14 @@ async function enrichCreditsLookupMb(artist, title, missingRoles = null) {
     const refined = await mbGet('recording/', {
       query: `artist:"${cleanArtist}" AND recording:"${cleanTitle}"`, fmt: 'json', limit: '5',
     });
-    strictMatches = findStrictMatches(refined.recordings || []);
+    strictMatches = findStrictMatches(mbResponseArray(refined, 'recordings'));
   }
   chosen = strictMatches[0] || null;
   if (chosen) {
     stage = 'strict';
   } else {
     const titleOnly = await mbGet('recording/', { query: `recording:"${cleanTitle}"`, fmt: 'json', limit: '10' });
-    const artistMatched = (titleOnly.recordings || [])
+    const artistMatched = (mbResponseArray(titleOnly, 'recordings'))
       .filter((recording) => mbArtistMatches(cleanArtist, recording))
       .map((recording) => ({
         recording,
@@ -2272,7 +2286,7 @@ function extractCreditSegments(line) {
     const prefix = (line.slice(0, match.index) + match[0].slice(0, match[0].indexOf(match[1]))).trim();
     if (/[,，、]/u.test(match[1]) && prefix && !matches.length
       && !/[/／|｜;；」』\]】]$/u.test(prefix)) continue;
-    matches.push({ index: match.index, valueStart: CREDIT_LABEL_TOKEN_RE.lastIndex, label: match[1] });
+    matches.push({ index: match.index, valueStart: CREDIT_LABEL_TOKEN_RE.lastIndex, label: match[1], leading: match[0].slice(0, match[0].indexOf(match[1])) });
   }
   return matches.map((item, index) => {
     const recognizedEnd = index + 1 < matches.length ? matches[index + 1].index : line.length;
@@ -2282,7 +2296,9 @@ function extractCreditSegments(line) {
     if (unknownBoundary) value = value.slice(0, unknownBoundary.index);
     let roles = rolesForCreditLabel(item.label);
     // "Strings Arrangement:" or "Drums arrange:" credits one part, not the song's arranger.
-    if (CREDIT_PART_PREFIX_RE.test(line.slice(0, item.index))) roles = roles.filter(role => role !== 'arranger');
+    const preceding = line.slice(index ? matches[index - 1].valueStart : 0, item.index) + item.leading;
+    const partPrefix = index && !/[/／|｜;；]/u.test(preceding) ? '' : preceding.split(/[/／|｜;；]/u).pop();
+    if (CREDIT_PART_PREFIX_RE.test(partPrefix)) roles = roles.filter(role => role !== 'arranger');
     return { roles, value, prefix: (line.slice(0, item.index).trim() ? bullet : '') + line.slice(0, item.index) };
   });
 }

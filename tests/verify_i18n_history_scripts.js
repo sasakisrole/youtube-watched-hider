@@ -1,5 +1,6 @@
 // Frozen original Japanese and reviewed English.
 const golden = {
+  "history_recheckChangeSource": ["名前は変えず、手動確定から再確認済みに変更します（今後の再確認で変更候補になります）", "Keeps the name and changes its source from manually confirmed to rechecked (future rechecks can propose changes)"],
   "history_nonroleError": [
     "指定を保存できませんでした。もう一度お試しください。",
     "Could not save the designation. Please try again."

@@ -3,14 +3,15 @@
   var ROLES = ['composer', 'lyricist', 'arranger'];
   // Bump whenever description parsing or candidate rules change, so every
   // stored recheck stamp expires and those videos become recheck targets again.
-  var PARSER_REVISION = '2026-10-10.2';
+  var PARSER_REVISION = '2026-10-12.1';
   // Bump when proposal rules change without a parser change: stored proposals
   // from older rules are dropped and their videos become recheck targets again.
-  var PROPOSAL_REVISION = '2026-10-11.1';
+  var PROPOSAL_REVISION = '2026-10-12.1';
   function normalized(value) {
     return String(value || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
   }
   function creditNames(value, separators) {
+    if (value.length > 4096) return [];
     var depth = 0, start = 0, names = [];
     for (var i = 0; i < value.length; i++) {
       if ('(（[【'.includes(value[i])) depth++;
@@ -24,6 +25,8 @@
     return names.filter(Boolean);
   }
   function sameContributors(left, right) {
+    left = String(left || ''); right = String(right || '');
+    if (left.length > 4096 || right.length > 4096) return left === right;
     // List formatting and order do not change attribution; punctuation within names can.
     var a = creditNames(String(left || '')).sort();
     var b = creditNames(String(right || '')).sort();
@@ -251,6 +254,18 @@
     var namedKey = '';
     var entries = [], excluded = [], hasVersionSections = false, hasBoundary = false;
     var candidateLines = { composer: [], lyricist: [], arranger: [] };
+    var evidenceSizes = { composer: 0, lyricist: 0, arranger: 0 };
+    var evidenceSeen = { composer: new Set(), lyricist: new Set(), arranger: new Set() };
+    function rememberLine(role, text) {
+      text = text.slice(0, 512);
+      var key = section + '\n' + text;
+      if (!text || evidenceSeen[role].has(key) || candidateLines[role].length >= 64) return;
+      var remaining = 4096 - evidenceSizes[role];
+      if (remaining <= 0) return;
+      evidenceSeen[role].add(key);
+      text = text.slice(0, remaining);
+      candidateLines[role].push(text); evidenceSizes[role] += text.length;
+    }
     var nonSongLines = [], linkedSong = false, metaValues = [];
     var materialHeading = '';
     // Only attribution labels count; a phrase such as "Event Menu BGM" names the track itself.
@@ -296,14 +311,14 @@
         metaValues.push(normalized(meta[2]));
       }
       if (materialPattern.test(trimmed) || (materialHeading && segments.length)) {
-        nonSongLines.push({line: trimmed, heading: materialHeading, roles: segments.flatMap(function (s) { return s.roles; })});
+        if (nonSongLines.length < 64) nonSongLines.push({line: trimmed.slice(0, 512), heading: materialHeading.slice(0, 512), roles: segments.flatMap(function (s) { return s.roles; })});
       }
       // Preserve only role-related lines and their section heading, including
       // rejected values and role-like text that could not be tokenized.
       ROLES.forEach(function (role) {
         if (segments.some(function (segment) { return segment.roles.includes(role); }) || roleHints[role].test(line)) {
-          if (heading && heading !== trimmed) candidateLines[role].push(heading);
-          candidateLines[role].push(trimmed);
+          if (heading && heading !== trimmed) rememberLine(role, heading);
+          rememberLine(role, trimmed);
         }
       });
       segments.forEach(function (segment) {
@@ -319,7 +334,7 @@
           if (scope === 'current') matchedSections.add(namedKey);
         }
         segment.roles.forEach(function (role) {
-          var entry = { role: role, value: value, evidence: (heading ? heading + '\n' : '') + trimmed, scope: scope, named: !!heading, section: section };
+          var entry = { role: role, value: value, evidence: (heading ? heading.slice(0, 512) + '\n' : '') + trimmed.slice(0, 512), scope: scope, named: !!heading, section: section };
           if (scope === 'current') entries.push(entry); else excluded.push(entry);
         });
       });
@@ -367,7 +382,7 @@
         return Array.from(names).sort().join('|');
       })).size > 1;
       credits[role] = !conflict && !ambiguous && creditTarget.isValidCreditValue(joined, title) ? joined : '';
-      evidence[role] = credits[role] ? selected.map(function (entry) { return entry.evidence; }).join('\n') : '';
+      evidence[role] = credits[role] ? selected.slice(0, 64).map(function (entry) { return entry.evidence; }).join('\n').slice(0, 4096) : '';
       if (conflict || ambiguous || (!credits[role] && excluded.some(function (entry) { return entry.role === role; }))) held.push(role);
       if (!credits[role]) {
         var outside = excluded.some(function (entry) { return entry.role === role; });
@@ -463,6 +478,7 @@
     if (!result || !result.ok || !result.maintenance) return [];
     return ROLES.map(function (role) {
       var value = result.maintenance.credits[role], saved = record[role];
+      if (String(saved || '').length > 4096 || String(value || '').length > 4096) return null;
       if (creditTarget.creditIsBlank(saved) || creditTarget.effectiveRoleSource(record, role) === 'manual') return null;
       var cleanup = creditTarget.cleanupCreditValue(saved, record.title);
       var analysis = result.maintenance;
@@ -586,6 +602,7 @@
   // candidate values often differ only by a separator or one added name.
   function changeSummary(saved, proposal) {
     var source = proposal && proposal.source, value = String(proposal && proposal.value || '');
+    if (source === 'description-recheck' && String(saved || '') === value) return { kind: 'source' };
     if (source === 'description-format') return { kind: 'format' };
     if (source === 'description-nonsong' || !value) return { kind: 'clear' };
     if (source === 'description-cleanup') return { kind: 'cleanup' };

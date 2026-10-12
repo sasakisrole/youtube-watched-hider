@@ -40,6 +40,9 @@
   "history_recheckChangeClear": {"message": "この役割の値を消します"},
   "history_recheckChangeCleanup": {"message": "名前以外の余分な表記を除きます"},
   "history_recheckChangeReading": {"message": "同じ人の日本語表記に揃えます"},
+  "history_recheckChangeSource": {
+    "message": "名前は変えず、手動確定から再確認済みに変更します（今後の再確認で変更候補になります）"
+  },
   "history_recheckChangeSpelling": {"message": "同じ名前の書き方（大文字・小文字や記号）を変えます"},
   "history_recheckChangeAdded": {"message": "追加 $VALUE$", "placeholders": {"value": {"content": "$1"}}},
   "history_recheckChangeRemoved": {"message": "削除 $VALUE$", "placeholders": {"value": {"content": "$1"}}},

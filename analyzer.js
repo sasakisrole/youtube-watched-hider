@@ -233,6 +233,12 @@
       }
       if (sourceFilter && sourceFilter !== 'all' && sourceOf(d) !== sourceFilter) continue;
       const participants = isParticipant ? window.CreditTarget.normalizeParticipants(d.participants) : [];
+      const participantRoles = new Map();
+      for (const p of participants) {
+        const key = creditNameKey(p.name);
+        if (!participantRoles.has(key)) participantRoles.set(key, new Set());
+        participantRoles.get(key).add(p.role);
+      }
       const names = isParticipant ? participants.map(p => p.name)
         : isRaw ? splitCreditField(d.creditsRaw).filter(name => rawCreditKind(name, d) === rawKind)
         : splitCreditField(d[field]);
@@ -253,7 +259,7 @@
         const cur = m.get(key) || { count: 0, totalSec: 0, unknown: 0, known: 0, self: 0, hasSelf: computeSelf, spellings: new Map() };
         if (isParticipant) {
           if (!cur.roles) cur.roles = new Set();
-          for (const p of participants) if (creditNameKey(p.name) === key) cur.roles.add(p.role);
+          for (const role of participantRoles.get(key)) cur.roles.add(role);
         }
         cur.count++;
         cur.spellings.set(name, (cur.spellings.get(name) || 0) + 1);

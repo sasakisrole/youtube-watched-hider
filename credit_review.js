@@ -86,6 +86,7 @@
     if (!candidate || !RECHECK_SOURCES.test(candidate.source || '') || !maintenance || typeof maintenance.changeSummary !== 'function') return '';
     var summary = maintenance.changeSummary(currentValue, candidate), detail;
     switch (summary.kind) {
+      case 'source': detail = scriptMessage('history_recheckChangeSource', '名前は変えず、手動確定から再確認済みに変更します（今後の再確認で変更候補になります）'); break;
       case 'format': detail = scriptMessage('history_recheckChangeFormat', '区切りを「, 」に揃えるだけです（名前は変わりません）'); break;
       case 'clear': detail = scriptMessage('history_recheckChangeClear', 'この役割の値を消します'); break;
       case 'cleanup': detail = scriptMessage('history_recheckChangeCleanup', '名前以外の余分な表記を除きます'); break;
@@ -339,7 +340,7 @@
           && !self.undoActions.has(self.roleKey(item.videoId, item.role))) return false;
         if (item.state !== 'auto_candidate' && item.state !== 'needs_review') return true;
         var record = recordsByVideoId.get(item.videoId);
-        return self.env.allowReject === false || rejectedSignature(record, item.role) !== candidateSignature(item);
+        return self.env.allowReject === false || !root.CreditTarget.isRejectedCreditSignature(rejectedSignature(record, item.role), candidateSignature(item));
       });
     if (this.env.bucketFor) allItems.forEach(function (item) {
       item.bucket = self.env.bucketFor(item);
