@@ -2164,14 +2164,15 @@ const CREDIT_ROLE_KEYWORDS = {
   arranger: ['arrangers', 'arranged by', 'arrangement', 'recording arranger', 'arranger', 'arrange', '編曲家', '編曲者', '編曲'],
 };
 
-const CREDIT_KNOWN_LABEL = String.raw`(?:music\s*(?:&|＆|and|\/)\s*(?:words|lyrics?)\s*(?:&|＆|and|\/)\s*(?:arrangement|arrangers?|arrange)|(?:作詞|作詩|作曲|編曲)(?:(?:作詞|作詩|作曲|編曲)|絵|動画|映像|イラスト)+|(?:作詞|作詩|作曲|編曲)(?:\s*[・&＆/／]?\s*(?:作詞|作詩|作曲|編曲))+|作[（(]編[）)]曲|作\s*[・/／]\s*編曲|作編曲|(?:words|lyrics?)\s*(?:&|and|\/)\s*music|music\s*(?:&|and|\/)\s*(?:words|lyrics?)|compose(?:r)?\s*(?:&|and|\/|／)\s*arrange(?:r)?|composer\s*[,，]?\s*(?:writer|lyricist)|composer\s+lyricist|composers?|composed\s+by|composition|compose|music\s+by|original\s+music|music\s+composer|lyricists?|lyrics\s+by|written\s+by|lyrics?|songwriters?|words|arrangers?|arranged\s+by|arrangement|recording\s+arranger|arrange|作詞家|作詞者|作詞|作詩|作曲家|作曲者|作曲|編曲家|編曲者|編曲)`;
+const CREDIT_KNOWN_LABEL = String.raw`(?:music\s*(?:&|＆|and|\/)\s*(?:words|lyrics?)\s*(?:&|＆|and|\/)\s*(?:arrangement|arrangers?|arrange)|(?:作詞|作詩|作曲|編曲)(?:(?:作詞|作詩|作曲|編曲)|絵|動画|映像|イラスト)+|(?:作詞|作詩|作曲|編曲)(?:\s*(?:[・&＆/／]\s*)?(?:作詞|作詩|作曲|編曲))+|作[（(]編[）)]曲|作\s*[・/／]\s*編曲|作編曲|(?:words|lyrics?)\s*(?:&|and|\/)\s*music|music\s*(?:&|and|\/)\s*(?:words|lyrics?)|compose(?:r)?\s*(?:&|and|\/|／)\s*arrange(?:r)?|composer\s*[,，]?\s*(?:writer|lyricist)|composer\s+lyricist|composers?|composed\s+by|composition|compose|music\s+by|original\s+music|music\s+composer|lyricists?|lyrics\s+by|written\s+by|lyrics?|songwriters?|words|arrangers?|arranged\s+by|arrangement|recording\s+arranger|arrange|作詞家|作詞者|作詞|作詩|作曲家|作曲者|作曲|編曲家|編曲者|編曲)`;
 // Unknown role tokens can delimit a list but never imply a musical role.
 // Unknown roles in a comma list may span words ("Double Bass", "Mixing  Engineer");
 // they only bound the list and never assign a role themselves. Role words are
 // excluded so prose such as "Notes about Composer" cannot open a list.
 const CREDIT_LIST_ROLE_FREE_WORD = String.raw`(?!(?:compos|lyric|arrang|music|words?|written|songwriter))[a-z][a-z0-9_-]*`;
 const CREDIT_LIST_ITEM = String.raw`(?:${CREDIT_KNOWN_LABEL}|associated\s+performer|re-\s*mixer|[a-z][a-z0-9_-]*|${CREDIT_LIST_ROLE_FREE_WORD}(?:\s+${CREDIT_LIST_ROLE_FREE_WORD}){1,2})`;
-const CREDIT_LABEL_TOKEN_RE = new RegExp(String.raw`(?:^|[\s/／|｜;；]\s*)((?:${CREDIT_LIST_ITEM}\s*[,，、]\s*)+${CREDIT_LIST_ITEM}|${CREDIT_KNOWN_LABEL})\s*[:：]`, 'giu');
+// Commit each comma-delimited prefix once so overlapping role alternatives cannot multiply.
+const CREDIT_LABEL_TOKEN_RE = new RegExp(String.raw`(?:^|[\s/／|｜;；]\s*)((?:(?=(?<creditListPrefix>${CREDIT_LIST_ITEM}\s*[,，、]\s*))\k<creditListPrefix>)+${CREDIT_LIST_ITEM}|${CREDIT_KNOWN_LABEL})\s*[:：]`, 'giu');
 const CREDIT_KNOWN_LABEL_RE = new RegExp(String.raw`^(?:${CREDIT_KNOWN_LABEL})$`, 'iu');
 const CREDIT_DASH_LABEL_LINE_RE = new RegExp(String.raw`^\s*(${CREDIT_KNOWN_LABEL})\s+[-–—]\s+(\S.*)$`, 'iu');
 const CREDIT_BY_ROLE_WORD = String.raw`(?:music|lyrics?|words|compos(?:ed|ition)|arrange(?:d|ment)?|written)`;

@@ -45,6 +45,7 @@ function makeHistoryModule(deps) {
   Object.assign(deps, require('./page_lifecycle_harness').historyDependencies(deps, src));
   // eslint-disable-next-line no-eval
   return eval('(function(deps) {\n' +
+    'const enabled = true, recordWhileOff = false;\n' +
     'const { document, DBClient, SELECTORS, WATCHED_THRESHOLD, HISTORY_CARD_SELECTOR,\n' +
     ' getVideoIdFromHref, getTitleFromCard, getChannelFromCard, rememberWatched,\n' +
     ' showImportToast, console, capturePageState, isPageStateCurrent, isHistoryPage } = deps;\n' + historyBlock +

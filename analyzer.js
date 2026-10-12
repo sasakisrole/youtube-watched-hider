@@ -610,8 +610,11 @@
     const tsList = data.map(d => d.watchedAt || d.firstWatchedAt || 0).filter(t => t > 0);
     let topicRecent = [];
     if (tsList.length) {
-      const maxTs = Math.max(...tsList);
-      const minTs = Math.min(...tsList);
+      let maxTs = -Infinity, minTs = Infinity;
+      for (const ts of tsList) {
+        maxTs = Math.max(maxTs, ts);
+        minTs = Math.min(minTs, ts);
+      }
       const span = maxTs - minTs;
       const cutoff = span > 0 ? maxTs - span / 3 : 0;
       const recentCh = new Map();

@@ -1017,6 +1017,7 @@ window._ytWatchedHider = (() => {
     applyWatchedDisplaySettings(result);
     enabled = result.enabled;
     recordWhileOff = result.recordWhileOff;
+    if (isHistoryPage()) scrapeHistoryPage();
     hideShorts = result.hideShorts;
     hideMovies = result.hideMovies;
     harvestMode = result.harvestMode;
@@ -1890,6 +1891,9 @@ window._ytWatchedHider = (() => {
   }
 
   async function scrapeHistoryPage(options = {}) {
+    // Only the explicitly started harvest may bypass automatic recording settings.
+    const canRecord = () => enabled || recordWhileOff || (options.manualHarvest === true && harvest.running);
+    if (!canRecord()) return { added: 0, scanned: 0 };
     const page = capturePageState();
     if (!isPageStateCurrent(page) || !isHistoryPage()) return { added: 0, scanned: 0 };
     const { removeProcessed = false } = options;
@@ -1973,7 +1977,7 @@ window._ytWatchedHider = (() => {
         }
       }
 
-      if (!isPageStateCurrent(page)) return { added: 0, scanned: newlySeen };
+      if (!canRecord() || !isPageStateCurrent(page)) return { added: 0, scanned: newlySeen };
       if (existing) {
         const newEntries = []; // { card, videoId, record }
         for (const { card, videoId, record } of candidates) {
@@ -2175,7 +2179,7 @@ window._ytWatchedHider = (() => {
     await new Promise(r => setTimeout(r, 900));
     if (!harvest.running || !isPageStateCurrent(page)) return;
 
-    const { added, scanned } = await scrapeHistoryPage({ removeProcessed: true });
+    const { added, scanned } = await scrapeHistoryPage({ removeProcessed: true, manualHarvest: true });
     if (!harvest.running || !isPageStateCurrent(page)) return;
     harvest.added += added;
     harvest.scanned += scanned;
