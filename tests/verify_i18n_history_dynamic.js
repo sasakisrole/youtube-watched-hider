@@ -139,10 +139,10 @@ function verify(script, english) {
     ctx.loadData();
     ctx.chrome.runtime.lastError = { message: '外部 runtime $1' };
     app.callbacks.EXPORT_DATA();
-    assert.strictEqual(el.content.children.at(-1).textContent, 'Error: 外部 runtime $1');
+    assert.strictEqual(el.content.children.at(-1).textContent, `${isEn ? 'Error' : 'エラー'}: 外部 runtime $1`);
     ctx.chrome.runtime.sendMessage = () => { throw new Error('外部 throw $1'); };
     ctx.loadData();
-    assert.strictEqual(el.content.children.at(-1).textContent, 'Error: 外部 throw $1');
+    assert.strictEqual(el.content.children.at(-1).textContent, `${isEn ? 'Error' : 'エラー'}: 外部 throw $1`);
   }
 
   const stamp = new Date(2026, 8, 27, 19, 5).getTime();

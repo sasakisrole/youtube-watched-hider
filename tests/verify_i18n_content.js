@@ -46,9 +46,12 @@ function boot(locale) {
     calls.add(key);
     if (locale === 'throws') throw new Error('Extension context invalidated');
     if (!locale[key]) return '';
-    assert.equal(values.length, Math.max(0, ...slots(locale[key].message).map(Number)), key);
+    // Expand named placeholders first, as chrome.i18n does.
+    const message = locale[key].message.replace(/\$(\w+)\$/g, (m, name) =>
+      locale[key].placeholders?.[name.toLowerCase()]?.content ?? m);
+    assert.equal(values.length, Math.max(0, ...slots(message).map(Number)), key);
     assert(values.every(v => typeof v === 'string'));
-    return locale[key].message.replace(/\$(\d+)/g, (_, n) => values[n - 1]);
+    return message.replace(/\$(\d+)/g, (_, n) => values[n - 1]);
   } };
   vm.createContext(scope);
   require('./page_lifecycle_harness').install(scope, source);

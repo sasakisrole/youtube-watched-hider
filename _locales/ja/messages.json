@@ -799,13 +799,13 @@
     "message": "次回 $1"
   },
   "popupDynamicLikedImported": {
-    "message": " / $1 liked"
+    "message": " / 高評価 $1件"
   },
   "popupDynamicMergeLikedImported": {
-    "message": ", $1 liked"
+    "message": "、高評価 $1件"
   },
   "popupDynamicCacheDetail": {
-    "message": "positive $1 / recent $2 / pages $3 / load $4ms"
+    "message": "キャッシュ: 視聴済み $1 / 直近 $2 / ページ $3 / 読込 $4ms"
   },
   "content_reloadNotice": {
     "message": "YT-Watched-Hider が更新されました。このページを再読み込みしてください"
@@ -820,16 +820,16 @@
     "message": "+$1件 視聴済みに取り込み"
   },
   "content_harvestStop": {
-    "message": "■ Stop"
+    "message": "■ 停止"
   },
   "content_harvestStart": {
-    "message": "▶ Start Harvest"
+    "message": "▶ 取り込み開始"
   },
   "content_harvestIdleHint": {
-    "message": " · idle $1/6"
+    "message": " · 新着なし $1/6"
   },
   "content_harvestRunning": {
-    "message": "Running · +$p1$ / $p2$$p3$",
+    "message": "取り込み中 · +$p1$件 / $p2$件確認$p3$",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -852,10 +852,10 @@
     "message": "⏸ 停止 取込 +$1 / 走査 $2"
   },
   "content_harvestIdle": {
-    "message": "Idle"
+    "message": "待機中"
   },
   "content_harvestTitle": {
-    "message": "YT Harvest"
+    "message": "履歴の取り込み"
   },
   "content_harvestHelp": {
     "message": "サムネ非表示＋自動スクロール＋DOM間引き"
@@ -1307,40 +1307,40 @@
     "message": "$1クレジット「$2」が別名「$3」と正規化一致（動画 $4）"
   },
   "officialModeValueOfficial": {
-    "message": "official"
+    "message": "公式優先"
   },
   "officialModeValueDiscovery": {
-    "message": "discovery"
+    "message": "発掘"
   },
   "officialModeValueAll": {
-    "message": "all"
+    "message": "すべて表示"
   },
   "officialPreviewComposer": {
-    "message": "composer"
+    "message": "作曲"
   },
   "officialPreviewLyricist": {
-    "message": "lyricist"
+    "message": "作詞"
   },
   "officialPreviewArranger": {
-    "message": "arranger"
+    "message": "編曲"
   },
   "officialPreviewComplete": {
-    "message": "complete"
+    "message": "取得済み"
   },
   "officialPreviewPartial": {
-    "message": "partial"
+    "message": "一部のみ"
   },
   "officialPreviewNotFound": {
-    "message": "not-found"
+    "message": "見つからず"
   },
   "officialPreviewError": {
-    "message": "error"
+    "message": "エラー"
   },
   "officialPreviewUnknown": {
-    "message": "unknown"
+    "message": "不明"
   },
   "officialPreviewErrorDetail": {
-    "message": " / error: $1"
+    "message": " / エラー: $1"
   },
   "officialActiveProfileLabel": {
     "message": "使用するプロフィール"
@@ -1400,7 +1400,7 @@
     "message": "データを読み込めませんでした。拡張機能を再読み込みしてから、開き直してください。"
   },
   "history_load_error": {
-    "message": "Error: $1"
+    "message": "エラー: $1"
   },
   "history_db_error": {
     "message": "DB読み込みエラー: $1\n\n復旧手順:\n1. すべてのYouTubeタブを閉じる（リロードではなく閉じる）\n2. chrome://extensions で拡張をリロード\n3. 新しくYouTubeを開いてからこの画面を再読込"

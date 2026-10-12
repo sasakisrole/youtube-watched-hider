@@ -1843,7 +1843,7 @@ function loadData() {
         content.textContent = '';
         const errDiv = document.createElement('div');
         errDiv.className = 'empty';
-        errDiv.textContent = historyMessage('history_load_error', 'Error: ' + chrome.runtime.lastError.message, [chrome.runtime.lastError.message]);
+        errDiv.textContent = historyMessage('history_load_error', 'エラー: ' + chrome.runtime.lastError.message, [chrome.runtime.lastError.message]);
         content.appendChild(errDiv);
         return;
       }
@@ -1888,7 +1888,7 @@ function loadData() {
     content.textContent = '';
     const errDiv = document.createElement('div');
     errDiv.className = 'empty';
-    errDiv.textContent = historyMessage('history_load_error', 'Error: ' + e.message, [e.message]);
+    errDiv.textContent = historyMessage('history_load_error', 'エラー: ' + e.message, [e.message]);
     content.appendChild(errDiv);
   }
 }

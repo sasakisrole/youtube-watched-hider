@@ -2090,14 +2090,14 @@ window._ytWatchedHider = (() => {
     const stat = harvest.ui.querySelector('.yt-hv-stat');
     const dot = harvest.ui.querySelector('.yt-hv-dot');
     const banner = harvest.ui.querySelector('.yt-hv-banner');
-    btn.textContent = harvest.running ? contentMessage('content_harvestStop', '■ Stop') : contentMessage('content_harvestStart', '▶ Start Harvest');
+    btn.textContent = harvest.running ? contentMessage('content_harvestStop', '■ 停止') : contentMessage('content_harvestStart', '▶ 取り込み開始');
     btn.style.background = harvest.running ? '#d32f2f' : '#1a73e8';
     dot.style.background = harvest.running ? '#ff5252' : '#666';
     dot.style.animation = harvest.running ? 'ythvPulse 1s infinite' : 'none';
 
     if (harvest.running) {
-      const streakHint = harvest.noNewStreak > 0 ? contentMessage('content_harvestIdleHint', ` · idle ${harvest.noNewStreak}/6`, [harvest.noNewStreak]) : '';
-      stat.textContent = contentMessage('content_harvestRunning', `Running · +${harvest.added} / ${harvest.scanned}${streakHint}`, [harvest.added, harvest.scanned, streakHint]);
+      const streakHint = harvest.noNewStreak > 0 ? contentMessage('content_harvestIdleHint', ` · 新着なし ${harvest.noNewStreak}/6`, [harvest.noNewStreak]) : '';
+      stat.textContent = contentMessage('content_harvestRunning', `取り込み中 · +${harvest.added}件 / ${harvest.scanned}件確認${streakHint}`, [harvest.added, harvest.scanned, streakHint]);
       banner.style.display = 'none';
     } else if (harvest.scanned > 0) {
       stat.textContent = contentMessage('content_harvestCounts', `+${harvest.added} / ${harvest.scanned}`, [harvest.added, harvest.scanned]);
@@ -2107,7 +2107,7 @@ window._ytWatchedHider = (() => {
       banner.style.background = harvest.endReason === 'auto' ? '#2e7d32' : '#616161';
       banner.style.display = 'block';
     } else {
-      stat.textContent = contentMessage('content_harvestIdle', 'Idle');
+      stat.textContent = contentMessage('content_harvestIdle', '待機中');
       banner.style.display = 'none';
     }
   }
@@ -2135,7 +2135,7 @@ window._ytWatchedHider = (() => {
       <div class="yt-hv-banner" style="display:none;padding:6px 8px;border-radius:4px;font-size:11px;font-weight:600;text-align:center;"></div>
       <div class="yt-hv-help" style="font-size:10px;opacity:0.6;"></div>
     `;
-    wrap.querySelector('.yt-hv-title').textContent = contentMessage('content_harvestTitle', 'YT Harvest');
+    wrap.querySelector('.yt-hv-title').textContent = contentMessage('content_harvestTitle', '履歴の取り込み');
     wrap.querySelector('.yt-hv-help').textContent = contentMessage('content_harvestHelp', 'サムネ非表示＋自動スクロール＋DOM間引き');
     document.body.appendChild(wrap);
     harvest.ui = wrap;

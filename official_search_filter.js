@@ -339,9 +339,9 @@
 
   function officialModeLabel(mode, legacyValue = false) {
     if (legacyValue) {
-      if (mode === MODE.OFFICIAL) return officialMessage('officialModeValueOfficial', mode);
-      if (mode === MODE.DISCOVERY) return officialMessage('officialModeValueDiscovery', mode);
-      return officialMessage('officialModeValueAll', mode);
+      if (mode === MODE.OFFICIAL) return officialMessage('officialModeValueOfficial', '公式優先');
+      if (mode === MODE.DISCOVERY) return officialMessage('officialModeValueDiscovery', '発掘');
+      return officialMessage('officialModeValueAll', 'すべて表示');
     }
     const fallback = null;
     if (mode === MODE.OFFICIAL) return officialMessage('officialOfficialFirst', fallback ?? '公式優先');
@@ -352,14 +352,14 @@
 
   function officialPreviewLabel(value) {
     switch (value) {
-      case 'composer': return officialMessage('officialPreviewComposer', value);
-      case 'lyricist': return officialMessage('officialPreviewLyricist', value);
-      case 'arranger': return officialMessage('officialPreviewArranger', value);
-      case 'complete': return officialMessage('officialPreviewComplete', value);
-      case 'partial': return officialMessage('officialPreviewPartial', value);
-      case 'not-found': return officialMessage('officialPreviewNotFound', value);
-      case 'error': return officialMessage('officialPreviewError', value);
-      case 'unknown': return officialMessage('officialPreviewUnknown', value);
+      case 'composer': return officialMessage('officialPreviewComposer', '作曲');
+      case 'lyricist': return officialMessage('officialPreviewLyricist', '作詞');
+      case 'arranger': return officialMessage('officialPreviewArranger', '編曲');
+      case 'complete': return officialMessage('officialPreviewComplete', '取得済み');
+      case 'partial': return officialMessage('officialPreviewPartial', '一部のみ');
+      case 'not-found': return officialMessage('officialPreviewNotFound', '見つからず');
+      case 'error': return officialMessage('officialPreviewError', 'エラー');
+      case 'unknown': return officialMessage('officialPreviewUnknown', '不明');
       default: return value;
     }
   }
@@ -824,7 +824,7 @@
     if (effective) {
       const profile = getEffectiveProfile();
       effective.textContent = profile
-        ? officialMessage('officialActiveProfile', `適用中: ${profile.displayName || profile.id} / ${state.mode}`, [profile.displayName || profile.id, officialModeLabel(state.mode, true)])
+        ? officialMessage('officialActiveProfile', `適用中: ${profile.displayName || profile.id} / ${officialModeLabel(state.mode, true)}`, [profile.displayName || profile.id, officialModeLabel(state.mode, true)])
         : state.settings.hideOtherGlobal
           ? officialMessage('officialUnregisteredQueryOtherChannelsHidden', '未登録の検索語: その他チャンネルを非表示')
           : officialMessage('officialUnregisteredQueryShowAll', '未登録の検索語: すべて表示');
@@ -906,7 +906,7 @@
         const values = ['composer', 'lyricist', 'arranger']
           .filter((role) => result?.credits?.[role])
           .map((role) => `${officialPreviewLabel(role)}: ${result.credits[role]}`);
-        const error = result?.error?.kind ? officialMessage('officialPreviewErrorDetail', ` / error: ${result.error.kind}`, [result.error.kind]) : '';
+        const error = result?.error?.kind ? officialMessage('officialPreviewErrorDetail', ` / エラー: ${result.error.kind}`, [result.error.kind]) : '';
         appendText(
           previewResults,
           'li',

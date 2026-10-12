@@ -130,7 +130,7 @@ async function main() {
       JSON.stringify(previewMessage.videoIds) === JSON.stringify(['other-topic']));
     check('preview response is rendered in the panel',
       panel(runtime).querySelector('[data-preview-credits-results]')
-        .textContent.includes('composer: Artist'));
+        .textContent.includes('作曲: Artist'));
     runtime.context._ywhOfficialSearchFilter.cleanup();
   }
 

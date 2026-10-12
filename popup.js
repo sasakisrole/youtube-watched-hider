@@ -116,7 +116,7 @@ function renderCacheStats(response) {
   if (cacheDetail) {
     cacheDetail.textContent = response && response.cacheUnavailable
       ? popupMessage('popupDynamicCacheUnavailable', 'YouTubeタブ未接続。DB件数は表示中、content cacheは次回YouTube表示時に取得します。')
-      : popupMessage('popupDynamicCacheDetail', `positive ${positive.toLocaleString(popupUILanguage())} / recent ${recent.toLocaleString(popupUILanguage())} / pages ${pages.toLocaleString(popupUILanguage())} / load ${loadMs.toLocaleString(popupUILanguage())}ms`, [positive.toLocaleString(popupUILanguage()), recent.toLocaleString(popupUILanguage()), pages.toLocaleString(popupUILanguage()), loadMs.toLocaleString(popupUILanguage())]);
+      : popupMessage('popupDynamicCacheDetail', `キャッシュ: 視聴済み ${positive.toLocaleString(popupUILanguage())} / 直近 ${recent.toLocaleString(popupUILanguage())} / ページ ${pages.toLocaleString(popupUILanguage())} / 読込 ${loadMs.toLocaleString(popupUILanguage())}ms`, [positive.toLocaleString(popupUILanguage()), recent.toLocaleString(popupUILanguage()), pages.toLocaleString(popupUILanguage()), loadMs.toLocaleString(popupUILanguage())]);
   }
   return { mode, positive, recent, pages, loadMs };
 }
@@ -677,7 +677,7 @@ function formatImportResult(response, label) {
   const likedFailed = !!(response.liked && response.liked.failed);
   const liked = likedFailed
     ? message('popupDynamicLikedRestoreFailed', ' / 高評価の復元に失敗')
-    : (response.liked && typeof response.liked.imported === 'number' ? message('popupDynamicLikedImported', ` / ${response.liked.imported} liked`, [response.liked.imported]) : '');
+    : (response.liked && typeof response.liked.imported === 'number' ? message('popupDynamicLikedImported', ` / 高評価 ${response.liked.imported}件`, [response.liked.imported]) : '');
   const droppedN = response.dropped ? ((response.dropped.watched || 0) + (response.dropped.liked || 0)) : 0;
   const structural = !!(response.dropped && response.dropped.likedStructural);
   const metaStructural = !!(response.dropped && response.dropped.likedMetaStructural);
@@ -700,7 +700,7 @@ function formatMergeImportStatus(response) {
   const likedFailed = !!(response.liked && response.liked.failed);
   const liked = likedFailed
     ? message('popupDynamicMergeLikedFailed', ', 高評価の復元に失敗')
-    : (response.liked && typeof response.liked.imported === 'number' ? message('popupDynamicMergeLikedImported', `, ${response.liked.imported} liked`, [response.liked.imported]) : '');
+    : (response.liked && typeof response.liked.imported === 'number' ? message('popupDynamicMergeLikedImported', `、高評価 ${response.liked.imported}件`, [response.liked.imported]) : '');
   const droppedN = response.dropped ? ((response.dropped.watched || 0) + (response.dropped.liked || 0)) : 0;
   const structural = !!(response.dropped && response.dropped.likedStructural);
   const metaStructural = !!(response.dropped && response.dropped.likedMetaStructural);
