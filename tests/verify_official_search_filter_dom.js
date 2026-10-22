@@ -518,9 +518,9 @@ async function main() {
     cards.every((card) => !card.classList.contains('ywh-osf-hidden')));
   check('non-search cleanup preserves watched hiding',
     cards[3].style.display === 'none' && cards[3].dataset.watchedHidden === 'true');
-  check('SPA exit does not duplicate or replace the observer',
+  check('SPA exit disconnects and retains the observer for reuse',
     MutationObserverStub.instances.length === 1 &&
-    MutationObserverStub.instances[0].active);
+    !MutationObserverStub.instances[0].active);
 
   setLocation(runtime.location, '/results', '?search_query=Artist+-+Topic');
   runtime.document.dispatch('yt-navigate-finish');

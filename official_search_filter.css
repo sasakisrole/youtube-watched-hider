@@ -9,7 +9,7 @@
   --ywh-osf-danger: #b3261e;
 }
 
-.ywh-osf-hidden {
+body[data-ywh-osf-active="true"] .ywh-osf-hidden {
   display: none !important;
 }
 

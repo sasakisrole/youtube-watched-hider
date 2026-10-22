@@ -41,6 +41,23 @@ window._ytWatchedHider = (() => {
 
   let enabled = false; // Wait for saved settings before processing cards.
   // Watched display settings: missing/invalid values preserve the old behavior.
+  let observer = null;
+  let observedPlaylistText = null;
+
+  function refreshContentObservation() {
+    if (!observer) return;
+    const playlistText = watchedDisplaySettings.hideCompletedPlaylists === true && location.pathname === '/feed/playlists';
+    if (observedPlaylistText === playlistText) return;
+    // Re-observe without disconnecting: pending childList/href records must survive.
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: playlistText,
+      attributes: true,
+      attributeFilter: ['href'],
+    });
+    observedPlaylistText = playlistText;
+  }
   let WATCHED_THRESHOLD = 95;
   const WATCHED_DISPLAY_DEFAULTS = {
     watchedThreshold: 95,
@@ -73,6 +90,7 @@ window._ytWatchedHider = (() => {
     for (const key of ['hideOnHome', 'hideOnSubscriptions', 'hideOnChannel', 'hideOnPlaylist', 'hideOnSearch', 'hideOnRelated']) {
       watchedDisplaySettings[key] = settings[key] !== false;
     }
+    refreshContentObservation();
   }
 
   function shouldHideOnCurrentPage() {
@@ -2218,7 +2236,10 @@ window._ytWatchedHider = (() => {
   // Observe DOM mutations for dynamically loaded content
   const SHORTS_SHELF_SELECTORS = `${SHORTS_SELECTORS.reelShelf}, ${SHORTS_SELECTORS.richShelf}`;
 
-  const observer = new MutationObserver((mutations) => {
+  const RELEVANT_ADDED_SELECTORS = [ALL_CARD_SELECTORS, HISTORY_CARD_SELECTOR,
+    SHORTS_SHELF_SELECTORS, 'ytd-playlist-video-renderer'].join(', ');
+
+  observer = new MutationObserver((mutations) => {
     if (contextInvalidated) return;
     let hasRelevantChange = false;
     for (const mutation of mutations) {
@@ -2231,10 +2252,7 @@ window._ytWatchedHider = (() => {
       }
       for (const node of mutation.addedNodes) {
         if (node.nodeType === Node.ELEMENT_NODE) {
-          if (node.matches?.(ALL_CARD_SELECTORS) || node.querySelector?.(ALL_CARD_SELECTORS) ||
-              node.matches?.(HISTORY_CARD_SELECTOR) || node.querySelector?.(HISTORY_CARD_SELECTOR) ||
-              node.matches?.(SHORTS_SHELF_SELECTORS) || node.querySelector?.(SHORTS_SHELF_SELECTORS) ||
-              node.matches?.('ytd-playlist-video-renderer') || node.querySelector?.('ytd-playlist-video-renderer')) {
+          if (node.matches?.(RELEVANT_ADDED_SELECTORS) || node.querySelector?.(RELEVANT_ADDED_SELECTORS)) {
             hasRelevantChange = true;
             break;
           }
@@ -2258,13 +2276,7 @@ window._ytWatchedHider = (() => {
     }
   });
 
-  observer.observe(document.body, {
-    childList: true,
-    subtree: true,
-    characterData: true,
-    attributes: true,
-    attributeFilter: ['href'],
-  });
+  refreshContentObservation();
 
   // Listen for YouTube SPA navigation
   function onNavigateStart() {
@@ -2278,6 +2290,7 @@ window._ytWatchedHider = (() => {
 
   function onNavigateFinish() {
     if (contextInvalidated) return;
+    refreshContentObservation();
     invalidatePageState();
     clearTimeout(videoRetryTimer);
     videoRetryTimer = null;

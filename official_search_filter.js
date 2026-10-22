@@ -80,6 +80,7 @@
     visibilityChangeGeneration: 0,
     saveQueue: Promise.resolve(),
     observer: null,
+    observingBody: false,
     scanTimer: null,
     disposed: false,
     counts: createEmptyCounts(),
@@ -1364,6 +1365,7 @@
   }
 
   function cleanupSearchPage() {
+    document.body?.setAttribute('data-ywh-osf-active', 'false');
     resetPreviewCredits();
     clearTimeout(state.scanTimer);
     state.scanTimer = null;
@@ -2344,8 +2346,31 @@
     return panel;
   }
 
+  function refreshSearchObservation() {
+    const shouldObserve = !state.disposed && state.showSearchFilter && isSearchPage();
+    // Detached hidden cards may later be recycled outside search without any observer.
+    document.body?.setAttribute('data-ywh-osf-active', String(shouldObserve));
+    if (!shouldObserve) {
+      if (state.observingBody) state.observer.disconnect();
+      state.observingBody = false;
+      return;
+    }
+    if (state.observingBody || typeof MutationObserver !== 'function' || !document.body) return;
+    state.observer ||= new MutationObserver(onMutation);
+    state.observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      // Channel names can arrive as text-only changes on search results.
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['href'],
+    });
+    state.observingBody = true;
+  }
+
   function initializePage() {
     if (state.disposed) return;
+    refreshSearchObservation();
 
     if (!state.showSearchFilter || !isSearchPage()) {
       cleanupSearchPage();
@@ -2385,7 +2410,9 @@
   }
 
   function onMutation(mutations) {
+    if (state.disposed) return;
     if (!state.showSearchFilter || !isSearchPage()) {
+      refreshSearchObservation();
       cleanupSearchPage();
       return;
     }
@@ -2420,17 +2447,6 @@
 
   initializePage();
   state.loadPromise = Promise.all([loadVisibility(), loadSettings()]);
-
-  if (typeof MutationObserver === 'function' && document.body) {
-    state.observer = new MutationObserver(onMutation);
-    state.observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-      attributes: true,
-      attributeFilter: ['href'],
-    });
-  }
 
   document.addEventListener?.('yt-navigate-start', onNavigateStart);
   document.addEventListener?.(
