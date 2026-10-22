@@ -39,6 +39,9 @@ window._ytWatchedHider = (() => {
     'ytd-radio-renderer',
   ].join(', ');
 
+  // href -> videoId for getVideoIdFromHref (bounded; cleared when full).
+  const videoIdByHref = new Map();
+
   let enabled = false; // Wait for saved settings before processing cards.
   // Watched display settings: missing/invalid values preserve the old behavior.
   let observer = null;
@@ -1063,14 +1066,20 @@ window._ytWatchedHider = (() => {
     );
   }
 
-  // Extract video ID from href
+  // Extract video ID from href. Cards are rescanned every second, so reuse the
+  // parse result per href instead of building a URL each time.
   function getVideoIdFromHref(href) {
+    const cached = videoIdByHref.get(href);
+    if (cached !== undefined) return cached;
+    let videoId = null;
     try {
-      const url = new URL(href, location.origin);
-      return url.searchParams.get('v');
+      videoId = new URL(href, location.origin).searchParams.get('v');
     } catch {
-      return null;
+      videoId = null;
     }
+    if (videoIdByHref.size >= 2000) videoIdByHref.clear();
+    videoIdByHref.set(href, videoId);
+    return videoId;
   }
 
   // Get title from a video card element

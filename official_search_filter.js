@@ -440,17 +440,29 @@
     return null;
   }
 
+  // Search results are rescanned on every DOM change; reuse the parse per href
+  // (bounded; cleared when full).
+  const videoIdByHref = new Map();
+
+  function getVideoIdFromHref(rawHref) {
+    const cached = videoIdByHref.get(rawHref);
+    if (cached !== undefined) return cached;
+    let videoId = '';
+    try {
+      videoId = new URL(rawHref, location.origin).searchParams.get('v') || '';
+    } catch {
+      // Ignore malformed result links.
+    }
+    if (videoIdByHref.size >= 2000) videoIdByHref.clear();
+    videoIdByHref.set(rawHref, videoId);
+    return videoId;
+  }
+
   function getVideoIdFromCard(card) {
     const links = card.querySelectorAll?.('a[href*="/watch?v="]') || [];
     for (const link of links) {
-      const rawHref = link.getAttribute?.('href') || link.href || '';
-      try {
-        const videoId = new URL(rawHref, location.origin)
-          .searchParams.get('v');
-        if (videoId) return videoId;
-      } catch {
-        // Ignore malformed result links.
-      }
+      const videoId = getVideoIdFromHref(link.getAttribute?.('href') || link.href || '');
+      if (videoId) return videoId;
     }
     return '';
   }

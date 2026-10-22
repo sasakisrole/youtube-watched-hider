@@ -3,6 +3,14 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.60.94",
+    "date": "2026-10-23",
+    "summary": "",
+    "points": [
+      "動画のリンクから動画IDを読み取った結果を使い回し、YouTube の一覧や検索結果を確認する処理をさらに軽くしました。"
+    ]
+  },
+  {
     "version": "1.60.93",
     "date": "2026-10-22",
     "summary": "",
