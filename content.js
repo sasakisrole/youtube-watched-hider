@@ -2333,6 +2333,15 @@ window._ytWatchedHider = (() => {
   document.addEventListener('yt-navigate-start', onNavigateStart);
   document.addEventListener('yt-navigate-finish', onNavigateFinish);
 
+  // Bulk buttons skip work in hidden tabs, and channel/playlist pages have no
+  // polling, so catch up as soon as the tab is shown.
+  function onBulkButtonsVisibilityChange() {
+    if (contextInvalidated || document.hidden) return;
+    ensureQueueAllButton();
+    ensureWatchLaterButton();
+  }
+  document.addEventListener('visibilitychange', onBulkButtonsVisibilityChange);
+
   // Recommendation check: polls for video cards across the entire page.
   // Covers both normal sidebar (#secondary) AND theater mode (below player).
   // YouTube often reuses card DOM elements, changing href/content without
@@ -2679,6 +2688,7 @@ window._ytWatchedHider = (() => {
     if (queueBtnObserver) { queueBtnObserver.disconnect(); queueBtnObserver = null; }
     if (queueAllBtn) { queueAllBtn.remove(); queueAllBtn = null; }
     queueButtonContext = null;
+    watchBulkButtonSnapshot = null;
     removeBulkButtonBarIfEmpty();
   }
 
@@ -2790,18 +2800,18 @@ window._ytWatchedHider = (() => {
     return true;
   }
 
-  function findQueueableCards(context = getBulkPageContext()) {
+  function findQueueableCards(context = getBulkPageContext(), candidates = null, visibility = null) {
     if (context === 'channel') return findChannelBulkActionCards();
     if (context === 'playlist') return findPlaylistUnwatchedCards();
     if (context !== 'watch') return [];
 
-    const cards = document.querySelectorAll(RELATED_CARD_SELECTORS);
+    const cards = candidates || document.querySelectorAll(RELATED_CARD_SELECTORS);
     const out = [];
     for (const card of cards) {
       if (card.style.display === 'none') continue;
       // 関連サイドバーの先頭にある chip フィルター用などの 0x0 隠しセクション配下
-      // のカードを除外（offsetParent===null で可視判定）
-      if (card.offsetParent === null) continue;
+      // のカードを除外。表示更新では共有した可視判定を使い、クリック時は実測する。
+      if (visibility ? !visibility.get(card) : card.offsetParent === null) continue;
       if (card.dataset.watchedHidden === 'true') continue;
       const link = card.querySelector('a[href*="/watch?v="]');
       if (!link) continue;
@@ -2926,15 +2936,18 @@ window._ytWatchedHider = (() => {
     return { ok: true };
   }
 
-  function updateQueueButtonLabel() {
+  function updateQueueButtonLabel(displayCount = null) {
     if (!queueAllBtn || queueInProgress) return;
     const context = queueButtonContext || getBulkPageContext();
-    const count = findQueueableCards(context).length;
-    queueAllBtn.textContent = context === 'playlist'
+    const count = displayCount ?? findQueueableCards(context).length;
+    const label = context === 'playlist'
       ? contentMessage('content_queueUnwatchedLabel', `⏭ 未再生をキューに追加 (${count})`, [count])
       : contentMessage('content_queueLabel', `⏭ キューに追加 (${count})`, [count]);
-    queueAllBtn.disabled = count === 0;
-    queueAllBtn.style.opacity = count === 0 ? '0.5' : '1';
+    if (queueAllBtn.textContent !== label) queueAllBtn.textContent = label;
+    const disabled = count === 0;
+    if (queueAllBtn.disabled !== disabled) queueAllBtn.disabled = disabled;
+    const opacity = disabled ? '0.5' : '1';
+    if (queueAllBtn.style.opacity !== opacity) queueAllBtn.style.opacity = opacity;
   }
 
   async function onQueueAllClick() {
@@ -3009,7 +3022,7 @@ window._ytWatchedHider = (() => {
   }
 
   function ensureQueueAllButton() {
-    if (contextInvalidated) return;
+    if (contextInvalidated || document.hidden) return;
     const context = getBulkPageContext();
     if (!context) {
       removeQueueAllButton();
@@ -3018,25 +3031,32 @@ window._ytWatchedHider = (() => {
     if (context === 'playlist') refreshPlaylistWatchedState();
     // Insert right before the first visible related video card to avoid
     // inheriting weird flex/grid sizing from container elements.
-    const firstCard = findBulkActionAnchor(context);
+    const snapshot = context === 'watch' ? getWatchBulkButtonSnapshot() : null;
+    const firstCard = snapshot ? snapshot.anchor : findBulkActionAnchor(context);
     if (!firstCard) {
+      if (snapshot) updateQueueButtonLabel(snapshot.queueCount);
       if (queueButtonContext && queueButtonContext !== context) removeQueueAllButton();
       return;
     }
+
+    // 2つのボタンが並んでいれば順序は正しい。毎回互いを追い越さない。
+    const queueAnchor = context === 'watch' && watchLaterBtn &&
+      watchLaterBtn.parentNode === firstCard.parentNode && watchLaterBtn.nextSibling === firstCard
+      ? watchLaterBtn : firstCard;
 
     if (queueAllBtn && document.body.contains(queueAllBtn)) {
       if (queueButtonContext !== context) {
         queueAllBtn.style.cssText = getBulkButtonStyle('queue', context);
       }
       // Re-position if parent changed (SPA nav, container swap) or first card moved
-      if (context === 'channel' || queueAllBtn.parentNode !== firstCard.parentNode || queueAllBtn.nextSibling !== firstCard) {
-        insertBulkButton(queueAllBtn, context, firstCard, 'queue');
+      if (context === 'channel' || queueAllBtn.parentNode !== firstCard.parentNode || queueAllBtn.nextSibling !== queueAnchor) {
+        insertBulkButton(queueAllBtn, context, queueAnchor, 'queue');
         if (queueBtnObserver) queueBtnObserver.disconnect();
         queueBtnObserver = new MutationObserver(onQueueBtnMutation);
         queueBtnObserver.observe(firstCard.parentNode, { childList: true });
       }
       queueButtonContext = context;
-      updateQueueButtonLabel();
+      updateQueueButtonLabel(snapshot?.queueCount);
       return;
     }
 
@@ -3045,9 +3065,9 @@ window._ytWatchedHider = (() => {
     queueAllBtn.id = 'yt-watched-hider-queue-all';
     queueAllBtn.style.cssText = getBulkButtonStyle('queue', context);
     queueAllBtn.addEventListener('click', onQueueAllClick);
-    insertBulkButton(queueAllBtn, context, firstCard, 'queue');
+    insertBulkButton(queueAllBtn, context, queueAnchor, 'queue');
     queueButtonContext = context;
-    updateQueueButtonLabel();
+    updateQueueButtonLabel(snapshot?.queueCount);
 
     // Watch for removal: YouTube sometimes replaces the recommendations container,
     // which detaches the button. Re-insert within ~100ms instead of waiting up to 1s.
@@ -3083,20 +3103,20 @@ window._ytWatchedHider = (() => {
     removeBulkButtonBarIfEmpty();
   }
 
-  function findWatchLaterableCards(context = getBulkPageContext()) {
+  function findWatchLaterableCards(context = getBulkPageContext(), candidates = null, visibility = null) {
     if (context === 'channel') return findChannelBulkActionCards();
     // 「後で見る」自身のページでは追加先と一覧が同じなので対象にしない
     if (context === 'playlist') return getCurrentPlaylistId() === 'WL' ? [] : findPlaylistUnwatchedCards();
     if (context !== 'watch') return [];
 
     const currentVid = getCurrentVideoId();
-    const cards = document.querySelectorAll(RELATED_CARD_SELECTORS);
+    const cards = candidates || document.querySelectorAll(RELATED_CARD_SELECTORS);
     const out = [];
     for (const card of cards) {
       if (card.style.display === 'none') continue;
       // 関連サイドバーの先頭にある chip フィルター用などの 0x0 隠しセクション配下
-      // のカードを除外（offsetParent===null で可視判定）
-      if (card.offsetParent === null) continue;
+      // のカードを除外。表示更新では共有した可視判定を使い、クリック時は実測する。
+      if (visibility ? !visibility.get(card) : card.offsetParent === null) continue;
       if (card.dataset.watchedHidden === 'true') continue;
       if (card.dataset.shortsHidden === 'true') continue;
       if (card.dataset.movieHidden === 'true') continue;
@@ -3169,15 +3189,18 @@ window._ytWatchedHider = (() => {
     return { ok: true };
   }
 
-  function updateWatchLaterButtonLabel() {
+  function updateWatchLaterButtonLabel(displayCount = null) {
     if (!watchLaterBtn || watchLaterInProgress) return;
     const context = watchLaterButtonContext || getBulkPageContext();
-    const count = findWatchLaterableCards(context).length;
-    watchLaterBtn.textContent = context === 'playlist'
+    const count = displayCount ?? findWatchLaterableCards(context).length;
+    const label = context === 'playlist'
       ? contentMessage('content_watchLaterUnwatchedLabel', `未再生を後で見る (${count})`, [count])
       : contentMessage('content_watchLaterLabel', `後で見る (${count})`, [count]);
-    watchLaterBtn.disabled = count === 0;
-    watchLaterBtn.style.opacity = count === 0 ? '0.5' : '1';
+    if (watchLaterBtn.textContent !== label) watchLaterBtn.textContent = label;
+    const disabled = count === 0;
+    if (watchLaterBtn.disabled !== disabled) watchLaterBtn.disabled = disabled;
+    const opacity = disabled ? '0.5' : '1';
+    if (watchLaterBtn.style.opacity !== opacity) watchLaterBtn.style.opacity = opacity;
   }
 
   async function onWatchLaterClick() {
@@ -3235,19 +3258,19 @@ window._ytWatchedHider = (() => {
     }
   }
 
-  function findWatchLaterAnchor() {
+  function findWatchLaterAnchor(cards = null, visibility = null) {
     // /watch ページ専用: 関連動画の先頭（キューボタンの隣に置けるよう同じ親）
     // 注意: 関連サイドバーには chip フィルター用などの 0x0 隠しセクションが
     // 存在し、querySelector が先にそれを拾ってしまうことがある。
     // offsetParent !== null（=可視）なカードのみを採用する。
-    const candidates = document.querySelectorAll(
+    const candidates = cards || document.querySelectorAll(
       'ytd-watch-next-secondary-results-renderer yt-lockup-view-model, ' +
       'ytd-watch-next-secondary-results-renderer ytd-compact-video-renderer, ' +
       '#related yt-lockup-view-model, ' +
       '#related ytd-compact-video-renderer'
     );
     for (const el of candidates) {
-      if (el.offsetParent !== null) return el;
+      if (visibility ? visibility.get(el) : el.offsetParent !== null) return el;
     }
     return null;
   }
@@ -3274,6 +3297,33 @@ window._ytWatchedHider = (() => {
     return null;
   }
 
+  // 表示専用の短命な集計。クリック時の対象取得には使わない。
+  let watchBulkButtonSnapshot = null;
+
+  function getWatchBulkButtonSnapshot() {
+    const now = Date.now();
+    const cached = watchBulkButtonSnapshot;
+    // 4秒 + 次の1秒tickまで。DOM変更の通知が来なくても5秒以内に追いつく。
+    // ページ遷移とアンカーの除去は待たずに検出する（レイアウト読取り不要）。
+    if (cached && now - cached.at >= 0 && now - cached.at < 4000 &&
+        isPageStateCurrent(cached.page) && (!cached.anchor || cached.anchor.isConnected)) {
+      return cached;
+    }
+    const cards = document.querySelectorAll(RELATED_CARD_SELECTORS);
+    const visibility = new Map();
+    // 両ボタンの挿入・ラベル更新より先に、各カードのレイアウトを1回だけ読む。
+    for (const card of cards) visibility.set(card, card.offsetParent !== null);
+    watchBulkButtonSnapshot = {
+      page: capturePageState(),
+      anchor: findWatchLaterAnchor(cards, visibility),
+      queueCount: findQueueableCards('watch', cards, visibility).length,
+      watchLaterCount: findWatchLaterableCards('watch', cards, visibility).length,
+      // 重い初回計測でも、直後のもう一方のボタンが再計測しないよう完了時刻を使う。
+      at: Date.now(),
+    };
+    return watchBulkButtonSnapshot;
+  }
+
   function findBulkActionAnchor(context) {
     if (context === 'channel') return findChannelBulkAnchor();
     if (context === 'watch') return findWatchLaterAnchor();
@@ -3282,15 +3332,17 @@ window._ytWatchedHider = (() => {
   }
 
   function ensureWatchLaterButton() {
-    if (contextInvalidated) return;
+    if (contextInvalidated || document.hidden) return;
     const context = getBulkPageContext();
     if (!context) {
       removeWatchLaterButton();
       return;
     }
 
-    const anchor = findBulkActionAnchor(context);
+    const snapshot = context === 'watch' ? getWatchBulkButtonSnapshot() : null;
+    const anchor = snapshot ? snapshot.anchor : findBulkActionAnchor(context);
     if (!anchor) {
+      if (snapshot) updateWatchLaterButtonLabel(snapshot.watchLaterCount);
       if (watchLaterButtonContext && watchLaterButtonContext !== context) removeWatchLaterButton();
       return;
     }
@@ -3314,7 +3366,7 @@ window._ytWatchedHider = (() => {
         watchLaterBtnObserver.observe(anchor.parentNode, { childList: true });
       }
       watchLaterButtonContext = context;
-      updateWatchLaterButtonLabel();
+      updateWatchLaterButtonLabel(snapshot?.watchLaterCount);
       return;
     }
 
@@ -3324,7 +3376,7 @@ window._ytWatchedHider = (() => {
     watchLaterBtn.addEventListener('click', onWatchLaterClick);
     insertBulkButton(watchLaterBtn, context, anchor, 'watchLater');
     watchLaterButtonContext = context;
-    updateWatchLaterButtonLabel();
+    updateWatchLaterButtonLabel(snapshot?.watchLaterCount);
 
     if (watchLaterBtnObserver) watchLaterBtnObserver.disconnect();
     watchLaterBtnObserver = new MutationObserver(onWatchLaterBtnMutation);
