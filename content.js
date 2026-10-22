@@ -663,7 +663,7 @@ window._ytWatchedHider = (() => {
   const FULL_CACHE_HARD_LIMIT = 200000; // switch to partial mode beyond this
   const RECENT_LOOKUP_MAX = 20000;
   const RECENT_NEGATIVE_TTL_MS = 10 * 60 * 1000;
-  const PAGED_LOAD_CHUNK = 8000; // DB_GET_WATCHED_IDS_PAGE transfer size
+  const PAGED_LOAD_CHUNK = 50000; // DB_GET_WATCHED_IDS_PAGE transfer size; db.js caps a page at 50000
   const watchedPositive = new Set();
   const recentLookup = new Map();
   const pendingLookup = new Map();
