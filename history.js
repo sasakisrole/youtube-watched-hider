@@ -74,6 +74,8 @@ function getSortedHistory() {
 // Sort data
 function sortData(data, mode) {
   const sorted = [...data];
+  // localeCompare re-resolves the collator per call; reuse one (same default locale, same order).
+  const compare = new Intl.Collator().compare;
   switch (mode) {
     case 'date-desc':
       sorted.sort((a, b) => b.watchedAt - a.watchedAt);
@@ -85,10 +87,10 @@ function sortData(data, mode) {
       sorted.sort((a, b) => (b.playCount || 1) - (a.playCount || 1) || b.watchedAt - a.watchedAt);
       break;
     case 'channel':
-      sorted.sort((a, b) => (a.channel || '').localeCompare(b.channel || '') || b.watchedAt - a.watchedAt);
+      sorted.sort((a, b) => compare(a.channel || '', b.channel || '') || b.watchedAt - a.watchedAt);
       break;
     case 'title':
-      sorted.sort((a, b) => (a.title || a.videoId).localeCompare(b.title || b.videoId));
+      sorted.sort((a, b) => compare(a.title || a.videoId, b.title || b.videoId));
       break;
   }
   return sorted;
