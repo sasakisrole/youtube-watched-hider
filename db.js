@@ -1305,6 +1305,25 @@ if (typeof WatchedDB === 'undefined') {
       };
     }
 
+    function sanitizeCreditsRepairLog(value) {
+      if (!Array.isArray(value)) return [];
+      return value.filter(entry => entry && typeof entry === 'object' && !Array.isArray(entry)
+        && entry.v === 1 && isCurrentCreditRepairEntry(entry)
+        && typeof entry.before === 'string'
+        && Number.isFinite(entry.at) && entry.at > 0
+        && (!Object.prototype.hasOwnProperty.call(entry, 'runId') || typeof entry.runId === 'string')
+        && (!Object.prototype.hasOwnProperty.call(entry, 'sourceBefore') || entry.sourceBefore === null
+          || entry.sourceBefore === '' || CREDIT_ROLE_SOURCES.has(entry.sourceBefore)))
+        .slice(-10).map(entry => {
+          const log = {
+            v: 1, role: entry.role, before: entry.before, at: entry.at, reason: entry.reason,
+          };
+          if (Object.prototype.hasOwnProperty.call(entry, 'sourceBefore')) log.sourceBefore = entry.sourceBefore;
+          if (Object.prototype.hasOwnProperty.call(entry, 'runId')) log.runId = entry.runId;
+          return log;
+        });
+    }
+
     function normalizeRecord(record) {
       const normalized = {
         videoId: String(record.videoId),
@@ -1334,6 +1353,8 @@ if (typeof WatchedDB === 'undefined') {
         durationFetchFailed: typeof record.durationFetchFailed === 'string' ? record.durationFetchFailed : '',
         category: typeof record.category === 'string' ? record.category : '',
       };
+      const repairLog = sanitizeCreditsRepairLog(record.creditsRepairLog);
+      if (repairLog.length) normalized.creditsRepairLog = repairLog;
       const rejections = globalThis.CreditTarget.normalizeCreditReviewRejections(record.creditReviewRejections);
       if (Object.keys(rejections).length) normalized.creditReviewRejections = rejections;
       const mbLookup = sanitizeMbLookup(record.mbLookup);
@@ -1514,6 +1535,17 @@ if (typeof WatchedDB === 'undefined') {
                   else delete roleSources[role];
                   if (Object.keys(roleSources).length) existing.creditRoleSources = roleSources;
                   else delete existing.creditRoleSources;
+                  updated = true;
+                }
+              }
+              if (record.creditsRepairLog?.length) {
+                // Local undo history wins per role; imported history only fills gaps.
+                const currentLog = sanitizeCreditsRepairLog(existing.creditsRepairLog);
+                const currentRoles = new Set(currentLog.map(entry => entry.role));
+                const incomingLog = record.creditsRepairLog.filter(entry => !currentRoles.has(entry.role));
+                const mergedLog = [...incomingLog, ...currentLog].slice(-10);
+                if (JSON.stringify(mergedLog) !== JSON.stringify(currentLog)) {
+                  existing.creditsRepairLog = mergedLog;
                   updated = true;
                 }
               }

@@ -93,6 +93,38 @@ function makeFake(watched = [], liked = [], options = {}) {
       }
 
       tx.objectStore = (name) => ({
+        get(key) {
+          outstanding++;
+          const req = {};
+          setImmediate(() => {
+            if (aborted || completed) return;
+            req.result = clone(staged[name].get(key));
+            invoke(req.onsuccess, {target:req});
+            outstanding--;
+            maybeComplete();
+          });
+          return req;
+        },
+        getAll() {
+          outstanding++;
+          const req = {};
+          setImmediate(() => {
+            if (aborted || completed) return;
+            req.result = [...staged[name].values()].map(clone);
+            invoke(req.onsuccess, {target:req});
+            outstanding--;
+            maybeComplete();
+          });
+          return req;
+        },
+        put(value) {
+          staged[name].set(value.videoId,clone(value));
+          entry.puts.push({store:name,key:value.videoId});
+        },
+        delete(key) {
+          staged[name].delete(key);
+          entry.deletes.push({store:name,key});
+        },
         openCursor() {
           outstanding++;
           const req = {};
@@ -835,6 +867,82 @@ function testWiringAndUi() {
       && (history.match(/saveCreditRepairLastRun\('(repair|restore)'/g) || []).length === 2);
 }
 
+async function testRepairBackupRestore() {
+  const same = require('node:util').isDeepStrictEqual;
+  const original = record('backup-repair', {
+    composer:'https://example.invalid/composer', lyricist:'@invalid_lyricist',
+    creditRoleSources:{composer:'topic'},
+  });
+  const source = makeFake([original]), sourceDb = loadWatchedDb(source.idb);
+  const preview = await sourceDb.repairInvalidCredits();
+  await sourceDb.repairInvalidCredits({
+    dryRun:false, expectedValues:preview.values, expectedFingerprint:preview.fingerprint,
+  });
+  const envelope = JSON.parse(JSON.stringify(await sourceDb.exportAll()));
+  const expectedLog = clone(source.stores.watchedVideos.get(original.videoId).creditsRepairLog);
+  for (const mode of ['REPLACE_APPLY','MERGE_IMPORT','IMPORT_DATA']) {
+    const env = makeFake([]), db = loadWatchedDb(env.idb), rpc = loadOffscreenHandler(db);
+    await rpc({op:mode,data:envelope,snapshotWatchedIds:[],snapshotLikedIds:[]});
+    const imported = env.stores.watchedVideos.get(original.videoId);
+    check('prerelease REQ-2 ' + mode + ' preserves repair audit entries through JSON export/import',
+      same(imported.creditsRepairLog, expectedLog));
+    const restorePreview = await db.restoreRepairedCredits();
+    const restored = await db.restoreRepairedCredits({
+      dryRun:false, expectedValues:restorePreview.values, expectedFingerprint:restorePreview.fingerprint,
+    });
+    check('prerelease REQ-2 ' + mode + ' undo restores values and source provenance',
+      restored.values === 2 && env.stores.watchedVideos.get(original.videoId).composer === original.composer
+      && env.stores.watchedVideos.get(original.videoId).lyricist === original.lyricist
+      && env.stores.watchedVideos.get(original.videoId).creditRoleSources.composer === 'topic'
+      && !Object.hasOwn(env.stores.watchedVideos.get(original.videoId).creditRoleSources,'lyricist'));
+  }
+
+  const log = (role,before,runId,at,extra={}) => ({
+    v:1,role,before,at,runId,reason:'invalid-credit-value',...extra,
+  });
+  const currentLog = log('composer','current composer','current',10,{sourceBefore:'manual'});
+  const incoming = [
+    log('composer','incoming composer','incoming',20),
+    log('lyricist','incoming lyricist','incoming',20),
+    log('arranger','incoming arranger','incoming',20),
+  ];
+  const env = makeFake([record('overlap',{
+    arranger:'keep occupied', creditsRepairLog:[currentLog],
+  })]), db = loadWatchedDb(env.idb);
+  await db.mergeImport([record('overlap',{creditsRepairLog:incoming})]);
+  const merged = clone(env.stores.watchedVideos.get('overlap').creditsRepairLog);
+  await db.mergeImport([record('overlap',{creditsRepairLog:incoming})]);
+  check('prerelease REQ-2 merge keeps current role history, fills missing roles and is idempotent',
+    same(merged, [incoming[1],incoming[2],currentLog])
+    && same(env.stores.watchedVideos.get('overlap').creditsRepairLog, merged));
+  const rp = await db.restoreRepairedCredits();
+  await db.restoreRepairedCredits({dryRun:false,expectedValues:rp.values,expectedFingerprint:rp.fingerprint});
+  const undone = env.stores.watchedVideos.get('overlap');
+  check('prerelease REQ-2 merge undo prefers local history without overwriting occupied credits',
+    undone.composer === 'current composer' && undone.lyricist === 'incoming lyricist'
+    && undone.arranger === 'keep occupied' && undone.creditRoleSources.composer === 'manual');
+
+  const legacy = log('lyricist','legacy name','legacy',1);
+  delete legacy.runId;
+  const invalid = [null, [], {}, log('__proto__','bad','bad',1),
+    log('composer',{},'bad',1), log('composer','bad','bad',1,{sourceBefore:{}}),
+    log('composer','bad','bad',1,{reason:'unknown'}), log('composer','bad','bad',1,{v:99}),
+    log('composer','bad','bad',-1)];
+  await db.importData([record('malformed',{creditsRepairLog:[...invalid,legacy]})]);
+  check('prerelease REQ-2 imported log rejects malformed entries and keeps legacy missing source/runId',
+    same(env.stores.watchedVideos.get('malformed').creditsRepairLog, [legacy]));
+  const many = Array.from({length:15},(_,i)=>log('composer','name '+i,'run '+i,i+1));
+  await db.importData([record('capped',{creditsRepairLog:many})]);
+  check('prerelease REQ-2 imported log retains the latest ten entries',
+    same(env.stores.watchedVideos.get('capped').creditsRepairLog, many.slice(-10)));
+  await db.mergeImport([record('capped',{creditsRepairLog:incoming})]);
+  check('prerelease REQ-2 merge respects the ten-entry limit and preserves existing history',
+    same(env.stores.watchedVideos.get('capped').creditsRepairLog, many.slice(-10)));
+  await db.importData([record('old-backup')]);
+  check('prerelease REQ-2 legacy backup without repair history stays importable',
+    !Object.hasOwn(env.stores.watchedVideos.get('old-backup'),'creditsRepairLog'));
+}
+
 async function main() {
   testPlannerAndManualProtection();
   await testFailSafeRpcDefault();
@@ -848,6 +956,7 @@ async function main() {
   await testRestoreContract();
   await testReadonlyVerification();
   testWiringAndUi();
+  await testRepairBackupRestore();
   console.log(`\n${pass} passed, ${fail} failed`);
   if (fail) process.exit(1);
 }

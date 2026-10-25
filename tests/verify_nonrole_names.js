@@ -20,6 +20,47 @@ function settingsBackend(initial = {}) {
   const api = new Function('CreditTarget', 'storageLocalGet', 'storageLocalSetChecked', source.slice(begin, source.indexOf('async function exportDataEnvelope', begin)) + '\nreturn {updateNonRoleName, restoreNonRoleNames};')(CT, async () => structuredClone(state), async values => Object.assign(state, structuredClone(values)));
   return {state, ...api};
 }
+function safetyBackupHarness(watched = []) {
+  const helper = read('tests/verify_import_modes.js');
+  const {makeFake, loadWatchedDb} = new Function('require', '__dirname',
+    helper.slice(0, helper.indexOf('async function testReplace()')) +
+    '\nreturn {makeFake, loadWatchedDb};')(require, __dirname);
+  const env = makeFake(watched, []), liveDb = loadWatchedDb(env.idb);
+  const rpc = new Function('WatchedDB', 'chrome', read('offscreen.js') +
+    '\nreturn handleDbRpc;')(liveDb, {runtime:{onMessage:{addListener(){}}}});
+  const backend = settingsBackend(), backups = [], events = [];
+  const source = read('background.js');
+  const replaceStart = source.indexOf("  if (message.type === 'REPLACE_IMPORT')");
+  const resetStart = source.indexOf("  if (message.type === 'CLEAR_ALL')");
+  const blocks = source.slice(replaceStart, source.indexOf("  if (message.type === 'DELETE_VIDEO')", replaceStart))
+    + source.slice(resetStart, source.indexOf("\n  if (message.type ===", resetStart + 1));
+  const send = async (op, payload) => {
+    events.push(op);
+    if (op === 'OFFSCREEN_CREATE_EXPORT_BLOB') {
+      backups.push(JSON.parse(JSON.stringify(payload.envelope)));
+      return {blobUrl:'mock',requestId:'test'};
+    }
+    if (op === 'OFFSCREEN_REVOKE_BLOB') return {};
+    return rpc({op,...payload});
+  };
+  const handler = new Function('deps',
+    'const {storageLocalGet,storageLocalSetChecked,sendToOffscreenDb,chrome,CreditTarget,' +
+    'restoreNonRoleNames,getReplaceImportedLikedMeta,broadcastCacheInvalidated,downloadUrl,' +
+    'getPreDestructiveBackupFilename,waitForDownloadSettled,resetLikedSyncMetaIfUnchanged}=deps;' +
+    'return function(message,sendResponse){' + blocks + '};')({
+    storageLocalGet: async defaults => ({...defaults,...structuredClone(backend.state)}),
+    storageLocalSetChecked: async values => Object.assign(backend.state,structuredClone(values)),
+    sendToOffscreenDb: send, chrome:{runtime:{getManifest:()=>({version:'test'})}},
+    CreditTarget: CT, restoreNonRoleNames: backend.restoreNonRoleNames,
+    getReplaceImportedLikedMeta: result => result.likedSyncMeta,
+    broadcastCacheInvalidated(){}, downloadUrl:async()=>1,
+    getPreDestructiveBackupFilename:tag=>tag,
+    waitForDownloadSettled:async()=>({state:'complete'}),
+    resetLikedSyncMetaIfUnchanged:async()=>{},
+  });
+  return {...env, backend, backups, events,
+    call:message=>new Promise(resolve=>handler(message,resolve))};
+}
 const rows = () => [base('a', {channel:'Other - Topic', creditsRaw:'Alice · ＡＬＩＣＥ · Bob'}), base('b', {channel:'Other - Topic', creditsRaw:'alice'})];
 async function main() {
   for (const kind of ['performer', 'label']) await test((kind === 'performer' ? 'REQ-1' : 'REQ-2')+' DOM designation moves normalized names to '+kind, async () => {
@@ -133,6 +174,37 @@ async function main() {
     await backend.updateNonRoleName('__proto__','label');
     assert.equal(backend.state.nonRoleNames.__proto__.kind,'label');
   });
+  for (const watched of [[], [{videoId:'safety-video',watchedAt:1}]]) {
+    await test('prerelease REQ-1 legacy replace then safety-backup restore (' + watched.length + ' videos)', async () => {
+      const h = safetyBackupHarness(watched);
+      await h.backend.updateNonRoleName('Alice','performer');
+      await h.backend.updateNonRoleName('Bob','label');
+      const choices = structuredClone(h.backend.state.nonRoleNames);
+      const replaced = await h.call({type:'REPLACE_IMPORT',data:[]});
+      assert.equal(replaced.success,true);
+      assert.deepEqual(h.backend.state.nonRoleNames,{});
+      assert.equal(h.backups.length,1,'safety backup must exist even with only name designations');
+      const safety = h.backups[0];
+      const restored = await h.call({type:'REPLACE_IMPORT',data:safety});
+      assert.equal(restored.success,true);
+      assert.deepEqual(h.backend.state.nonRoleNames,choices);
+      assert.equal(h.stores.watchedVideos.size,watched.length);
+      assert.equal(safety.source,'pre-replace');
+      assert(h.events.indexOf('OFFSCREEN_CREATE_EXPORT_BLOB') < h.events.indexOf('REPLACE_APPLY'));
+    });
+    await test('prerelease REQ-1 reset safety backup contains name designations (' + watched.length + ' videos)', async () => {
+      const h = safetyBackupHarness(watched);
+      await h.backend.updateNonRoleName('Alice','performer');
+      const choices = structuredClone(h.backend.state.nonRoleNames);
+      const result = await h.call({type:'CLEAR_ALL'});
+      assert.equal(result.success,true);
+      assert.equal(result.backup.success,true);
+      assert.deepEqual(h.backups[0].nonRoleNames,choices);
+      assert.equal(h.backups[0].source,'pre-reset');
+      assert.equal(h.stores.watchedVideos.size,0);
+      assert(h.events.indexOf('OFFSCREEN_CREATE_EXPORT_BLOB') < h.events.indexOf('DELETE_SNAPSHOT'));
+    });
+  }
   console.log(`${passed} passed, ${failed} failed`); process.exitCode = failed ? 1 : 0;
 }
 main().catch(e => {console.error(e); process.exitCode = 1;});

@@ -9,7 +9,7 @@
 ---
 
 YouTubeのおすすめから**視聴済み動画を非表示**にするChrome拡張機能。
-視聴履歴はブラウザ内の IndexedDB にのみ保存され、外部には一切送信しません。
+視聴履歴はブラウザ内の IndexedDB に保存し、開発者サーバーや解析ツールへ送信しません。ユーザーがクレジット照会を実行した場合は、曲名・アーティスト名（再点検での人物名照合では日本語の人物名）を MusicBrainz へ送信します。通信の範囲は下の「プライバシー」を参照してください。
 
 ## 配布
 
@@ -68,10 +68,11 @@ Historyビューアーの「Analyze」ボタンから起動する音楽傾向分
 - 保存したローカルデータを開発者サーバーや解析ツールへ送信しません
 - 外部通信は以下のみ：
   - **YouTube oEmbed API**（`https://www.youtube.com/oembed`）：タイトル/チャンネル名の補完
-  - **YouTube watchページHTML取得**：埋め込み禁止動画のメタデータ抽出フォールバック、動画長（`lengthSeconds`）の補完
+  - **YouTube watchページHTML取得**：埋め込み禁止動画のメタデータ抽出フォールバック、クレジットの補完・再点検、動画長（`lengthSeconds`）の補完
   - **YouTube playlist / Innertube browse API**：ユーザー操作時の高評価プレイリスト同期
-  - **MusicBrainz API**（`https://musicbrainz.org/ws/2/...`）：「Fix Credits」、検索フィルターの「他Topic ◯件をクレジット確認」、または保存済みクレジットの再点検で「MusicBrainzでも照合する」を選んで点検したときだけ、作曲/作詞/編曲クレジット候補を照会。送信するのはアーティスト名・曲タイトル由来の検索文字列のみで、CookieやYouTube認証情報は送信しません
-  - 認証が必要な高評価同期では、YouTubeページ上のcontent scriptからYouTube自身へ同一オリジン通信します。認証ヘッダは外部サーバーには送信・保存しません
+  - **YouTube Innertube edit_playlist API**（`https://www.youtube.com/youtubei/v1/browse/edit_playlist`）：ユーザーが「後で見る」からの削除を実行したときに、対象プレイリスト項目の識別子と削除指示を YouTube へ送信
+  - **MusicBrainz API**（`https://musicbrainz.org/ws/2/...`）：「Fix Credits」、検索フィルターの「他Topic ◯件をクレジット確認」、または保存済みクレジットの再点検で「MusicBrainzでも照合する」を選んで点検したときだけ、作曲/作詞/編曲クレジット候補を照会。送信するのはアーティスト名・曲タイトル由来の検索文字列です。日本語表示での再点検では、同じ役割に混在するローマ字名と日本語名の読みを照合するため、日本語の人物名だけを送る検索も行います。CookieやYouTube認証情報は送信せず、開発者サーバーを経由しません
+  - 認証が必要な高評価同期や「後で見る」からの削除では、YouTubeページ上のcontent scriptからYouTube自身へ通信します。ブラウザが付与するYouTubeのCookieや認証ヘッダは、YouTube以外へ送信せず、本拡張には保存しません
 - Analyzeの「プロンプトコピー」は**ローカルのクリップボードに書き込むだけ**。自動送信はしません
 
 ## 必要な権限
@@ -83,8 +84,8 @@ Historyビューアーの「Analyze」ボタンから起動する音楽傾向分
 | `alarms` | 日次自動バックアップのスケジュール |
 | `contextMenus` | 動画リンク右クリックメニュー（キューに追加 / 後で見る）の追加 |
 | `offscreen` | IndexedDB操作と大容量JSONバックアップ用Blob URLの生成 |
-| `*://*.youtube.com/*` | YouTube内DOMの操作とYouTube公式エンドポイントへのアクセス |
-| `https://musicbrainz.org/*` | クレジット補完のためのMusicBrainz照会（ユーザーが明示的に実行したときのみ） |
+| `*://*.youtube.com/*` | YouTube画面の操作、メタデータ・クレジットの補完と再点検、高評価同期、ユーザー操作による「後で見る」からの削除 |
+| `https://musicbrainz.org/*` | ユーザーが実行するクレジット補完、検索フィルターからの照会、MusicBrainz照合を選択した再点検（日本語の人物名の読みの照合を含む） |
 
 ## 技術的な注意
 

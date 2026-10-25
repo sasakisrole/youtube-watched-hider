@@ -1593,9 +1593,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     (async () => {
       let blobInfo = null;
       try {
-        const { likedSyncMeta } = await storageLocalGet({ likedSyncMeta: null });
+        const { likedSyncMeta, nonRoleNames } = await storageLocalGet({ likedSyncMeta: null, nonRoleNames: {} });
         const appVersion = chrome.runtime.getManifest().version;
-        const envelope = await sendToOffscreenDb('EXPORT_DATA', { source: 'pre-replace', likedSyncMeta, appVersion });
+        const envelope = await sendToOffscreenDb('EXPORT_DATA', {
+          source: 'pre-replace', likedSyncMeta,
+          nonRoleNames: CreditTarget.normalizeNonRoleNames(nonRoleNames), appVersion,
+        });
         const watchedVideos = Array.isArray(envelope.watchedVideos) ? envelope.watchedVideos : [];
         const likedVideos = Array.isArray(envelope.likedVideos) ? envelope.likedVideos : [];
         const hasData = watchedVideos.length > 0 || likedVideos.length > 0 || !!envelope.likedSyncMeta
@@ -1695,9 +1698,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     (async () => {
       let blobInfo = null;
       try {
-        const { likedSyncMeta } = await storageLocalGet({ likedSyncMeta: null });
+        const { likedSyncMeta, nonRoleNames } = await storageLocalGet({ likedSyncMeta: null, nonRoleNames: {} });
         const appVersion = chrome.runtime.getManifest().version;
-        const envelope = await sendToOffscreenDb('EXPORT_DATA', { source: 'pre-reset', likedSyncMeta, appVersion });
+        const envelope = await sendToOffscreenDb('EXPORT_DATA', {
+          source: 'pre-reset', likedSyncMeta,
+          nonRoleNames: CreditTarget.normalizeNonRoleNames(nonRoleNames), appVersion,
+        });
         const watchedVideos = Array.isArray(envelope.watchedVideos) ? envelope.watchedVideos : [];
         const likedVideos = Array.isArray(envelope.likedVideos) ? envelope.likedVideos : [];
         const hasData = watchedVideos.length > 0 || likedVideos.length > 0 || !!envelope.likedSyncMeta

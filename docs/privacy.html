@@ -12,7 +12,7 @@
 <header class="site-header brand-header brand-wrap"><a aria-label="YouTube Watched Hider ホーム" class="brand" href="index.html"><img alt="" height="36" src="icon128.png" width="36"/><span class="wordmark">YWH</span><span class="brand-long">YouTube<br/>Watched Hider</span></a><nav aria-label="メインナビゲーション"><a href="guide.html">使い方</a><a class="header-install" href="index.html#install">Chromeで使う</a><a aria-label="Read this page in English" class="language-link" href="#english" hreflang="en" lang="en">English</a></nav></header>
 <main id="main" class="guide-main wrap privacy-main">
 <h1>プライバシーポリシー / Privacy Policy — YouTube Watched Hider</h1>
-<p class="meta">最終更新 / Last updated: 2026-10-11</p>
+<p class="meta">最終更新 / Last updated: 2026-10-25</p>
 
 <nav aria-label="言語と紹介ページ / Language and overview"><a href="#japanese" lang="ja">日本語</a> · <a href="#english" lang="en">English</a> · <a href="index.html" lang="ja">紹介ページ</a> · <a href="en/index.html" lang="en">Overview</a></nav>
 <section lang="ja" aria-labelledby="japanese">
@@ -20,7 +20,7 @@
 <p>本拡張機能「YouTube Watched Hider」（以下「本拡張」）は、利用者のプライバシーを最大限尊重します。</p>
 
 <h3>収集するデータ</h3>
-<p>本拡張は、利用者の個人情報・操作ログ等を開発者サーバーへ収集しません。保存したローカルデータを開発者サーバーや解析ツールへ送信せず、第三者提供も行いません。</p>
+<p>本拡張は、利用者の個人情報・操作ログ等を開発者サーバーへ収集しません。保存したローカルデータを開発者サーバーや解析ツールへ送信しません。機能の実行に必要な YouTube・MusicBrainz への通信と送信内容は、下の「外部通信」に記載しています。</p>
 
 <h3>ローカル保存データ</h3>
 <p>以下のデータを、ブラウザ内（IndexedDB および <code>chrome.storage.local</code>）にのみ保存します。</p>
@@ -30,7 +30,7 @@
   <li>IndexedDB <code>likedVideos</code>: ユーザー操作により同期した高評価動画の ID・タイトル・チャンネル名・同期日時・プレイリスト順等</li>
   <li><code>chrome.storage.local</code>: 本拡張の設定値（非表示トグル、ショート/映画非表示、自動バックアップ等）、高評価同期メタ情報（<code>likedSyncMeta</code>）、最終バックアップ日時・件数・失敗理由（<code>lastBackup</code> / <code>lastBackupCount</code> / <code>lastBackupError</code>）、移行・クリーンアップ状態等</li>
 </ul>
-<p>高評価同期メタ情報には Cookie や認証ヘッダは保存しません。これらのデータは利用者の端末内に保存され、本拡張は開発者または第三者のサーバーへ送信しません。</p>
+<p>高評価同期メタ情報には Cookie や認証ヘッダは保存しません。これらのデータは利用者の端末内に保存されます。下記の照会に必要な曲名・アーティスト名・人物名や YouTube への操作情報を除き、保存したデータを外部へ送信しません。</p>
 
 <h3>オフスクリーンドキュメントの利用</h3>
 <p>本拡張は Chrome 拡張の offscreen document 機能を使い、IndexedDB 操作と大容量 JSON バックアップ用 Blob URL の生成を拡張機能側の画面外ドキュメントで行います。これは YouTube タブを開いていない状態でも履歴ビューア・エクスポート・自動バックアップを動作させるための内部処理であり、外部送信を伴いません。</p>
@@ -39,8 +39,9 @@
 <p>本拡張は、機能実行に必要な範囲で YouTube 公式エンドポイントおよび楽曲データベース MusicBrainz に通信します。</p>
 <ul>
   <li><code>https://www.youtube.com/oembed</code> — 動画タイトル / チャンネル名の補完取得</li>
-  <li><code>https://www.youtube.com/watch?v=...</code> — 埋め込み禁止動画のメタデータ取得フォールバック、作曲/作詞/編曲クレジット、動画長（<code>lengthSeconds</code>）の補完</li>
+  <li><code>https://www.youtube.com/watch?v=...</code> — 埋め込み禁止動画のメタデータ取得フォールバック、作曲/作詞/編曲クレジットの補完・再点検、動画長（<code>lengthSeconds</code>）の補完</li>
   <li><code>https://www.youtube.com/playlist?list=LL</code> および <code>https://www.youtube.com/youtubei/v1/browse</code> — ユーザー操作時の高評価プレイリスト同期</li>
+  <li><code>https://www.youtube.com/youtubei/v1/browse/edit_playlist</code> — ユーザーが「後で見る」からの削除を実行したときに、対象プレイリスト項目の識別子と削除指示を YouTube へ送信します。YouTube アカウントの「後で見る」プレイリストを変更する通信です。</li>
   <li><code>https://musicbrainz.org/ws/2/...</code> — ユーザーが「Fix Credits」、検索フィルターの「他Topic ◯件をクレジット確認」、または保存済みクレジットの再点検で「MusicBrainzでも照合する」を選んで点検を明示的に実行したときのみ、作曲/作詞/編曲クレジット候補を補完するための照会。送信するのはアーティスト名・曲タイトル由来の検索文字列です。日本語表示での再点検では、同じ役割にローマ字名と日本語名が混在するとき、同一人物の読みを確認するため日本語の人物名だけを送る検索も行います。Cookie や YouTube 認証情報は送信せず、開発者サーバーを経由しません。</li>
 </ul>
 <p>YouTubeページ上で実行される content script から YouTube 自身へ同一オリジン通信する場合、ブラウザが YouTube の Cookie または認証ヘッダを付与することがあります。これらは YouTube 以外の外部サーバー、本拡張の開発者、第三者には送信・保存されません。</p>
@@ -57,9 +58,9 @@
 
 <section lang="en" aria-labelledby="english">
 <h2 id="english">English</h2>
-<p>This extension ("YouTube Watched Hider") does <strong>not</strong> collect, transmit, or share personal data with the developer or any third party. Watch history, liked-video sync data, extension settings, backup status, and sync metadata are stored locally in the browser (<code>chrome.storage.local</code> / IndexedDB). Liked sync metadata does not store YouTube cookies or authorization headers. Credit-related records also keep the information used to decide when to look a video up again, and — when you run the credit repair under データ修復 ("Data repair") — the original values that were cleared, so that the repair can be undone; none of this is sent anywhere.</p>
+<p>This extension ("YouTube Watched Hider") does <strong>not</strong> collect personal data or usage logs on developer servers, or send stored data to developer servers or analytics services. The YouTube and MusicBrainz requests needed for its features are described below. Watch history, liked-video sync data, extension settings, backup status, and sync metadata are stored locally in the browser (<code>chrome.storage.local</code> / IndexedDB). Liked sync metadata does not store YouTube cookies or authorization headers. Credit-related records also keep the information used to decide when to look a video up again, and — when you run the credit repair under データ修復 ("Data repair") — the original values that were cleared, so that the repair can be undone. Stored data stays on your device except for the query terms and YouTube operation data described below; repair logs are not sent externally.</p>
 <p>The extension uses Chrome's offscreen document feature for internal IndexedDB access and Blob URL generation for JSON export / backup. This does not transmit data externally.</p>
-<p>External requests go to YouTube endpoints such as <code>oembed</code>, public <code>watch</code> page HTML for metadata / credits / duration backfill, <code>playlist?list=LL</code>, and <code>youtubei/v1/browse</code>, and to the MusicBrainz music database (<code>https://musicbrainz.org/ws/2/...</code>) — only when you run "Fix Credits", or run a saved-credit recheck with "Also check MusicBrainz" selected — to look up composer / lyricist / arranger candidates. Search strings derived from the artist name and track title are sent to MusicBrainz. During Japanese-language rechecks, credits containing both romanized and Japanese names can also trigger an artist search sending only the Japanese person name to verify the reading. No cookies or YouTube credentials are sent, and requests do not pass through any developer server. When the extension proxies same-origin requests from a YouTube tab, the browser may attach YouTube cookies or an authorization header for YouTube only. These credentials are never sent to the developer or any third party and are not stored by the extension.</p>
+<p>External requests go to YouTube endpoints such as <code>oembed</code>, public <code>watch</code> page HTML for metadata / credits / duration backfill and credit rechecks, <code>playlist?list=LL</code>, and <code>youtubei/v1/browse</code>, and to the MusicBrainz music database (<code>https://musicbrainz.org/ws/2/...</code>) — only when you run "Fix Credits", a credit lookup for other Topic channels from the search filter, or a saved-credit recheck with "Also check MusicBrainz" selected — to look up composer / lyricist / arranger candidates. Search strings derived from the artist name and track title are sent to MusicBrainz. During Japanese-language rechecks, credits containing both romanized and Japanese names can also trigger an artist search sending only the Japanese person name to verify the reading. No cookies or YouTube credentials are sent to MusicBrainz, and these requests do not pass through any developer server. When you explicitly remove videos from Watch Later, the extension sends the selected playlist item identifiers and removal instructions to <code>https://www.youtube.com/youtubei/v1/browse/edit_playlist</code>. This changes the Watch Later playlist in your YouTube account. For same-origin requests from a YouTube tab, including liked-video sync and Watch Later removal, the browser may attach YouTube cookies or an authorization header for YouTube only. These credentials are never sent to the developer or any third party and are not stored by the extension.</p>
 <p>Uninstalling the extension removes the data it stores inside the browser. Downloaded JSON backup files are not removed and must be managed separately by the user.</p>
 <p>Contact: <a href="https://github.com/sasakisrole/youtube-watched-hider/issues">https://github.com/sasakisrole/youtube-watched-hider/issues</a></p>
 
