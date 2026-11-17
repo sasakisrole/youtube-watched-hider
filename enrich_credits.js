@@ -2294,7 +2294,10 @@
     }
 
     async fetchFreshRecords() {
-      const data = await sendRuntimeMessage({ type: 'EXPORT_DATA', source: 'enrich-credits' });
+      const fallback = () => sendRuntimeMessage({ type: 'EXPORT_DATA', source: 'enrich-credits' });
+      const data = typeof ExtensionHistoryReader !== 'undefined'
+        ? await ExtensionHistoryReader.readEnvelope('enrich-credits').catch(fallback)
+        : await fallback();
       if (data && data.__error) throw new Error(data.message || 'EXPORT_DATA failed');
       return unwrapWatchedRecords(data);
     }

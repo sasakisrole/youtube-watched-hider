@@ -378,8 +378,7 @@ function loadHistory() {
     renderHistory(historySearch.value);
     showStatus(historyLoadErrorMessage(), true);
   };
-  try {
-    chrome.runtime.sendMessage({ type: 'EXPORT_DATA' }, (data) => {
+  const receiveData = (data) => {
       const error = chrome.runtime.lastError;
       if (generation !== historyLoadGeneration) return;
       const records = unwrapWatchedRecords(data);
@@ -391,9 +390,18 @@ function loadHistory() {
       historyLoadFailed = false;
       allHistoryData = records.sort((a, b) => b.watchedAt - a.watchedAt);
       renderHistory(historySearch.value);
-    });
-  } catch (_) {
+  };
+  const requestMessage = () => {
+    try {
+      chrome.runtime.sendMessage({ type: 'EXPORT_DATA' }, receiveData);
+    } catch (_) {
     reportFailure();
+    }
+  };
+  if (typeof ExtensionHistoryReader !== 'undefined') {
+    ExtensionHistoryReader.readEnvelope().then(receiveData, requestMessage);
+  } else {
+    requestMessage();
   }
 }
 

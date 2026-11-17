@@ -1828,8 +1828,7 @@ function loadData() {
     }
   }, 5000);
 
-  try {
-    chrome.runtime.sendMessage({ type: 'EXPORT_DATA' }, (data) => {
+  const receiveData = (data) => {
       if (responded) return;
       responded = true;
       clearTimeout(timeout);
@@ -1881,8 +1880,11 @@ function loadData() {
         && enrichCreditsController.activeView === 'manual') {
         enrichCreditsController.renderManualView();
       }
-    });
-  } catch (e) {
+  };
+  const requestMessage = () => {
+    try {
+      chrome.runtime.sendMessage({ type: 'EXPORT_DATA' }, receiveData);
+    } catch (e) {
     responded = true;
     clearTimeout(timeout);
     if (generation !== historyLoadGeneration) return;
@@ -1892,6 +1894,12 @@ function loadData() {
     errDiv.className = 'empty';
     errDiv.textContent = historyMessage('history_load_error', 'エラー: ' + e.message, [e.message]);
     content.appendChild(errDiv);
+    }
+  };
+  if (typeof ExtensionHistoryReader !== 'undefined') {
+    ExtensionHistoryReader.readEnvelope().then(receiveData, requestMessage);
+  } else {
+    requestMessage();
   }
 }
 

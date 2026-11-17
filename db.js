@@ -1414,35 +1414,17 @@ if (typeof WatchedDB === 'undefined') {
 
     async function getWatchedIdsPage(cursor = null, limit = 8000) {
       const db = await openDB();
-      const pageLimit = Math.max(1, Math.min(Number(limit) || 8000, 50000));
+      const pageLimit = Math.ceil(Math.max(1, Math.min(Number(limit) || 8000, 50000)));
       return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, 'readonly');
         const store = tx.objectStore(STORE_NAME);
         const range = cursor ? IDBKeyRange.lowerBound(String(cursor), true) : null;
-        const request = store.openKeyCursor(range);
-        const ids = [];
-        let lastKey = null;
-        let resolved = false;
-
-        function finish(nextCursor) {
-          if (resolved) return;
-          resolved = true;
-          resolve({ ids, nextCursor: nextCursor || null });
-        }
-
-        request.onsuccess = (event) => {
-          const c = event.target.result;
-          if (!c) {
-            finish(null);
-            return;
-          }
-          if (ids.length >= pageLimit) {
-            finish(lastKey);
-            return;
-          }
-          lastKey = String(c.key);
-          ids.push(lastKey);
-          c.continue();
+        // Fetch one extra key so an exact final page has no continuation cursor.
+        const request = store.getAllKeys(range, pageLimit + 1);
+        request.onsuccess = () => {
+          const keys = request.result || [];
+          const ids = keys.slice(0, pageLimit).map(String);
+          resolve({ ids, nextCursor: keys.length > pageLimit ? ids[ids.length - 1] : null });
         };
         request.onerror = (event) => reject(event.target.error);
       });
