@@ -203,6 +203,10 @@ body[data-ywh-osf-active="true"] .ywh-osf-hidden {
   gap: 12px;
 }
 
+.ywh-osf-count-row[hidden] {
+  display: none;
+}
+
 .ywh-osf-count-row dt,
 .ywh-osf-count-row dd {
   margin: 0;

@@ -2259,6 +2259,7 @@ window._ytWatchedHider = (() => {
         mutations.some(isSearchWatchLaterMutation)) {
       searchWatchLaterRefreshTimer = setTimeout(() => {
         searchWatchLaterRefreshTimer = null;
+        ensureQueueAllButton();
         ensureWatchLaterButton();
       }, 100);
     }
@@ -2827,6 +2828,7 @@ window._ytWatchedHider = (() => {
   }
 
   function findQueueableCards(context = getBulkPageContext(), candidates = null, visibility = null) {
+    if (context === 'search') return findWatchLaterableCards(context, candidates);
     if (context === 'channel') return findChannelBulkActionCards();
     if (context === 'playlist') return findPlaylistUnwatchedCards();
     if (context !== 'watch') return [];
@@ -2976,7 +2978,9 @@ window._ytWatchedHider = (() => {
     if (queueAllBtn.style.opacity !== opacity) queueAllBtn.style.opacity = opacity;
   }
 
-  async function onQueueAllClick() {
+  async function onQueueAllClick(event) {
+    const context = getBulkPageContext({ includeSearch: true });
+    if (context === 'search' && (!event?.isTrusted || watchLaterInProgress || searchWatchLaterSingleInProgress)) return;
     if (queueInProgress) {
       queueAbort = true;
       if (queueAllBtn) queueAllBtn.textContent = contentMessage('content_stopping', '中止中...');
@@ -2992,7 +2996,6 @@ window._ytWatchedHider = (() => {
     queueAbort = false;
     let success = 0, failed = 0, started = false;
     try {
-      const context = getBulkPageContext();
       if (context === 'playlist') await refreshPlaylistWatchedState();
       if (!current()) return;
       const cards = findQueueableCards(context).map(card => ({ card, videoId: getCardVideoId(card) }));
@@ -3021,10 +3024,12 @@ window._ytWatchedHider = (() => {
         if (queueAbort || !current()) break;
         const { card, videoId } = cards[i];
         if (!isCardPageCurrent(card, videoId, page)) { failed++; continue; }
+        if (context === 'search' && !isSearchWatchLaterVisible(card)) continue;
         if (!queueAllBtn) break;
         queueAllBtn.textContent = contentMessage('content_queueProgress', `追加中 ${i + 1}/${cards.length}(クリックで中止)`, [i + 1, cards.length]);
         try {
-          const res = await queueOneCard(card, videoId, page, () => current() && !queueAbort);
+          const res = await queueOneCard(card, videoId, page, () =>
+            current() && !queueAbort && (context !== 'search' || isSearchWatchLaterVisible(card)));
           if (!current()) break;
           if (res.ok) success++; else failed++;
         } catch (e) {
@@ -3049,16 +3054,18 @@ window._ytWatchedHider = (() => {
 
   function ensureQueueAllButton() {
     if (contextInvalidated || document.hidden) return;
-    const context = getBulkPageContext();
+    const context = getBulkPageContext({ includeSearch: true });
     if (!context) {
       removeQueueAllButton();
       return;
     }
     if (context === 'playlist') refreshPlaylistWatchedState();
+    if (context === 'search' && pageNavigating) return;
     // Insert right before the first visible related video card to avoid
     // inheriting weird flex/grid sizing from container elements.
     const snapshot = context === 'watch' ? getWatchBulkButtonSnapshot() : null;
-    const firstCard = snapshot ? snapshot.anchor : findBulkActionAnchor(context);
+    const firstCard = snapshot ? snapshot.anchor : findBulkActionAnchor(context) ||
+      (context === 'search' ? getSearchWatchLaterCards()[0] : null);
     if (!firstCard) {
       if (snapshot) updateQueueButtonLabel(snapshot.queueCount);
       if (queueButtonContext && queueButtonContext !== context) removeQueueAllButton();
@@ -3066,7 +3073,7 @@ window._ytWatchedHider = (() => {
     }
 
     // 2つのボタンが並んでいれば順序は正しい。毎回互いを追い越さない。
-    const queueAnchor = context === 'watch' && watchLaterBtn &&
+    const queueAnchor = (context === 'watch' || context === 'search') && watchLaterBtn &&
       watchLaterBtn.parentNode === firstCard.parentNode && watchLaterBtn.nextSibling === firstCard
       ? watchLaterBtn : firstCard;
 
@@ -3082,6 +3089,7 @@ window._ytWatchedHider = (() => {
         queueBtnObserver.observe(firstCard.parentNode, { childList: true });
       }
       queueButtonContext = context;
+      if (context === 'search') ensureSearchLoadAllButton(queueAllBtn);
       updateQueueButtonLabel(snapshot?.queueCount);
       return;
     }
@@ -3093,6 +3101,7 @@ window._ytWatchedHider = (() => {
     queueAllBtn.addEventListener('click', onQueueAllClick);
     insertBulkButton(queueAllBtn, context, queueAnchor, 'queue');
     queueButtonContext = context;
+    if (context === 'search') ensureSearchLoadAllButton(queueAllBtn);
     updateQueueButtonLabel(snapshot?.queueCount);
 
     // Watch for removal: YouTube sometimes replaces the recommendations container,
@@ -3147,6 +3156,89 @@ window._ytWatchedHider = (() => {
       .filter(card => !isPlaylistCard(card) && getCardVideoId(card));
   }
 
+  function searchLoadAllLabel(count = null) {
+    return count === null
+      ? contentMessage('content_searchLoadAll', '続きを全部読み込む')
+      : contentMessage('content_searchLoadAllProgress', `読込中: ${count}件（クリックで中止）`, [count]);
+  }
+
+  function ensureSearchLoadAllButton(anchor) {
+    if (!anchor.parentNode) return;
+    const id = 'yt-watched-hider-search-load-all';
+    let button = document.getElementById(id);
+    if (!button) {
+      button = document.createElement('button');
+      button.id = id;
+      button.type = 'button';
+      button.style.cssText = getBulkButtonStyle('loadAll', 'search');
+      button.textContent = searchLoadAllLabel();
+      button.setAttribute('aria-live', 'polite');
+      bindSearchLoadAllButton(button);
+    }
+    if (button.parentNode !== anchor.parentNode || button.nextSibling !== anchor) {
+      insertBulkButton(button, 'search', anchor, 'loadAll');
+    }
+  }
+
+  function bindSearchLoadAllButton(button) {
+    const readyLabel = button.textContent;
+    const readyStyle = button.style.cssText;
+    const cardSelector = [
+      SEARCH_WATCH_LATER_CARD_SELECTOR, 'ytd-channel-renderer', 'ytd-playlist-renderer',
+      'ytd-radio-renderer', 'ytd-reel-item-renderer', 'ytm-shorts-lockup-view-model',
+      'yt-shorts-lockup-view-model',
+    ].join(', ');
+    let run = null;
+
+    function stop() {
+      const { page, left, top, timer } = run;
+      run = null;
+      clearTimeout(timer);
+      button.style.cssText = readyStyle;
+      button.textContent = readyLabel;
+      if (isPageStateCurrent(page)) window.scrollTo({ left, top, behavior: 'instant' });
+    }
+
+    function step() {
+      if (!button.isConnected || !isPageStateCurrent(run.page)) {
+        stop();
+        return;
+      }
+      const count = document.querySelector('ytd-search')?.querySelectorAll(cardSelector).length ?? 0;
+      if (run.count !== null) run.misses = count > run.count ? 0 : run.misses + 1;
+      run.count = count;
+      const remaining = run.deadline - performance.now();
+      if (run.misses >= 3 || count >= 1000 || remaining <= 0) {
+        stop();
+        return;
+      }
+
+      const videoCount = document.querySelector('ytd-search')?.querySelectorAll(SEARCH_WATCH_LATER_CARD_SELECTOR).length ?? 0;
+      const label = searchLoadAllLabel(videoCount);
+      if (button.textContent !== label) button.textContent = label;
+      window.scrollTo({ left: run.left, top: document.documentElement.scrollHeight, behavior: 'instant' });
+      run.timer = setTimeout(step, Math.min(1500, remaining));
+    }
+
+    button.addEventListener('click', event => {
+      if (!event.isTrusted) return;
+      if (run) {
+        const wasCurrent = isPageStateCurrent(run.page);
+        stop();
+        if (wasCurrent) return;
+      }
+      const page = capturePageState();
+      if (!isPageStateCurrent(page)) return;
+      run = {
+        page, left: window.scrollX, top: window.scrollY, count: null, misses: 0,
+        deadline: performance.now() + 300_000, timer: null,
+      };
+      // Keep the same button reachable and focused while scrolling away from the bulk actions.
+      button.style.cssText = readyStyle + 'position:fixed;top:70px;right:16px;z-index:2000;';
+      step();
+    });
+  }
+
   function isSearchWatchLaterMutation(mutation) {
     const target = mutation.target;
     if (!target.closest?.('ytd-search')) return false;
@@ -3193,7 +3285,7 @@ window._ytWatchedHider = (() => {
       button.addEventListener('click', async event => {
         event.preventDefault();
         event.stopPropagation();
-        if (!event.isTrusted || button.disabled || watchLaterInProgress || searchWatchLaterSingleInProgress) return;
+        if (!event.isTrusted || button.disabled || queueInProgress || watchLaterInProgress || searchWatchLaterSingleInProgress) return;
         const page = capturePageState();
         if (location.pathname !== '/results' || !isCardPageCurrent(card, videoId, page)) return;
         const current = () => isPageStateCurrent(page) && button.isConnected && getCardVideoId(card) === videoId;
@@ -3323,7 +3415,7 @@ window._ytWatchedHider = (() => {
 
   async function onWatchLaterClick(event) {
     const context = getBulkPageContext({ includeSearch: true });
-    if (context === 'search' && (!event?.isTrusted || searchWatchLaterSingleInProgress)) return;
+    if (context === 'search' && (!event?.isTrusted || queueInProgress || searchWatchLaterSingleInProgress)) return;
     if (watchLaterInProgress) {
       watchLaterAbort = true;
       if (watchLaterBtn) watchLaterBtn.textContent = contentMessage('content_stopping', '中止中...');
@@ -3933,6 +4025,7 @@ window._ytWatchedHider = (() => {
     if (watchLaterBtnObserver) { watchLaterBtnObserver.disconnect(); watchLaterBtnObserver = null; }
     if (watchLaterBtn) { watchLaterBtn.remove(); watchLaterBtn = null; }
     if (bulkButtonBar) { bulkButtonBar.remove(); bulkButtonBar = null; }
+    document.getElementById('yt-watched-hider-search-load-all')?.remove();
   }
 
   return { cleanup };

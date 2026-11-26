@@ -887,6 +887,12 @@
   "content_queueProgress": {
     "message": "Adding $1/$2 (click to stop)"
   },
+  "content_searchLoadAll": {
+    "message": "Load all remaining results"
+  },
+  "content_searchLoadAllProgress": {
+    "message": "Loaded $1 (click to stop)"
+  },
   "content_searchWatchLaterCard": {
     "message": "Watch later"
   },
@@ -1243,6 +1249,12 @@
   },
   "officialLinkThisQueryToAProfileToEnableThisOption": {
     "message": "Link this query to a profile to enable this option"
+  },
+  "officialExactChannelHidden": {
+    "message": "Hidden by exact match"
+  },
+  "officialExactChannelHiddenCount": {
+    "message": "$1"
   },
   "officialExactChannelMatch": {
     "message": "Exact match (channel name matches your search)"

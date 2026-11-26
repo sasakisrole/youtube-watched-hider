@@ -22,7 +22,7 @@ function fn(name) {
 }
 const names = ['contentMessage', 'showReloadNotice', 'showImportToast', 'renderHarvestStatus',
   'ensureHarvestUI', 'buildBulkConfirmMessage', 'updateQueueButtonLabel', 'onQueueAllClick',
-  'updateWatchLaterButtonLabel', 'onWatchLaterClick'];
+  'updateWatchLaterButtonLabel', 'onWatchLaterClick', 'searchLoadAllLabel'];
 function boot(locale) {
   const output = [], calls = new Set(), nodes = [];
   const actionCards = [{ id: 'one', isConnected: true }, { id: 'two', isConnected: true }];
@@ -89,6 +89,7 @@ function boot(locale) {
         queueButtonContext = watchLaterButtonContext = 'playlist';
         updateQueueButtonLabel(); updateWatchLaterButtonLabel();
         queueButtonContext = watchLaterButtonContext = null;`);
+      app.output.push(app.run('searchLoadAllLabel()'), app.run(`searchLoadAllLabel(${n})`));
       for (const kind of ['queue', 'watchLater']) for (const context of ['watch', 'channel', 'playlist']) {
         app.output.push(app.run(`buildBulkConfirmMessage('${kind}', ${n}, '${context}')`));
       }

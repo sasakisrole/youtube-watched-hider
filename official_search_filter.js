@@ -87,6 +87,7 @@
     disposed: false,
     counts: createEmptyCounts(),
     visibleCount: 0,
+    exactHiddenCount: 0,
     pendingChannel: null,
     creditCandidates: [],
     creditRelatedVideoIds: new Set(),
@@ -835,6 +836,15 @@
     );
     const hasEffectiveProfile = Boolean(getEffectiveProfile());
     if (visible) visible.textContent = String(state.visibleCount);
+    const exactHidden = panel.querySelector?.('[data-exact-hidden-count]');
+    if (exactHidden) {
+      exactHidden.hidden = !state.settings.exactChannelMatch;
+      if (!exactHidden.hidden) {
+        const value = exactHidden.querySelector('dd');
+        const count = state.exactHiddenCount;
+        value.textContent = officialMessage('officialExactChannelHiddenCount', `${count}件`, [count]);
+      }
+    }
     if (total) {
       total.textContent = String(
         Object.values(state.counts)
@@ -956,6 +966,7 @@
     const counts = createEmptyCounts();
     const previewVideoIds = [];
     let visibleCount = 0;
+    let exactHiddenCount = 0;
 
     for (const card of cards) {
       const channel = getChannelIdentityFromCard(card);
@@ -976,12 +987,14 @@
         if (videoId && !previewVideoIds.includes(videoId)) previewVideoIds.push(videoId);
       }
       if (shouldShow) visibleCount += 1;
+      if (!exactMatch) exactHiddenCount += 1;
       card.classList.toggle(HIDDEN_CLASS, !shouldShow && !(exactMatch && state.temporaryRevealActive));
     }
 
     state.counts = counts;
     state.previewVideoIds = previewVideoIds;
     state.visibleCount = visibleCount;
+    state.exactHiddenCount = exactHiddenCount;
     renderPanelState();
   }
 
@@ -1400,6 +1413,7 @@
     clearHiddenClasses();
     state.counts = createEmptyCounts();
     state.visibleCount = 0;
+    state.exactHiddenCount = 0;
     state.temporaryRevealActive = false;
     state.panelExpanded = false;
   }
@@ -2377,6 +2391,13 @@
       value.dataset.count = category;
       counts.appendChild(row);
     }
+    const exactHiddenRow = document.createElement('div');
+    exactHiddenRow.className = 'ywh-osf-count-row';
+    exactHiddenRow.dataset.exactHiddenCount = '';
+    exactHiddenRow.hidden = true;
+    appendText(exactHiddenRow, 'dt', '', officialMessage('officialExactChannelHidden', '完全一致で非表示'));
+    appendText(exactHiddenRow, 'dd', '', '');
+    counts.appendChild(exactHiddenRow);
     expandedContent.appendChild(counts);
     expandedContent.appendChild(createPreviewCreditsSection());
     expandedContent.appendChild(createManagementSection());

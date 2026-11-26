@@ -887,6 +887,12 @@
   "content_queueProgress": {
     "message": "追加中 $1/$2(クリックで中止)"
   },
+  "content_searchLoadAll": {
+    "message": "続きを全部読み込む"
+  },
+  "content_searchLoadAllProgress": {
+    "message": "読込中: $1件（クリックで中止）"
+  },
   "content_searchWatchLaterCard": {
     "message": "後で見る"
   },
@@ -1243,6 +1249,12 @@
   },
   "officialLinkThisQueryToAProfileToEnableThisOption": {
     "message": "この検索語をプロフィールへ紐付けると利用できます"
+  },
+  "officialExactChannelHidden": {
+    "message": "完全一致で非表示"
+  },
+  "officialExactChannelHiddenCount": {
+    "message": "$1件"
   },
   "officialExactChannelMatch": {
     "message": "完全一致（検索語と同じチャンネル名のみ）"
