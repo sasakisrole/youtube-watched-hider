@@ -19,6 +19,7 @@
     typeof core.shouldShowCategory !== 'function' ||
     typeof core.normalizeChannelPath !== 'function' ||
     typeof core.normalizeText !== 'function' ||
+    typeof core.matchesExactChannelName !== 'function' ||
     typeof core.normalizeCreditAliases !== 'function' ||
     typeof core.inferCreditChannelCandidates !== 'function' ||
     typeof core.adoptCreditCandidate !== 'function'
@@ -32,6 +33,7 @@
     adoptCreditCandidate,
     classifyChannel,
     inferCreditChannelCandidates,
+    matchesExactChannelName,
     normalizeChannelPath,
     normalizeCreditAliases,
     normalizeText,
@@ -124,6 +126,7 @@
       activeProfileId: null,
       globalMode: MODE.ALL,
       hideOtherGlobal: false,
+      exactChannelMatch: false,
       profiles: {},
       queryBindings: {},
     };
@@ -258,6 +261,9 @@
         typeof value.hideOtherGlobal === 'boolean'
           ? value.hideOtherGlobal
           : false,
+      ...(typeof value.exactChannelMatch === 'boolean'
+        ? { exactChannelMatch: value.exactChannelMatch }
+        : {}),
       profiles,
       queryBindings: sanitizeQueryBindings(
         value.queryBindings,
@@ -399,6 +405,7 @@
 
   function getChannelIdentityFromCard(card) {
     const links = card.querySelectorAll?.(CHANNEL_SELECTOR) || [];
+    let fallback = null;
 
     for (const link of links) {
       const rawHref =
@@ -423,21 +430,20 @@
       if (!isChannelPath) continue;
 
       const idMatch = path.match(/^\/channel\/(UC[\w-]+)$/i);
-      const displayName = String(
-        link.textContent ||
-        link.getAttribute?.('aria-label') ||
-        link.getAttribute?.('title') ||
-        ''
-      ).trim();
-
-      return {
+      const nameText = String(link.textContent ?? '').trim();
+      const identity = {
         channelId: idMatch?.[1] || '',
         canonicalPath: path,
-        displayName,
+        displayName: nameText || String(
+          link.getAttribute?.('title') || link.getAttribute?.('aria-label') || ''
+        ).trim(),
       };
+      // The avatar can precede the link with the visible channel name.
+      if (nameText) return identity;
+      fallback ??= identity;
     }
 
-    return null;
+    return fallback;
   }
 
   // Search results are rescanned on every DOM change; reuse the parse per href
@@ -820,6 +826,7 @@
     const effective = panel.querySelector?.('[data-effective-profile]');
     const unboundHint = panel.querySelector?.('[data-unbound-hint]');
     const globalHideButton = panel.querySelector?.('[data-global-hide]');
+    const exactMatchButton = panel.querySelector?.('[data-exact-channel-match]');
     const temporaryRevealButton = panel.querySelector?.(
       '[data-temporary-reveal]'
     );
@@ -852,6 +859,8 @@
       );
     }
 
+    exactMatchButton?.setAttribute('aria-checked', String(state.settings.exactChannelMatch === true));
+
     for (const button of panel.querySelectorAll?.('[data-mode]') || []) {
       const requiresProfile =
         button.dataset.mode === MODE.OFFICIAL ||
@@ -866,6 +875,13 @@
     }
     if (temporaryRevealButton) {
       const disabled = state.mode === MODE.ALL;
+      const exactMatch = state.settings.exactChannelMatch;
+      temporaryRevealButton.textContent = exactMatch
+        ? officialMessage('officialTemporarilyRelaxDisplayMode', '表示モードの絞り込みを一時解除')
+        : officialMessage('officialTemporarilyShowAll', '一時的にすべて表示');
+      temporaryRevealButton.setAttribute('aria-label', exactMatch
+        ? officialMessage('officialTemporarilyRelaxDisplayMode', '表示モードの絞り込みを一時解除')
+        : officialMessage('officialTemporarilyShowAllVideosHiddenByTheFilter', 'フィルターで隠した動画を一時的にすべて表示'));
       temporaryRevealButton.disabled = disabled;
       temporaryRevealButton.setAttribute(
         'aria-disabled',
@@ -942,14 +958,17 @@
     let visibleCount = 0;
 
     for (const card of cards) {
+      const channel = getChannelIdentityFromCard(card);
       const category = classifyChannel({
-        channel: getChannelIdentityFromCard(card),
+        channel,
         profile,
         hasRelatedCredit: state.creditRelatedVideoIds.has(
           getVideoIdFromCard(card)
         ),
       });
-      const shouldShow = shouldShowCategory(category, state.mode);
+      const exactMatch = !state.settings.exactChannelMatch ||
+        matchesExactChannelName(channel?.displayName, state.currentNormalizedQuery);
+      const shouldShow = exactMatch && shouldShowCategory(category, state.mode);
 
       counts[category] = (counts[category] || 0) + 1;
       if (category === CATEGORY.OTHER_TOPIC) {
@@ -957,11 +976,7 @@
         if (videoId && !previewVideoIds.includes(videoId)) previewVideoIds.push(videoId);
       }
       if (shouldShow) visibleCount += 1;
-      if (state.temporaryRevealActive) {
-        card.classList.remove(HIDDEN_CLASS);
-      } else {
-        card.classList.toggle(HIDDEN_CLASS, !shouldShow);
-      }
+      card.classList.toggle(HIDDEN_CLASS, !shouldShow && !(exactMatch && state.temporaryRevealActive));
     }
 
     state.counts = counts;
@@ -2305,6 +2320,19 @@
       )
     );
     expandedContent.appendChild(modes);
+
+    const exactMatchButton = document.createElement('button');
+    exactMatchButton.type = 'button';
+    exactMatchButton.className = 'ywh-osf-global-hide';
+    exactMatchButton.dataset.exactChannelMatch = '';
+    exactMatchButton.setAttribute('role', 'switch');
+    exactMatchButton.textContent = officialMessage('officialExactChannelMatch', '完全一致（検索語と同じチャンネル名のみ）');
+    addTrustedListener(exactMatchButton, 'click', () => {
+      requestSettingsChange((settings) => {
+        settings.exactChannelMatch = !settings.exactChannelMatch;
+      }, officialMessage('officialExactChannelMatchSaved', '完全一致フィルターの設定を保存しました。'));
+    });
+    expandedContent.appendChild(exactMatchButton);
 
     const temporaryRevealButton = createManagementButton(
       officialMessage('officialTemporarilyShowAll', '一時的にすべて表示'),

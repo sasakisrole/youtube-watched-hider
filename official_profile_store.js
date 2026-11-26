@@ -19,6 +19,7 @@
       activeProfileId: null,
       globalMode: MODE.ALL,
       hideOtherGlobal: false,
+      exactChannelMatch: false,
       profiles: {},
       queryBindings: {},
       candidateExclusions: [],
@@ -213,6 +214,9 @@
         typeof value.hideOtherGlobal === 'boolean'
           ? value.hideOtherGlobal
           : false,
+      ...(typeof value.exactChannelMatch === 'boolean'
+        ? { exactChannelMatch: value.exactChannelMatch }
+        : {}),
       profiles,
       queryBindings: sanitizeQueryBindings(value.queryBindings, profiles),
       candidateExclusions: sanitizeCandidateExclusions(value.candidateExclusions),

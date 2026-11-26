@@ -46,20 +46,23 @@ window._ytWatchedHider = (() => {
   // Watched display settings: missing/invalid values preserve the old behavior.
   let observer = null;
   let observedPlaylistText = null;
+  let observedSearchResults = null;
 
   function refreshContentObservation() {
     if (!observer) return;
     const playlistText = watchedDisplaySettings.hideCompletedPlaylists === true && location.pathname === '/feed/playlists';
-    if (observedPlaylistText === playlistText) return;
+    const searchResults = location.pathname === '/results';
+    if (observedPlaylistText === playlistText && observedSearchResults === searchResults) return;
     // Re-observe without disconnecting: pending childList/href records must survive.
     observer.observe(document.body, {
       childList: true,
       subtree: true,
       characterData: playlistText,
       attributes: true,
-      attributeFilter: ['href'],
+      attributeFilter: searchResults ? ['href', 'class', 'style', 'hidden'] : ['href'],
     });
     observedPlaylistText = playlistText;
+    observedSearchResults = searchResults;
   }
   let WATCHED_THRESHOLD = 95;
   const WATCHED_DISPLAY_DEFAULTS = {
@@ -2248,8 +2251,17 @@ window._ytWatchedHider = (() => {
   const RELEVANT_ADDED_SELECTORS = [ALL_CARD_SELECTORS, HISTORY_CARD_SELECTOR,
     SHORTS_SHELF_SELECTORS, 'ytd-playlist-video-renderer'].join(', ');
 
+  let searchWatchLaterRefreshTimer = null;
+
   observer = new MutationObserver((mutations) => {
     if (contextInvalidated) return;
+    if (location.pathname === '/results' && searchWatchLaterRefreshTimer === null &&
+        mutations.some(isSearchWatchLaterMutation)) {
+      searchWatchLaterRefreshTimer = setTimeout(() => {
+        searchWatchLaterRefreshTimer = null;
+        ensureWatchLaterButton();
+      }, 100);
+    }
     let hasRelevantChange = false;
     for (const mutation of mutations) {
       // Playlist counts/links can change in place without inserting another card.
@@ -2488,7 +2500,8 @@ window._ytWatchedHider = (() => {
     return isChannelVideosPath() && !!document.querySelector('ytd-rich-grid-renderer');
   }
 
-  function getBulkPageContext() {
+  function getBulkPageContext({ includeSearch = false } = {}) {
+    if (includeSearch && location.pathname === '/results') return 'search';
     if (location.pathname === '/watch') return 'watch';
     if (isChannelVideosPage()) return 'channel';
     if (location.pathname === '/playlist' && getCurrentPlaylistId()) return 'playlist';
@@ -2680,6 +2693,10 @@ window._ytWatchedHider = (() => {
     watchLaterRunGeneration++;
     queueAbort = watchLaterAbort = true;
     queueInProgress = watchLaterInProgress = false;
+    clearTimeout(searchWatchLaterRefreshTimer);
+    searchWatchLaterRefreshTimer = null;
+    removeSearchWatchLaterCardButtons();
+    if (watchLaterButtonContext === 'search') removeWatchLaterButton();
   }
 
   function sleep(ms) {
@@ -3112,7 +3129,99 @@ window._ytWatchedHider = (() => {
     removeBulkButtonBarIfEmpty();
   }
 
-  function findWatchLaterableCards(context = getBulkPageContext(), candidates = null, visibility = null) {
+  const SEARCH_WATCH_LATER_CARD_SELECTOR = 'ytd-video-renderer, yt-lockup-view-model';
+  const SEARCH_WATCH_LATER_BUTTON_CLASS = 'ywh-search-watch-later-card';
+  const searchWatchLaterCardButtons = new Map();
+  let searchWatchLaterSingleInProgress = false;
+  const searchWatchLaterLabels = {
+    ready: ['content_searchWatchLaterCard', '後で見る'],
+    adding: ['content_searchWatchLaterAdding', '追加中…'],
+    added: ['content_searchWatchLaterAdded', '後で見るに追加済み'],
+    failed: ['content_searchWatchLaterFailed', '追加できませんでした。再試行'],
+  };
+
+  function getSearchWatchLaterCards() {
+    const results = document.querySelector('ytd-search');
+    if (!results) return [];
+    return Array.from(results.querySelectorAll(SEARCH_WATCH_LATER_CARD_SELECTOR))
+      .filter(card => !isPlaylistCard(card) && getCardVideoId(card));
+  }
+
+  function isSearchWatchLaterMutation(mutation) {
+    const target = mutation.target;
+    if (!target.closest?.('ytd-search')) return false;
+    if (mutation.type === 'attributes') {
+      if (mutation.attributeName === 'href') return !!target.closest(SEARCH_WATCH_LATER_CARD_SELECTOR);
+      return target.matches(SEARCH_WATCH_LATER_CARD_SELECTOR) ||
+        target.matches('ytd-search, ytd-section-list-renderer, ytd-item-section-renderer');
+    }
+    const insideCard = !!target.closest(SEARCH_WATCH_LATER_CARD_SELECTOR);
+    return [...mutation.addedNodes, ...mutation.removedNodes].some(node =>
+      node.nodeType === Node.ELEMENT_NODE &&
+      (insideCard || node.matches(SEARCH_WATCH_LATER_CARD_SELECTOR) || node.querySelector(SEARCH_WATCH_LATER_CARD_SELECTOR)));
+  }
+
+  function isSearchWatchLaterVisible(card) {
+    return card.style.display !== 'none' && !card.classList.contains('ywh-osf-hidden') &&
+      card.dataset.watchedHidden !== 'true' && card.dataset.shortsHidden !== 'true' &&
+      card.dataset.movieHidden !== 'true' && !isCardShorts(card) && !hasLiveBadge(card) &&
+      card.offsetParent !== null && getComputedStyle(card).visibility === 'visible';
+  }
+
+  function removeSearchWatchLaterCardButtons() {
+    for (const { button } of searchWatchLaterCardButtons.values()) button.remove();
+    searchWatchLaterCardButtons.clear();
+  }
+
+  function ensureSearchWatchLaterCardButtons(cards) {
+    const currentCards = new Set(cards);
+    for (const [card, { button, videoId }] of searchWatchLaterCardButtons) {
+      if (currentCards.has(card) && button.isConnected && getCardVideoId(card) === videoId) continue;
+      button.remove();
+      searchWatchLaterCardButtons.delete(card);
+    }
+
+    for (const card of cards) {
+      if (searchWatchLaterCardButtons.has(card)) continue;
+      const videoId = getCardVideoId(card);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = SEARCH_WATCH_LATER_BUTTON_CLASS;
+      button.setAttribute('aria-live', 'polite');
+      button.textContent = contentMessage(...searchWatchLaterLabels.ready);
+      button.style.cssText = getBulkButtonStyle('watchLater', 'search');
+      button.addEventListener('click', async event => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.isTrusted || button.disabled || watchLaterInProgress || searchWatchLaterSingleInProgress) return;
+        const page = capturePageState();
+        if (location.pathname !== '/results' || !isCardPageCurrent(card, videoId, page)) return;
+        const current = () => isPageStateCurrent(page) && button.isConnected && getCardVideoId(card) === videoId;
+        searchWatchLaterSingleInProgress = true;
+        button.disabled = true;
+        button.textContent = contentMessage(...searchWatchLaterLabels.adding);
+        let added = false;
+        try {
+          added = (await watchLaterOneCard(card, videoId, page, current)).ok;
+        } catch {
+          // Allow a retry if the YouTube menu is unavailable.
+        } finally {
+          searchWatchLaterSingleInProgress = false;
+          if (current()) {
+            button.textContent = contentMessage(...searchWatchLaterLabels[added ? 'added' : 'failed']);
+            button.disabled = added;
+          }
+        }
+      });
+      const metadata = card.querySelector('#meta, .yt-lockup-view-model__metadata, .yt-lockup-view-model-wiz__metadata');
+      if (metadata && !metadata.closest('a')) metadata.appendChild(button);
+      else card.appendChild(button);
+      searchWatchLaterCardButtons.set(card, { button, videoId });
+    }
+  }
+
+  function findWatchLaterableCards(context = getBulkPageContext({ includeSearch: true }), candidates = null, visibility = null) {
+    if (context === 'search') return (candidates || getSearchWatchLaterCards()).filter(isSearchWatchLaterVisible);
     if (context === 'channel') return findChannelBulkActionCards();
     // 「後で見る」自身のページでは追加先と一覧が同じなので対象にしない
     if (context === 'playlist') return getCurrentPlaylistId() === 'WL' ? [] : findPlaylistUnwatchedCards();
@@ -3200,7 +3309,7 @@ window._ytWatchedHider = (() => {
 
   function updateWatchLaterButtonLabel(displayCount = null) {
     if (!watchLaterBtn || watchLaterInProgress) return;
-    const context = watchLaterButtonContext || getBulkPageContext();
+    const context = watchLaterButtonContext || getBulkPageContext({ includeSearch: true });
     const count = displayCount ?? findWatchLaterableCards(context).length;
     const label = context === 'playlist'
       ? contentMessage('content_watchLaterUnwatchedLabel', `未再生を後で見る (${count})`, [count])
@@ -3212,7 +3321,9 @@ window._ytWatchedHider = (() => {
     if (watchLaterBtn.style.opacity !== opacity) watchLaterBtn.style.opacity = opacity;
   }
 
-  async function onWatchLaterClick() {
+  async function onWatchLaterClick(event) {
+    const context = getBulkPageContext({ includeSearch: true });
+    if (context === 'search' && (!event?.isTrusted || searchWatchLaterSingleInProgress)) return;
     if (watchLaterInProgress) {
       watchLaterAbort = true;
       if (watchLaterBtn) watchLaterBtn.textContent = contentMessage('content_stopping', '中止中...');
@@ -3228,7 +3339,6 @@ window._ytWatchedHider = (() => {
     watchLaterAbort = false;
     let success = 0, failed = 0, started = false;
     try {
-      const context = getBulkPageContext();
       if (context === 'playlist') await refreshPlaylistWatchedState();
       if (!current()) return;
       const cards = findWatchLaterableCards(context).map(card => ({ card, videoId: getCardVideoId(card) }));
@@ -3242,10 +3352,12 @@ window._ytWatchedHider = (() => {
         if (watchLaterAbort || !current()) break;
         const { card, videoId } = cards[i];
         if (!isCardPageCurrent(card, videoId, page)) { failed++; continue; }
+        if (context === 'search' && !isSearchWatchLaterVisible(card)) continue;
         if (!watchLaterBtn) break;
         watchLaterBtn.textContent = contentMessage('content_watchLaterProgress', `追加中 ${i + 1}/${cards.length}（クリックで中止）`, [i + 1, cards.length]);
         try {
-          const res = await watchLaterOneCard(card, videoId, page, () => current() && !watchLaterAbort);
+          const res = await watchLaterOneCard(card, videoId, page, () =>
+            current() && !watchLaterAbort && (context !== 'search' || isSearchWatchLaterVisible(card)));
           if (!current()) break;
           if (res.ok) success++; else failed++;
         } catch (e) {
@@ -3337,21 +3449,26 @@ window._ytWatchedHider = (() => {
     if (context === 'channel') return findChannelBulkAnchor();
     if (context === 'watch') return findWatchLaterAnchor();
     if (context === 'playlist') return findPlaylistBulkAnchor();
+    if (context === 'search') return document.querySelector('ytd-search ytd-section-list-renderer');
     return null;
   }
 
   function ensureWatchLaterButton() {
     if (contextInvalidated || document.hidden) return;
-    const context = getBulkPageContext();
+    const context = getBulkPageContext({ includeSearch: true });
     if (!context) {
       removeWatchLaterButton();
       return;
     }
 
+    if (context === 'search' && pageNavigating) return;
+    const searchCards = context === 'search' ? getSearchWatchLaterCards() : null;
     const snapshot = context === 'watch' ? getWatchBulkButtonSnapshot() : null;
-    const anchor = snapshot ? snapshot.anchor : findBulkActionAnchor(context);
+    const anchor = snapshot ? snapshot.anchor : findBulkActionAnchor(context) || searchCards?.[0];
+    const displayCount = searchCards ? findWatchLaterableCards(context, searchCards).length : snapshot?.watchLaterCount;
+    if (searchCards) ensureSearchWatchLaterCardButtons(searchCards);
     if (!anchor) {
-      if (snapshot) updateWatchLaterButtonLabel(snapshot.watchLaterCount);
+      if (displayCount !== undefined) updateWatchLaterButtonLabel(displayCount);
       if (watchLaterButtonContext && watchLaterButtonContext !== context) removeWatchLaterButton();
       return;
     }
@@ -3375,7 +3492,7 @@ window._ytWatchedHider = (() => {
         watchLaterBtnObserver.observe(anchor.parentNode, { childList: true });
       }
       watchLaterButtonContext = context;
-      updateWatchLaterButtonLabel(snapshot?.watchLaterCount);
+      updateWatchLaterButtonLabel(displayCount);
       return;
     }
 
@@ -3385,7 +3502,7 @@ window._ytWatchedHider = (() => {
     watchLaterBtn.addEventListener('click', onWatchLaterClick);
     insertBulkButton(watchLaterBtn, context, anchor, 'watchLater');
     watchLaterButtonContext = context;
-    updateWatchLaterButtonLabel(snapshot?.watchLaterCount);
+    updateWatchLaterButtonLabel(displayCount);
 
     if (watchLaterBtnObserver) watchLaterBtnObserver.disconnect();
     watchLaterBtnObserver = new MutationObserver(onWatchLaterBtnMutation);

@@ -228,6 +228,11 @@
       .trim();
   }
 
+  function matchesExactChannelName(channelName, query) {
+    const normalizedQuery = normalizeText(query);
+    return Boolean(normalizedQuery) && normalizeText(channelName) === normalizedQuery;
+  }
+
   function normalizeCreditAliases(values) {
     const aliases = [];
     const seen = new Set();
@@ -577,6 +582,7 @@
     sanitizePreviewVideoIds,
     createPreviewCreditsService,
     normalizeText,
+    matchesExactChannelName,
     normalizeCreditAliases,
     matchCreditAliases,
     normalizeChannelPath,

@@ -887,6 +887,18 @@
   "content_queueProgress": {
     "message": "Adding $1/$2 (click to stop)"
   },
+  "content_searchWatchLaterCard": {
+    "message": "Watch later"
+  },
+  "content_searchWatchLaterAdding": {
+    "message": "Adding…"
+  },
+  "content_searchWatchLaterAdded": {
+    "message": "Added to Watch later"
+  },
+  "content_searchWatchLaterFailed": {
+    "message": "Couldn't add. Try again"
+  },
   "content_watchLaterLabel": {
     "message": "Watch Later ($1)"
   },
@@ -1231,6 +1243,15 @@
   },
   "officialLinkThisQueryToAProfileToEnableThisOption": {
     "message": "Link this query to a profile to enable this option"
+  },
+  "officialExactChannelMatch": {
+    "message": "Exact match (channel name matches your search)"
+  },
+  "officialExactChannelMatchSaved": {
+    "message": "Exact match setting saved."
+  },
+  "officialTemporarilyRelaxDisplayMode": {
+    "message": "Temporarily relax display mode"
   },
   "officialDisplayMode": {
     "message": "Display mode"

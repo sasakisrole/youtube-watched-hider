@@ -887,6 +887,18 @@
   "content_queueProgress": {
     "message": "追加中 $1/$2(クリックで中止)"
   },
+  "content_searchWatchLaterCard": {
+    "message": "後で見る"
+  },
+  "content_searchWatchLaterAdding": {
+    "message": "追加中…"
+  },
+  "content_searchWatchLaterAdded": {
+    "message": "後で見るに追加済み"
+  },
+  "content_searchWatchLaterFailed": {
+    "message": "追加できませんでした。再試行"
+  },
   "content_watchLaterLabel": {
     "message": "後で見る ($1)"
   },
@@ -1231,6 +1243,15 @@
   },
   "officialLinkThisQueryToAProfileToEnableThisOption": {
     "message": "この検索語をプロフィールへ紐付けると利用できます"
+  },
+  "officialExactChannelMatch": {
+    "message": "完全一致（検索語と同じチャンネル名のみ）"
+  },
+  "officialExactChannelMatchSaved": {
+    "message": "完全一致フィルターの設定を保存しました。"
+  },
+  "officialTemporarilyRelaxDisplayMode": {
+    "message": "表示モードの絞り込みを一時解除"
   },
   "officialDisplayMode": {
     "message": "表示モード"
