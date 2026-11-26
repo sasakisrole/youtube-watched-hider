@@ -1250,6 +1250,12 @@
   "officialLinkThisQueryToAProfileToEnableThisOption": {
     "message": "Link this query to a profile to enable this option"
   },
+  "officialExactToggleOff": {
+    "message": "Exact match: Off"
+  },
+  "officialExactToggleOn": {
+    "message": "Exact match: On ($1 hidden)"
+  },
   "officialExactChannelHidden": {
     "message": "Hidden by exact match"
   },

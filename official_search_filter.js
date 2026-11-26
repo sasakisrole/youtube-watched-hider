@@ -88,6 +88,7 @@
     counts: createEmptyCounts(),
     visibleCount: 0,
     exactHiddenCount: 0,
+    exactToggle: null,
     pendingChannel: null,
     creditCandidates: [],
     creditRelatedVideoIds: new Set(),
@@ -956,13 +957,64 @@
     }
   }
 
-  function scanSearchResults() {
-    if (state.disposed || state.pageNavigating || !state.showSearchFilter || !isSearchPage()) return;
+  function toggleExactChannelMatch() {
+    requestSettingsChange((settings) => {
+      settings.exactChannelMatch = !settings.exactChannelMatch;
+    }, officialMessage('officialExactChannelMatchSaved', '完全一致フィルターの設定を保存しました。'));
+  }
 
-    const profile = resolveEffectiveState();
+  function renderExactToggle() {
+    const button = state.exactToggle;
+    if (!button) return;
+
+    const enabled = state.settings.exactChannelMatch === true;
+    const count = state.exactHiddenCount;
+    const label = enabled
+      ? officialMessage('officialExactToggleOn', `完全一致: オン（${count}件非表示）`, [count])
+      : officialMessage('officialExactToggleOff', '完全一致: オフ');
+    if (button.textContent !== label) button.textContent = label;
+    const checked = String(enabled);
+    if (button.getAttribute('aria-checked') !== checked) button.setAttribute('aria-checked', checked);
+  }
+
+  function mountExactToggle(anchor, style) {
+    const parent = anchor.parentNode;
+    if (state.disposed || !isSearchPage() || !parent) return;
+    if (!state.exactToggle) {
+      const button = document.createElement('button');
+      button.id = 'yt-watched-hider-search-exact-match';
+      button.type = 'button';
+      button.style.cssText = style;
+      button.setAttribute('role', 'switch');
+      button.setAttribute('aria-label', officialMessage('officialExactChannelMatch', '完全一致（検索語と同じチャンネル名のみ）'));
+      addTrustedListener(button, 'click', toggleExactChannelMatch);
+      state.exactToggle = button;
+      renderExactToggle();
+    }
+    const button = state.exactToggle;
+    if (button.parentNode !== parent || button.nextSibling !== anchor) {
+      parent.insertBefore(button, anchor);
+    }
+  }
+
+  function removeExactToggle() {
+    state.exactToggle?.remove();
+    state.exactToggle = null;
+  }
+
+  function scanSearchResults() {
+    if (state.disposed || state.pageNavigating || !isSearchPage()) return;
+    const filterOfficial = state.showSearchFilter;
+    const filterExact = state.settings.exactChannelMatch;
+    if (!filterOfficial && !filterExact) return;
+
+    const profile = filterOfficial ? resolveEffectiveState() : null;
+    const query = filterOfficial ? state.currentNormalizedQuery : normalizeText(getCurrentSearchQuery());
     const cards = getSearchVideoCards();
-    prunePreviewCredits(cards);
-    refreshCreditCandidates(cards, getActiveProfile(), profile);
+    if (filterOfficial) {
+      prunePreviewCredits(cards);
+      refreshCreditCandidates(cards, getActiveProfile(), profile);
+    }
     const counts = createEmptyCounts();
     const previewVideoIds = [];
     let visibleCount = 0;
@@ -970,21 +1022,22 @@
 
     for (const card of cards) {
       const channel = getChannelIdentityFromCard(card);
-      const category = classifyChannel({
-        channel,
-        profile,
-        hasRelatedCredit: state.creditRelatedVideoIds.has(
-          getVideoIdFromCard(card)
-        ),
-      });
-      const exactMatch = !state.settings.exactChannelMatch ||
-        matchesExactChannelName(channel?.displayName, state.currentNormalizedQuery);
-      const shouldShow = exactMatch && shouldShowCategory(category, state.mode);
-
-      counts[category] = (counts[category] || 0) + 1;
-      if (category === CATEGORY.OTHER_TOPIC) {
-        const videoId = getVideoIdFromCard(card);
-        if (videoId && !previewVideoIds.includes(videoId)) previewVideoIds.push(videoId);
+      const exactMatch = !filterExact || matchesExactChannelName(channel?.displayName, query);
+      let shouldShow = exactMatch;
+      if (filterOfficial) {
+        const category = classifyChannel({
+          channel,
+          profile,
+          hasRelatedCredit: state.creditRelatedVideoIds.has(
+            getVideoIdFromCard(card)
+          ),
+        });
+        shouldShow = exactMatch && shouldShowCategory(category, state.mode);
+        counts[category] = (counts[category] || 0) + 1;
+        if (category === CATEGORY.OTHER_TOPIC) {
+          const videoId = getVideoIdFromCard(card);
+          if (videoId && !previewVideoIds.includes(videoId)) previewVideoIds.push(videoId);
+        }
       }
       if (shouldShow) visibleCount += 1;
       if (!exactMatch) exactHiddenCount += 1;
@@ -995,6 +1048,7 @@
     state.previewVideoIds = previewVideoIds;
     state.visibleCount = visibleCount;
     state.exactHiddenCount = exactHiddenCount;
+    renderExactToggle();
     renderPanelState();
   }
 
@@ -2341,11 +2395,7 @@
     exactMatchButton.dataset.exactChannelMatch = '';
     exactMatchButton.setAttribute('role', 'switch');
     exactMatchButton.textContent = officialMessage('officialExactChannelMatch', '完全一致（検索語と同じチャンネル名のみ）');
-    addTrustedListener(exactMatchButton, 'click', () => {
-      requestSettingsChange((settings) => {
-        settings.exactChannelMatch = !settings.exactChannelMatch;
-      }, officialMessage('officialExactChannelMatchSaved', '完全一致フィルターの設定を保存しました。'));
-    });
+    addTrustedListener(exactMatchButton, 'click', toggleExactChannelMatch);
     expandedContent.appendChild(exactMatchButton);
 
     const temporaryRevealButton = createManagementButton(
@@ -2408,7 +2458,8 @@
   }
 
   function refreshSearchObservation() {
-    const shouldObserve = !state.disposed && state.showSearchFilter && isSearchPage();
+    const shouldObserve = !state.disposed && isSearchPage() &&
+      (state.showSearchFilter || state.settings.exactChannelMatch === true);
     // Detached hidden cards may later be recycled outside search without any observer.
     document.body?.setAttribute('data-ywh-osf-active', String(shouldObserve));
     if (!shouldObserve) {
@@ -2433,12 +2484,25 @@
     if (state.disposed) return;
     refreshSearchObservation();
 
-    if (!state.showSearchFilter || !isSearchPage()) {
+    if (!isSearchPage()) {
+      removeExactToggle();
       cleanupSearchPage();
       return;
     }
+    if (!state.showSearchFilter && !state.settings.exactChannelMatch) {
+      cleanupSearchPage();
+      renderExactToggle();
+      return;
+    }
 
-    ensurePanel();
+    if (state.showSearchFilter) {
+      ensurePanel();
+    } else if (state.panel) {
+      resetPreviewCredits();
+      removePanel();
+      state.temporaryRevealActive = false;
+      state.panelExpanded = false;
+    }
     scanSearchResults();
   }
 
@@ -2456,10 +2520,8 @@
     if (shouldCollapse) setPanelExpanded(false);
   }
 
-  function isPanelMutation(mutation) {
-    const panel = state.panel;
-    if (!panel || !mutation.target) return false;
-    return mutation.target === panel || panel.contains?.(mutation.target);
+  function isExtensionMutation({ target }) {
+    return Boolean(target && (state.panel?.contains?.(target) || state.exactToggle?.contains(target)));
   }
 
   function onRuntimeMessage(message) {
@@ -2472,13 +2534,12 @@
 
   function onMutation(mutations) {
     if (state.disposed) return;
-    if (!state.showSearchFilter || !isSearchPage()) {
-      refreshSearchObservation();
-      cleanupSearchPage();
+    if (!isSearchPage()) {
+      initializePage();
       return;
     }
 
-    if (mutations.every(isPanelMutation)) return;
+    if (mutations.every(isExtensionMutation)) return;
     scheduleScan();
   }
 
@@ -2496,6 +2557,7 @@
     );
     globalThis.chrome?.storage?.onChanged?.removeListener?.(onStorageChanged);
     globalThis.chrome?.runtime?.onMessage?.removeListener?.(onRuntimeMessage);
+    removeExactToggle();
     cleanupSearchPage();
 
     if (globalThis._ywhOfficialSearchFilter === controller) {
@@ -2503,7 +2565,7 @@
     }
   }
 
-  controller = Object.freeze({ cleanup });
+  controller = Object.freeze({ cleanup, mountExactToggle, removeExactToggle });
   globalThis._ywhOfficialSearchFilter = controller;
 
   initializePage();

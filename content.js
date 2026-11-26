@@ -3178,6 +3178,7 @@ window._ytWatchedHider = (() => {
     if (button.parentNode !== anchor.parentNode || button.nextSibling !== anchor) {
       insertBulkButton(button, 'search', anchor, 'loadAll');
     }
+    globalThis._ywhOfficialSearchFilter?.mountExactToggle?.(button, getBulkButtonStyle('exactMatch', 'search'));
   }
 
   function bindSearchLoadAllButton(button) {
@@ -4026,6 +4027,7 @@ window._ytWatchedHider = (() => {
     if (watchLaterBtn) { watchLaterBtn.remove(); watchLaterBtn = null; }
     if (bulkButtonBar) { bulkButtonBar.remove(); bulkButtonBar = null; }
     document.getElementById('yt-watched-hider-search-load-all')?.remove();
+    globalThis._ywhOfficialSearchFilter?.removeExactToggle?.();
   }
 
   return { cleanup };

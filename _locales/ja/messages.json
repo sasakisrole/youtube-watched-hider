@@ -1250,6 +1250,12 @@
   "officialLinkThisQueryToAProfileToEnableThisOption": {
     "message": "この検索語をプロフィールへ紐付けると利用できます"
   },
+  "officialExactToggleOff": {
+    "message": "完全一致: オフ"
+  },
+  "officialExactToggleOn": {
+    "message": "完全一致: オン（$1件非表示）"
+  },
   "officialExactChannelHidden": {
     "message": "完全一致で非表示"
   },
