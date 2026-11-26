@@ -82,11 +82,12 @@ function makeSeekbarHarness(addWatched) {
     rememberWatched(videoId) { calls.remembered.push(videoId); },
     forgetWatched(videoId) { calls.forgotten.push(videoId); },
     DBClient: { addWatched },
+    location: { pathname: '/watch' },
     showImportToast(n) { calls.toasts.push(n); },
     console: { error(...args) { calls.errors.push(args); } },
   };
   const recordSeekbarWatched = new Function('deps',
-    'const { hideCard, rememberWatched, forgetWatched, DBClient, showImportToast, console } = deps;\n'
+    'const { hideCard, rememberWatched, forgetWatched, DBClient, showImportToast, console, location } = deps;\n'
     + seekbarHelperBlock + '\nreturn recordSeekbarWatched;')(deps);
   return { recordSeekbarWatched, calls };
 }

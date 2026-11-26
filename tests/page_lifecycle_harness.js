@@ -6,6 +6,7 @@ function install(scope, source) {
   scope.location ||= { pathname: '/watch' };
   scope.location.href ||= 'https://www.youtube.com' + scope.location.pathname;
   scope.cancelBulkOperations ||= () => {};
+  scope.scheduleSearchBulkRefresh ||= () => {};
   scope.getCardVideoId ||= card => card.id || 'fixture-video';
   scope.getCurrentVideoId ||= () => 'fixture-current';
   scope.isPlaylistCard ||= () => false;

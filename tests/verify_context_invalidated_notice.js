@@ -30,7 +30,7 @@ const seekbar = block('  function recordSeekbarWatched(', '  function getCachedW
 const recording = block('  async function recordCurrentVideo(', '  // Attach ended listener');
 const backfill = block('  function backfillTitleChannel(', '  // Record current video as watched');
 const harvestBlock = block('  function removeHarvestUI()', '  function isHistoryPage()');
-const cleanupBlock = block('  function cleanup(', '  return { cleanup };');
+const cleanupBlock = block('  function cleanup(', '\n  return { cleanup');
 
 function element(tag) {
   return {

@@ -54,6 +54,7 @@ const page = {
   document: { querySelectorAll: () => cards },
   showAllShorts() {}, showAllMovies() {}, hideShortsCards() {}, hideMovieCards() {},
   processPage() { page.calls++; },
+  scheduleSearchBulkRefresh() {},
 };
 vm.createContext(page);
 vm.runInContext(block(content, '  // Watched display settings', '  let recordWhileOff') +

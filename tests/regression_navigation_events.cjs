@@ -29,6 +29,8 @@ function boot() {
     isHistoryPage: () => false, removeHarvestUI() {}, setTimeout() {}, clearTimeout() {}, videoRetryTimer: null,
     queueRunGeneration: 0, watchLaterRunGeneration: 0, queueAbort: false, watchLaterAbort: false,
     queueInProgress: false, watchLaterInProgress: false,
+    searchWatchLaterRefreshTimer: null, watchLaterButtonContext: null,
+    removeSearchWatchLaterCardButtons() {},
   };
   vm.createContext(scope);
   const lifecycle = source.match(/  \/\/ Page response lifecycle: begin[^]*?  \/\/ Page response lifecycle: end/);

@@ -44,6 +44,10 @@
   margin: 8px 12px 12px;
 }
 
+.ywh-action--queue[data-ywh-action-context="search"] {
+  margin: 8px 8px 12px 0;
+}
+
 .ywh-action--watch-later {
   --ywh-action-bg: #e8eff9;
   --ywh-action-fg: #1f4f96;

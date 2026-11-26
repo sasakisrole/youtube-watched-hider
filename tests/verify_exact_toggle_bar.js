@@ -78,6 +78,7 @@ async function openSearch({ showSearchFilter, exactChannelMatch, hideOtherGlobal
     clearTimeout(timerId) { pending.delete(timerId); },
     contextInvalidated: false,
     pageNavigating: false,
+    pageDisposed: false,
     watchedDisplaySettings: {},
     getCardVideoId: card => card.querySelector('a[href*="/watch?v="]')?.getAttribute('href').split('=')[1],
     isPlaylistCard: () => false,
@@ -95,25 +96,28 @@ async function openSearch({ showSearchFilter, exactChannelMatch, hideOtherGlobal
     const ALL_CARD_SELECTORS = SEARCH_WATCH_LATER_CARD_SELECTOR;
     const RELEVANT_ADDED_SELECTORS = ALL_CARD_SELECTORS;
     let bulkButtonBar = null, searchWatchLaterRefreshTimer = null, observer;
+    let observedPlaylistText = null;
     let queueAllBtn = null, queueInProgress = false, queueButtonContext = null, queueBtnObserver = null;
     let watchLaterBtn = null, watchLaterInProgress = false, watchLaterButtonContext = null, watchLaterBtnObserver = null;
     ${contentFunctions([
       'contentMessage', 'getBulkPageContext', 'findBulkActionAnchor', 'insertBulkButton',
+      'refreshContentObservation', 'scheduleSearchBulkRefresh',
       'removeBulkButtonBarIfEmpty', 'ensureQueueAllButton', 'onQueueBtnMutation', 'ensureSearchLoadAllButton',
       'searchLoadAllLabel', 'bindSearchLoadAllButton', 'updateQueueButtonLabel', 'findQueueableCards',
       'ensureWatchLaterButton', 'onWatchLaterBtnMutation', 'updateWatchLaterButtonLabel', 'findWatchLaterableCards',
       'getSearchWatchLaterCards', 'isSearchWatchLaterVisible', 'hasLiveBadge', 'isSearchWatchLaterMutation',
     ])}
     ${observerSource}
-    observer.observe(document.body, { attributes: true, subtree: true });
+    refreshContentObservation();
   `, context);
   const [contentObserver] = MutationObserverStub.instances;
+  context._ytWatchedHider = { scheduleSearchBulkRefresh: context.scheduleSearchBulkRefresh };
   r.run();
   await settle();
   context.ensureQueueAllButton();
   context.ensureWatchLaterButton();
   return {
-    ...r, storage, cards, results, section,
+    ...r, storage, cards, results, section, contentObserver,
     button: () => document.getElementById(id),
     panel: () => document.getExtensionElementById('ywh-osf-panel'),
     hidden: () => Object.entries(cards).filter(([, card]) => card.classList.contains(hiddenClass)).map(([key]) => key),
@@ -123,12 +127,8 @@ async function openSearch({ showSearchFilter, exactChannelMatch, hideOtherGlobal
       }
     },
     async changeFilter(action) {
-      const previous = new Map(Object.values(cards).map(card => [card, card.className]));
       action();
       await settle();
-      const changes = [...previous].filter(([card, className]) => card.className !== className)
-        .map(([target]) => ({ target, type: 'attributes', attributeName: 'class', addedNodes: [] }));
-      if (changes.length) contentObserver.emit(changes);
       this.advance();
     },
     click(button) {
@@ -217,7 +217,7 @@ async function verifySync() {
   } finally { r.cleanup(); }
 }
 
-(async () => {
+async function main() {
   for (const [req, verify] of [
     [1, verifySwitch],
     [2, () => verifyWithoutPanel(true, ['other', 'unknown'])],
@@ -232,4 +232,7 @@ async function verifySync() {
       process.exitCode = 1;
     }
   }
-})();
+}
+
+module.exports = { openSearch };
+if (require.main === module) void main();

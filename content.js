@@ -46,23 +46,20 @@ window._ytWatchedHider = (() => {
   // Watched display settings: missing/invalid values preserve the old behavior.
   let observer = null;
   let observedPlaylistText = null;
-  let observedSearchResults = null;
 
   function refreshContentObservation() {
     if (!observer) return;
     const playlistText = watchedDisplaySettings.hideCompletedPlaylists === true && location.pathname === '/feed/playlists';
-    const searchResults = location.pathname === '/results';
-    if (observedPlaylistText === playlistText && observedSearchResults === searchResults) return;
+    if (observedPlaylistText === playlistText) return;
     // Re-observe without disconnecting: pending childList/href records must survive.
     observer.observe(document.body, {
       childList: true,
       subtree: true,
       characterData: playlistText,
       attributes: true,
-      attributeFilter: searchResults ? ['href', 'class', 'style', 'hidden'] : ['href'],
+      attributeFilter: ['href'],
     });
     observedPlaylistText = playlistText;
-    observedSearchResults = searchResults;
   }
   let WATCHED_THRESHOLD = 95;
   const WATCHED_DISPLAY_DEFAULTS = {
@@ -782,6 +779,7 @@ window._ytWatchedHider = (() => {
         delete card.dataset.watchedHidden;
         delete card.dataset.watchedDimmed;
         delete card.dataset.watchedVideoId;
+        if (location.pathname === '/results') scheduleSearchBulkRefresh();
       }
       if (!e.contextInvalidated) console.error('[YT-Watched-Hider] Error recording seekbar video:', e);
     });
@@ -1052,6 +1050,7 @@ window._ytWatchedHider = (() => {
     showAllMovies();
     hideShortsCards();
     hideMovieCards();
+    if (location.pathname === '/results') scheduleSearchBulkRefresh();
     if (enabled) processPage(); // phase 1: seekbar detection works even without cache
     if (harvestMode && isHistoryPage()) ensureHarvestUI();
   });
@@ -1647,6 +1646,8 @@ window._ytWatchedHider = (() => {
     } catch (e) {
       if (!e.contextInvalidated) console.error('[YT-Watched-Hider] Error processing page:', e);
     } finally {
+      // The watched lookup can finish after the initial button counts were rendered.
+      if (location.pathname === '/results') scheduleSearchBulkRefresh();
       processRunning = false;
       if (processQueued) {
         processQueued = false;
@@ -2253,15 +2254,21 @@ window._ytWatchedHider = (() => {
 
   let searchWatchLaterRefreshTimer = null;
 
+  function scheduleSearchBulkRefresh() {
+    if (location.pathname !== '/results' || contextInvalidated || pageDisposed || pageNavigating ||
+        searchWatchLaterRefreshTimer !== null) return;
+    searchWatchLaterRefreshTimer = setTimeout(() => {
+      searchWatchLaterRefreshTimer = null;
+      if (location.pathname !== '/results') return;
+      ensureQueueAllButton();
+      ensureWatchLaterButton();
+    }, 100);
+  }
+
   observer = new MutationObserver((mutations) => {
     if (contextInvalidated) return;
-    if (location.pathname === '/results' && searchWatchLaterRefreshTimer === null &&
-        mutations.some(isSearchWatchLaterMutation)) {
-      searchWatchLaterRefreshTimer = setTimeout(() => {
-        searchWatchLaterRefreshTimer = null;
-        ensureQueueAllButton();
-        ensureWatchLaterButton();
-      }, 100);
+    if (location.pathname === '/results' && mutations.some(isSearchWatchLaterMutation)) {
+      scheduleSearchBulkRefresh();
     }
     let hasRelevantChange = false;
     for (const mutation of mutations) {
@@ -3089,6 +3096,7 @@ window._ytWatchedHider = (() => {
       (context === 'search' ? getSearchWatchLaterCards()[0] : null);
     if (!firstCard) {
       if (snapshot) updateQueueButtonLabel(snapshot.queueCount);
+      else if (context === 'search' && queueButtonContext === 'search') updateQueueButtonLabel(0);
       if (queueButtonContext && queueButtonContext !== context) removeQueueAllButton();
       return;
     }
@@ -3264,9 +3272,7 @@ window._ytWatchedHider = (() => {
     const target = mutation.target;
     if (!target.closest?.('ytd-search')) return false;
     if (mutation.type === 'attributes') {
-      if (mutation.attributeName === 'href') return !!target.closest(SEARCH_WATCH_LATER_CARD_SELECTOR);
-      return target.matches(SEARCH_WATCH_LATER_CARD_SELECTOR) ||
-        target.matches('ytd-search, ytd-section-list-renderer, ytd-item-section-renderer');
+      return mutation.attributeName === 'href' && !!target.closest(SEARCH_WATCH_LATER_CARD_SELECTOR);
     }
     const insideCard = !!target.closest(SEARCH_WATCH_LATER_CARD_SELECTOR);
     return [...mutation.addedNodes, ...mutation.removedNodes].some(node =>
@@ -3751,6 +3757,7 @@ window._ytWatchedHider = (() => {
       } else {
         showAllCards();
         stopRecoPolling();
+        if (location.pathname === '/results') scheduleSearchBulkRefresh();
       }
     }
 
@@ -3762,6 +3769,7 @@ window._ytWatchedHider = (() => {
       showAllMovies();
       hideShortsCards();
       hideMovieCards();
+      if (location.pathname === '/results') scheduleSearchBulkRefresh();
       if (enabled) processPage();
       return;
     }
@@ -3777,6 +3785,7 @@ window._ytWatchedHider = (() => {
       } else {
         showAllShorts();
       }
+      if (location.pathname === '/results') scheduleSearchBulkRefresh();
     }
 
     if (message.type === 'HARVEST_MODE_CHANGED') {
@@ -3795,6 +3804,7 @@ window._ytWatchedHider = (() => {
       } else {
         showAllMovies();
       }
+      if (location.pathname === '/results') scheduleSearchBulkRefresh();
     }
 
     if (message.type === 'GET_CACHE_STATS') {
@@ -3825,6 +3835,7 @@ window._ytWatchedHider = (() => {
           showCardsForVideoIds(message.deletedIds);
         }
       }
+      if (location.pathname === '/results') scheduleSearchBulkRefresh();
       if (enabled) setTimeout(processPage, 250);
       sendResponse({ success: true });
       return true;
@@ -4051,5 +4062,5 @@ window._ytWatchedHider = (() => {
     globalThis._ywhOfficialSearchFilter?.removeExactToggle?.();
   }
 
-  return { cleanup };
+  return { cleanup, scheduleSearchBulkRefresh };
 })();

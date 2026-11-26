@@ -397,9 +397,10 @@
     for (const card of candidates) {
       if (card.querySelector?.('a[href*="/watch?v="]')) {
         cards.push(card);
-      } else {
+      } else if (card.classList.contains(HIDDEN_CLASS)) {
         // A reused/partially rendered non-video card must not stay hidden.
         card.classList.remove(HIDDEN_CLASS);
+        globalThis._ytWatchedHider?.scheduleSearchBulkRefresh?.();
       }
     }
 
@@ -1022,6 +1023,7 @@
     const previewVideoIds = [];
     let visibleCount = 0;
     let exactHiddenCount = 0;
+    let visibilityChanged = false;
 
     for (const card of cards) {
       const channel = getChannelIdentityFromCard(card);
@@ -1044,8 +1046,13 @@
       }
       if (shouldShow) visibleCount += 1;
       if (!exactMatch) exactHiddenCount += 1;
-      card.classList.toggle(HIDDEN_CLASS, !shouldShow && !(exactMatch && state.temporaryRevealActive));
+      const hidden = !shouldShow && !(exactMatch && state.temporaryRevealActive);
+      if (card.classList.contains(HIDDEN_CLASS) !== hidden) {
+        card.classList.toggle(HIDDEN_CLASS, hidden);
+        visibilityChanged = true;
+      }
     }
+    if (visibilityChanged) globalThis._ytWatchedHider?.scheduleSearchBulkRefresh?.();
 
     state.counts = counts;
     state.previewVideoIds = previewVideoIds;
@@ -1447,12 +1454,9 @@
   }
 
   function clearHiddenClasses() {
-    for (
-      const element of
-      document.querySelectorAll?.(`.${HIDDEN_CLASS}`) || []
-    ) {
-      element.classList.remove(HIDDEN_CLASS);
-    }
+    const hiddenCards = document.querySelectorAll?.(`.${HIDDEN_CLASS}`) || [];
+    for (const card of hiddenCards) card.classList.remove(HIDDEN_CLASS);
+    if (hiddenCards.length) globalThis._ytWatchedHider?.scheduleSearchBulkRefresh?.();
   }
 
   function removePanel() {
