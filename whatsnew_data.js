@@ -3,6 +3,14 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.64.3",
+    "date": "2026-11-27",
+    "summary": "",
+    "points": [
+      "再生ページなどで「キューに追加」の左端が、下に並ぶ動画のサムネイルより少し右にずれていたのを揃えました。"
+    ]
+  },
+  {
     "version": "1.64.2",
     "date": "2026-11-27",
     "summary": "",

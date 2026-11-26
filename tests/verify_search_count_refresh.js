@@ -69,7 +69,7 @@ function verifySpacing() {
   const margin = selector => declarations(selector)?.match(/\bmargin:\s*([^;]+);/)?.[1];
   assert.equal(margin('.ywh-action'), '8px 8px 12px 0');
   assert.equal(margin('.ywh-action--queue[data-ywh-action-context="search"]'), margin('.ywh-action'));
-  assert.equal(margin('.ywh-action--queue'), '8px 12px 12px');
+  assert.equal(margin('.ywh-action--queue'), margin('.ywh-action'));
   assert.equal(margin('.ywh-action[data-ywh-action-context="channel"]'), '0');
 }
 
