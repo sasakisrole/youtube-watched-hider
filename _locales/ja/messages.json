@@ -876,7 +876,7 @@
     "message": "$1件の表示中動画を「後で見る」に追加します。\nメニューが順次開閉します。続行しますか？"
   },
   "content_queueLabel": {
-    "message": "⏭ キューに追加 ($1)"
+    "message": "キューに追加 $1"
   },
   "content_stopping": {
     "message": "中止中..."
@@ -906,7 +906,7 @@
     "message": "追加できませんでした。再試行"
   },
   "content_watchLaterLabel": {
-    "message": "後で見る ($1)"
+    "message": "後で見る $1"
   },
   "content_watchLaterProgress": {
     "message": "追加中 $1/$2（クリックで中止）"
@@ -918,10 +918,10 @@
     "message": " / $1件失敗"
   },
   "content_queueUnwatchedLabel": {
-    "message": "⏭ 未再生をキューに追加 ($1)"
+    "message": "未再生をキューに追加 $1"
   },
   "content_watchLaterUnwatchedLabel": {
-    "message": "未再生を後で見る ($1)"
+    "message": "未再生を後で見る $1"
   },
   "content_queueUnwatchedConfirm": {
     "message": "表示中の行のうち未再生の$1件をキューに追加します。\nプレイリストの続きは、下へスクロールして読み込むと対象に加わります。\n処理中YouTubeのメニューが順次開閉します。続行しますか？"
@@ -1254,7 +1254,7 @@
     "message": "完全一致: オフ"
   },
   "officialExactToggleOn": {
-    "message": "完全一致: オン（$1件非表示）"
+    "message": "完全一致: オン $1件非表示"
   },
   "officialExactChannelHidden": {
     "message": "完全一致で非表示"

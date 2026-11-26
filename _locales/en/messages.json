@@ -876,7 +876,7 @@
     "message": "Add to Watch Later? Visible videos: $1.\nMenus will open and close during processing. Continue?"
   },
   "content_queueLabel": {
-    "message": "⏭ Add to queue ($1)"
+    "message": "Add to queue $1"
   },
   "content_stopping": {
     "message": "Stopping..."
@@ -906,7 +906,7 @@
     "message": "Couldn't add. Try again"
   },
   "content_watchLaterLabel": {
-    "message": "Watch Later ($1)"
+    "message": "Watch Later $1"
   },
   "content_watchLaterProgress": {
     "message": "Adding $1/$2 (click to stop)"
@@ -918,10 +918,10 @@
     "message": " / $1 failed"
   },
   "content_queueUnwatchedLabel": {
-    "message": "⏭ Queue unwatched ($1)"
+    "message": "Queue unwatched $1"
   },
   "content_watchLaterUnwatchedLabel": {
-    "message": "Unwatched to Watch Later ($1)"
+    "message": "Unwatched to Watch Later $1"
   },
   "content_queueUnwatchedConfirm": {
     "message": "Add to queue? Unwatched videos among the loaded rows: $1.\nScroll down to load more of the playlist and include them.\nYouTube menus will open and close during processing. Continue?"
@@ -1254,7 +1254,7 @@
     "message": "Exact match: Off"
   },
   "officialExactToggleOn": {
-    "message": "Exact match: On ($1 hidden)"
+    "message": "Exact match: On $1 hidden"
   },
   "officialExactChannelHidden": {
     "message": "Hidden by exact match"

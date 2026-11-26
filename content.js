@@ -2719,37 +2719,57 @@ window._ytWatchedHider = (() => {
     removeBulkButtonBarIfEmpty();
   }
 
-  function getBulkButtonStyle(kind, context) {
-    const isQueue = kind === 'queue';
-    const margin = context === 'channel' ? '0' : (isQueue ? '8px 12px 12px' : '8px 8px 12px 0');
-    return [
-      'display:inline-block',
-      'box-sizing:border-box',
-      `margin:${margin}`,
-      'padding:8px 14px',
-      `background:${isQueue ? '#ff4444' : '#1565c0'}`,
-      'color:#fff',
-      'border:none',
-      'border-radius:18px',
-      'cursor:pointer',
-      'font-size:13px',
-      'font-weight:500',
-      'font-family:Roboto, Arial, sans-serif',
-      'line-height:1.2',
-      'width:auto',
-      'height:auto',
-      'max-height:40px',
-      'min-height:32px',
-      'max-width:calc(100% - 24px)',
-      'flex:0 0 auto',
-      'align-self:flex-start',
-      'white-space:nowrap',
-      'overflow:hidden',
-      'text-overflow:ellipsis',
-      // YouTubeの関連動画/チャンネルグリッドが display:grid のときに
-      // 0px のimplicit cellへ押し込まれて見えなくなるのを防ぐ。
-      'grid-column:1 / -1'
-    ].join(';') + ';';
+  function styleActionButton(button, kind, context) {
+    button.className = 'ywh-action ywh-action--' + kind;
+    button.dataset.ywhActionContext = context;
+  }
+
+  function createActionButtonIcon(name) {
+    const paths = {
+      filter: 'M22 3H2l8 9.46V19l4 2v-8.54L22 3z',
+      'chevrons-down': 'm7 6 5 5 5-5M7 13l5 5 5-5',
+      'list-plus': 'M11 12H3m13-6H3m8 12H3m15-9v6m-3-3h6',
+      clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-16v6l4 2',
+      check: 'm20 6-11 11-5-5',
+    };
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'ywh-action__icon');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', paths[name]);
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function setActionButtonLabel(button, icon, label, { state = 'ready', counted = false } = {}) {
+    if (button.dataset.ywhActionState !== state) button.dataset.ywhActionState = state;
+    if (button.dataset.ywhActionIcon === icon && button.textContent === label) return;
+    const text = document.createElement('span');
+    text.className = 'ywh-action__label';
+    if (counted) {
+      label.split(/(\d+(?:\/\d+)?)/).forEach((part, index) => {
+        if (!part) return;
+        if (index % 2 === 0) {
+          text.appendChild(document.createTextNode(part));
+        } else {
+          const count = document.createElement('span');
+          count.className = 'ywh-action__count';
+          count.textContent = part;
+          text.appendChild(count);
+        }
+      });
+    } else {
+      text.textContent = label;
+    }
+    button.replaceChildren(createActionButtonIcon(icon), text);
+    button.dataset.ywhActionIcon = icon;
   }
 
   function isChipBarHost(el) {
@@ -2969,13 +2989,11 @@ window._ytWatchedHider = (() => {
     const context = queueButtonContext || getBulkPageContext();
     const count = displayCount ?? findQueueableCards(context).length;
     const label = context === 'playlist'
-      ? contentMessage('content_queueUnwatchedLabel', `⏭ 未再生をキューに追加 (${count})`, [count])
-      : contentMessage('content_queueLabel', `⏭ キューに追加 (${count})`, [count]);
-    if (queueAllBtn.textContent !== label) queueAllBtn.textContent = label;
+      ? contentMessage('content_queueUnwatchedLabel', `未再生をキューに追加 ${count}`, [count])
+      : contentMessage('content_queueLabel', `キューに追加 ${count}`, [count]);
+    setActionButtonLabel(queueAllBtn, 'list-plus', label, { counted: true });
     const disabled = count === 0;
     if (queueAllBtn.disabled !== disabled) queueAllBtn.disabled = disabled;
-    const opacity = disabled ? '0.5' : '1';
-    if (queueAllBtn.style.opacity !== opacity) queueAllBtn.style.opacity = opacity;
   }
 
   async function onQueueAllClick(event) {
@@ -2983,7 +3001,7 @@ window._ytWatchedHider = (() => {
     if (context === 'search' && (!event?.isTrusted || watchLaterInProgress || searchWatchLaterSingleInProgress)) return;
     if (queueInProgress) {
       queueAbort = true;
-      if (queueAllBtn) queueAllBtn.textContent = contentMessage('content_stopping', '中止中...');
+      if (queueAllBtn) setActionButtonLabel(queueAllBtn, 'list-plus', contentMessage('content_stopping', '中止中...'), { state: 'stopping' });
       return;
     }
     const page = capturePageState();
@@ -3003,14 +3021,15 @@ window._ytWatchedHider = (() => {
       if (!confirm(buildBulkConfirmMessage('queue', cards.length, context))) return;
       started = true;
 
-      if (queueAllBtn) queueAllBtn.style.background = '#888';
+      queueAllBtn.dataset.ywhActionState = 'progress';
 
       if (context === 'watch') {
         // Seed the queue with the currently playing video first, so related
         // videos get appended AFTER it (otherwise YouTube starts a new queue
         // with the first added video placed above the current one).
         try {
-          if (queueAllBtn) queueAllBtn.textContent = contentMessage('content_queueCurrent', '現在の動画をキューに追加中...');
+          const label = contentMessage('content_queueCurrent', '現在の動画をキューに追加中...');
+          setActionButtonLabel(queueAllBtn, 'list-plus', label, { state: 'progress' });
           await seedQueueWithCurrentVideo(getCurrentVideoId(), page, () => current() && !queueAbort);
           if (!current() || queueAbort) return;
           await sleep(200);
@@ -3026,7 +3045,8 @@ window._ytWatchedHider = (() => {
         if (!isCardPageCurrent(card, videoId, page)) { failed++; continue; }
         if (context === 'search' && !isSearchWatchLaterVisible(card)) continue;
         if (!queueAllBtn) break;
-        queueAllBtn.textContent = contentMessage('content_queueProgress', `追加中 ${i + 1}/${cards.length}(クリックで中止)`, [i + 1, cards.length]);
+        const label = contentMessage('content_queueProgress', `追加中 ${i + 1}/${cards.length}(クリックで中止)`, [i + 1, cards.length]);
+        setActionButtonLabel(queueAllBtn, 'list-plus', label, { state: 'progress', counted: true });
         try {
           const res = await queueOneCard(card, videoId, page, () =>
             current() && !queueAbort && (context !== 'search' || isSearchWatchLaterVisible(card)));
@@ -3044,8 +3064,9 @@ window._ytWatchedHider = (() => {
         queueInProgress = false;
         queueAbort = false;
         if (started && current()) {
-          queueAllBtn.style.background = '#ff4444';
-          queueAllBtn.textContent = contentMessage('content_bulkDone', `完了: ${success}件追加${failed ? ` / ${failed}件失敗` : ''}`, [success, failed ? contentMessage('content_bulkFailures', ` / ${failed}件失敗`, [failed]) : '']);
+          const label = contentMessage('content_bulkDone', `完了: ${success}件追加${failed ? ` / ${failed}件失敗` : ''}`, [success, failed ? contentMessage('content_bulkFailures', ` / ${failed}件失敗`, [failed]) : '']);
+          setActionButtonLabel(queueAllBtn, failed ? 'list-plus' : 'check', label,
+            { state: failed ? 'failed' : 'done', counted: true });
           setTimeout(() => { if (current()) updateQueueButtonLabel(); }, 3000);
         }
       }
@@ -3079,7 +3100,7 @@ window._ytWatchedHider = (() => {
 
     if (queueAllBtn && document.body.contains(queueAllBtn)) {
       if (queueButtonContext !== context) {
-        queueAllBtn.style.cssText = getBulkButtonStyle('queue', context);
+        styleActionButton(queueAllBtn, 'queue', context);
       }
       // Re-position if parent changed (SPA nav, container swap) or first card moved
       if (context === 'channel' || queueAllBtn.parentNode !== firstCard.parentNode || queueAllBtn.nextSibling !== queueAnchor) {
@@ -3097,7 +3118,7 @@ window._ytWatchedHider = (() => {
     // Wrap button in a container with fixed styling to isolate from parent layout
     queueAllBtn = document.createElement('button');
     queueAllBtn.id = 'yt-watched-hider-queue-all';
-    queueAllBtn.style.cssText = getBulkButtonStyle('queue', context);
+    styleActionButton(queueAllBtn, 'queue', context);
     queueAllBtn.addEventListener('click', onQueueAllClick);
     insertBulkButton(queueAllBtn, context, queueAnchor, 'queue');
     queueButtonContext = context;
@@ -3170,20 +3191,20 @@ window._ytWatchedHider = (() => {
       button = document.createElement('button');
       button.id = id;
       button.type = 'button';
-      button.style.cssText = getBulkButtonStyle('loadAll', 'search');
-      button.textContent = searchLoadAllLabel();
+      styleActionButton(button, 'load-all', 'search');
+      setActionButtonLabel(button, 'chevrons-down', searchLoadAllLabel());
       button.setAttribute('aria-live', 'polite');
       bindSearchLoadAllButton(button);
     }
     if (button.parentNode !== anchor.parentNode || button.nextSibling !== anchor) {
       insertBulkButton(button, 'search', anchor, 'loadAll');
     }
-    globalThis._ywhOfficialSearchFilter?.mountExactToggle?.(button, getBulkButtonStyle('exactMatch', 'search'));
+    globalThis._ywhOfficialSearchFilter?.mountExactToggle?.(button, (toggle, label, counted) =>
+      setActionButtonLabel(toggle, 'filter', label, { counted }));
   }
 
   function bindSearchLoadAllButton(button) {
     const readyLabel = button.textContent;
-    const readyStyle = button.style.cssText;
     const cardSelector = [
       SEARCH_WATCH_LATER_CARD_SELECTOR, 'ytd-channel-renderer', 'ytd-playlist-renderer',
       'ytd-radio-renderer', 'ytd-reel-item-renderer', 'ytm-shorts-lockup-view-model',
@@ -3195,8 +3216,7 @@ window._ytWatchedHider = (() => {
       const { page, left, top, timer } = run;
       run = null;
       clearTimeout(timer);
-      button.style.cssText = readyStyle;
-      button.textContent = readyLabel;
+      setActionButtonLabel(button, 'chevrons-down', readyLabel);
       if (isPageStateCurrent(page)) window.scrollTo({ left, top, behavior: 'instant' });
     }
 
@@ -3216,7 +3236,7 @@ window._ytWatchedHider = (() => {
 
       const videoCount = document.querySelector('ytd-search')?.querySelectorAll(SEARCH_WATCH_LATER_CARD_SELECTOR).length ?? 0;
       const label = searchLoadAllLabel(videoCount);
-      if (button.textContent !== label) button.textContent = label;
+      setActionButtonLabel(button, 'chevrons-down', label, { state: 'progress', counted: true });
       window.scrollTo({ left: run.left, top: document.documentElement.scrollHeight, behavior: 'instant' });
       run.timer = setTimeout(step, Math.min(1500, remaining));
     }
@@ -3235,7 +3255,7 @@ window._ytWatchedHider = (() => {
         deadline: performance.now() + 300_000, timer: null,
       };
       // Keep the same button reachable and focused while scrolling away from the bulk actions.
-      button.style.cssText = readyStyle + 'position:fixed;top:70px;right:16px;z-index:2000;';
+      button.dataset.ywhActionState = 'progress';
       step();
     });
   }
@@ -3279,10 +3299,10 @@ window._ytWatchedHider = (() => {
       const videoId = getCardVideoId(card);
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = SEARCH_WATCH_LATER_BUTTON_CLASS;
+      styleActionButton(button, 'watch-later', 'search');
+      button.classList.add(SEARCH_WATCH_LATER_BUTTON_CLASS);
       button.setAttribute('aria-live', 'polite');
-      button.textContent = contentMessage(...searchWatchLaterLabels.ready);
-      button.style.cssText = getBulkButtonStyle('watchLater', 'search');
+      setActionButtonLabel(button, 'clock', contentMessage(...searchWatchLaterLabels.ready));
       button.addEventListener('click', async event => {
         event.preventDefault();
         event.stopPropagation();
@@ -3292,7 +3312,7 @@ window._ytWatchedHider = (() => {
         const current = () => isPageStateCurrent(page) && button.isConnected && getCardVideoId(card) === videoId;
         searchWatchLaterSingleInProgress = true;
         button.disabled = true;
-        button.textContent = contentMessage(...searchWatchLaterLabels.adding);
+        setActionButtonLabel(button, 'clock', contentMessage(...searchWatchLaterLabels.adding), { state: 'progress' });
         let added = false;
         try {
           added = (await watchLaterOneCard(card, videoId, page, current)).ok;
@@ -3301,7 +3321,8 @@ window._ytWatchedHider = (() => {
         } finally {
           searchWatchLaterSingleInProgress = false;
           if (current()) {
-            button.textContent = contentMessage(...searchWatchLaterLabels[added ? 'added' : 'failed']);
+            const label = contentMessage(...searchWatchLaterLabels[added ? 'added' : 'failed']);
+            setActionButtonLabel(button, added ? 'check' : 'clock', label, { state: added ? 'done' : 'failed' });
             button.disabled = added;
           }
         }
@@ -3405,13 +3426,11 @@ window._ytWatchedHider = (() => {
     const context = watchLaterButtonContext || getBulkPageContext({ includeSearch: true });
     const count = displayCount ?? findWatchLaterableCards(context).length;
     const label = context === 'playlist'
-      ? contentMessage('content_watchLaterUnwatchedLabel', `未再生を後で見る (${count})`, [count])
-      : contentMessage('content_watchLaterLabel', `後で見る (${count})`, [count]);
-    if (watchLaterBtn.textContent !== label) watchLaterBtn.textContent = label;
+      ? contentMessage('content_watchLaterUnwatchedLabel', `未再生を後で見る ${count}`, [count])
+      : contentMessage('content_watchLaterLabel', `後で見る ${count}`, [count]);
+    setActionButtonLabel(watchLaterBtn, 'clock', label, { counted: true });
     const disabled = count === 0;
     if (watchLaterBtn.disabled !== disabled) watchLaterBtn.disabled = disabled;
-    const opacity = disabled ? '0.5' : '1';
-    if (watchLaterBtn.style.opacity !== opacity) watchLaterBtn.style.opacity = opacity;
   }
 
   async function onWatchLaterClick(event) {
@@ -3419,7 +3438,7 @@ window._ytWatchedHider = (() => {
     if (context === 'search' && (!event?.isTrusted || queueInProgress || searchWatchLaterSingleInProgress)) return;
     if (watchLaterInProgress) {
       watchLaterAbort = true;
-      if (watchLaterBtn) watchLaterBtn.textContent = contentMessage('content_stopping', '中止中...');
+      if (watchLaterBtn) setActionButtonLabel(watchLaterBtn, 'clock', contentMessage('content_stopping', '中止中...'), { state: 'stopping' });
       return;
     }
     const page = capturePageState();
@@ -3439,7 +3458,7 @@ window._ytWatchedHider = (() => {
       if (!confirm(buildBulkConfirmMessage('watchLater', cards.length, context))) return;
       started = true;
 
-      if (watchLaterBtn) watchLaterBtn.style.background = '#555';
+      watchLaterBtn.dataset.ywhActionState = 'progress';
 
       for (let i = 0; i < cards.length; i++) {
         if (watchLaterAbort || !current()) break;
@@ -3447,7 +3466,8 @@ window._ytWatchedHider = (() => {
         if (!isCardPageCurrent(card, videoId, page)) { failed++; continue; }
         if (context === 'search' && !isSearchWatchLaterVisible(card)) continue;
         if (!watchLaterBtn) break;
-        watchLaterBtn.textContent = contentMessage('content_watchLaterProgress', `追加中 ${i + 1}/${cards.length}（クリックで中止）`, [i + 1, cards.length]);
+        const label = contentMessage('content_watchLaterProgress', `追加中 ${i + 1}/${cards.length}（クリックで中止）`, [i + 1, cards.length]);
+        setActionButtonLabel(watchLaterBtn, 'clock', label, { state: 'progress', counted: true });
         try {
           const res = await watchLaterOneCard(card, videoId, page, () =>
             current() && !watchLaterAbort && (context !== 'search' || isSearchWatchLaterVisible(card)));
@@ -3464,8 +3484,9 @@ window._ytWatchedHider = (() => {
         watchLaterInProgress = false;
         watchLaterAbort = false;
         if (started && current()) {
-          watchLaterBtn.style.background = '#1565c0';
-          watchLaterBtn.textContent = contentMessage('content_bulkDone', `完了: ${success}件追加${failed ? ` / ${failed}件失敗` : ''}`, [success, failed ? contentMessage('content_bulkFailures', ` / ${failed}件失敗`, [failed]) : '']);
+          const label = contentMessage('content_bulkDone', `完了: ${success}件追加${failed ? ` / ${failed}件失敗` : ''}`, [success, failed ? contentMessage('content_bulkFailures', ` / ${failed}件失敗`, [failed]) : '']);
+          setActionButtonLabel(watchLaterBtn, failed ? 'clock' : 'check', label,
+            { state: failed ? 'failed' : 'done', counted: true });
           setTimeout(() => { if (current()) updateWatchLaterButtonLabel(); }, 4000);
         }
       }
@@ -3568,7 +3589,7 @@ window._ytWatchedHider = (() => {
 
     if (watchLaterBtn && document.body.contains(watchLaterBtn)) {
       if (watchLaterButtonContext !== context) {
-        watchLaterBtn.style.cssText = getBulkButtonStyle('watchLater', context);
+        styleActionButton(watchLaterBtn, 'watch-later', context);
       }
       // /watch 以外では先頭カードが動くので再配置
       let moved = false;
@@ -3591,7 +3612,7 @@ window._ytWatchedHider = (() => {
 
     watchLaterBtn = document.createElement('button');
     watchLaterBtn.id = 'yt-watched-hider-watch-later';
-    watchLaterBtn.style.cssText = getBulkButtonStyle('watchLater', context);
+    styleActionButton(watchLaterBtn, 'watch-later', context);
     watchLaterBtn.addEventListener('click', onWatchLaterClick);
     insertBulkButton(watchLaterBtn, context, anchor, 'watchLater');
     watchLaterButtonContext = context;

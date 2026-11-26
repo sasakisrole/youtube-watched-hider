@@ -89,6 +89,7 @@
     visibleCount: 0,
     exactHiddenCount: 0,
     exactToggle: null,
+    setExactToggleLabel: null,
     pendingChannel: null,
     creditCandidates: [],
     creditRelatedVideoIds: new Set(),
@@ -970,25 +971,26 @@
     const enabled = state.settings.exactChannelMatch === true;
     const count = state.exactHiddenCount;
     const label = enabled
-      ? officialMessage('officialExactToggleOn', `完全一致: オン（${count}件非表示）`, [count])
+      ? officialMessage('officialExactToggleOn', `完全一致: オン ${count}件非表示`, [count])
       : officialMessage('officialExactToggleOff', '完全一致: オフ');
-    if (button.textContent !== label) button.textContent = label;
+    state.setExactToggleLabel(button, label, enabled);
     const checked = String(enabled);
     if (button.getAttribute('aria-checked') !== checked) button.setAttribute('aria-checked', checked);
   }
 
-  function mountExactToggle(anchor, style) {
+  function mountExactToggle(anchor, setLabel) {
     const parent = anchor.parentNode;
     if (state.disposed || !isSearchPage() || !parent) return;
     if (!state.exactToggle) {
       const button = document.createElement('button');
       button.id = 'yt-watched-hider-search-exact-match';
       button.type = 'button';
-      button.style.cssText = style;
+      button.className = 'ywh-action ywh-action--exact';
       button.setAttribute('role', 'switch');
       button.setAttribute('aria-label', officialMessage('officialExactChannelMatch', '完全一致（検索語と同じチャンネル名のみ）'));
       addTrustedListener(button, 'click', toggleExactChannelMatch);
       state.exactToggle = button;
+      state.setExactToggleLabel = setLabel;
       renderExactToggle();
     }
     const button = state.exactToggle;
@@ -1000,6 +1002,7 @@
   function removeExactToggle() {
     state.exactToggle?.remove();
     state.exactToggle = null;
+    state.setExactToggleLabel = null;
   }
 
   function scanSearchResults() {

@@ -106,10 +106,11 @@ function createBulkHarness(initialCards) {
     removeQueueAllButton() {},
     ensureSearchLoadAllButton() {},
   };
+  require('./action_button_harness').install(scope, content);
   loadContent(scope, [
     'getBulkPageContext', 'findBulkActionAnchor', 'getSearchWatchLaterCards',
     'isSearchWatchLaterVisible', 'hasLiveBadge', 'findWatchLaterableCards', 'findQueueableCards',
-    'getBulkButtonStyle', 'insertBulkButton', 'ensureQueueAllButton', 'updateQueueButtonLabel',
+    'insertBulkButton', 'ensureQueueAllButton', 'updateQueueButtonLabel',
     'onQueueBtnMutation', 'onQueueAllClick', 'buildBulkConfirmMessage',
   ], `
     const SEARCH_WATCH_LATER_CARD_SELECTOR = 'ytd-video-renderer, yt-lockup-view-model';
@@ -206,7 +207,7 @@ async function verifyQueue() {
   const queue = scope.document.getElementById('yt-watched-hider-queue-all');
   assert.ok(queue, 'queue bulk button exists on search');
   assert.deepEqual(children.slice(-3), [queue, watchLater, anchor]);
-  assert.match(queue.textContent, /\(2\)$/);
+  assert.match(queue.textContent, / 2$/);
   scope.ensureQueueAllButton();
   assert.equal(scope.document.getElementById(queue.id), queue);
   const targets = Array.from(scope.findWatchLaterableCards('search'), video => video.id);

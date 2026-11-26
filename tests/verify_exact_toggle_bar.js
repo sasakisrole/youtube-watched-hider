@@ -87,6 +87,7 @@ async function openSearch({ showSearchFilter, exactChannelMatch, hideOtherGlobal
     onQueueAllClick() {},
     onWatchLaterClick() {},
   });
+  require('./action_button_harness').install(context, content);
   const observerSource = content.slice(content.indexOf('  observer = new MutationObserver((mutations) => {'),
     content.indexOf('\n  refreshContentObservation();', content.indexOf('  observer = new MutationObserver((mutations) => {')));
   vm.runInNewContext(`
@@ -97,7 +98,7 @@ async function openSearch({ showSearchFilter, exactChannelMatch, hideOtherGlobal
     let queueAllBtn = null, queueInProgress = false, queueButtonContext = null, queueBtnObserver = null;
     let watchLaterBtn = null, watchLaterInProgress = false, watchLaterButtonContext = null, watchLaterBtnObserver = null;
     ${contentFunctions([
-      'contentMessage', 'getBulkButtonStyle', 'getBulkPageContext', 'findBulkActionAnchor', 'insertBulkButton',
+      'contentMessage', 'getBulkPageContext', 'findBulkActionAnchor', 'insertBulkButton',
       'removeBulkButtonBarIfEmpty', 'ensureQueueAllButton', 'onQueueBtnMutation', 'ensureSearchLoadAllButton',
       'searchLoadAllLabel', 'bindSearchLoadAllButton', 'updateQueueButtonLabel', 'findQueueableCards',
       'ensureWatchLaterButton', 'onWatchLaterBtnMutation', 'updateWatchLaterButtonLabel', 'findWatchLaterableCards',
@@ -143,7 +144,7 @@ async function openSearch({ showSearchFilter, exactChannelMatch, hideOtherGlobal
     assertBulkCount(count) {
       for (const buttonId of ['yt-watched-hider-queue-all', 'yt-watched-hider-watch-later']) {
         const button = document.getElementById(buttonId);
-        assert.ok(button.textContent.endsWith(`(${count})`), button.textContent);
+        assert.ok(button.textContent.endsWith(` ${count}`), button.textContent);
         assert.equal(button.disabled, count === 0);
       }
     },
@@ -165,7 +166,7 @@ async function verifySwitch() {
     await r.click(button);
     assert.equal(r.storage.store[settingsKey].exactChannelMatch, true);
     assert.equal(button.getAttribute('aria-checked'), 'true');
-    assert.equal(button.textContent, '完全一致: オン（2件非表示）');
+    assert.equal(button.textContent, '完全一致: オン 2件非表示');
     r.assertBulkCount(1);
     await r.click(button);
     assert.equal(r.storage.store[settingsKey].exactChannelMatch, false);
@@ -190,7 +191,7 @@ async function verifyWithoutPanel(exactChannelMatch, expectedHidden) {
       await r.setPanelVisibility(false);
       assert.equal(r.panel(), null);
       assert.deepEqual(r.hidden(), expectedHidden);
-      assert.equal(r.button().textContent, '完全一致: オン（2件非表示）');
+      assert.equal(r.button().textContent, '完全一致: オン 2件非表示');
       r.assertBulkCount(1);
     }
   } finally { r.cleanup(); }
@@ -204,7 +205,7 @@ async function verifySync() {
     const count = panel.querySelector('[data-exact-hidden-count]');
     await r.click(panelSwitch);
     assert.equal(r.button()?.getAttribute('aria-checked'), 'true');
-    assert.equal(r.button().textContent, 'Exact match: On (2 hidden)');
+    assert.equal(r.button().textContent, 'Exact match: On 2 hidden');
     assert.equal(count.hidden, false);
     assert.equal(count.querySelector('dd').textContent, '2');
     r.assertBulkCount(1);

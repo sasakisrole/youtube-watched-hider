@@ -166,11 +166,12 @@ async function test(name, run) {
       queueInProgress: false, watchLaterInProgress: false,
       queueButtonContext: 'watch', watchLaterButtonContext: 'watch', contentMessage: (_, fallback) => fallback,
     });
+    require('./action_button_harness').install(s, source);
     vm.runInContext(fn('updateQueueButtonLabel') + fn('updateWatchLaterButtonLabel'), s);
     s.applyWatchedDisplaySettings({ dimWatched: true }); s.hideCard(c, c.id);
     s.updateQueueButtonLabel(); s.updateWatchLaterButtonLabel();
-    assert.match(s.queueAllBtn.textContent, /\(1\)/); assert.equal(s.queueAllBtn.disabled, false);
-    assert.match(s.watchLaterBtn.textContent, /\(1\)/); assert.equal(s.watchLaterBtn.disabled, false);
+    assert.match(s.queueAllBtn.textContent, / 1$/); assert.equal(s.queueAllBtn.disabled, false);
+    assert.match(s.watchLaterBtn.textContent, / 1$/); assert.equal(s.watchLaterBtn.disabled, false);
   });
 
   await test('REQ-4 main OFF while watched lookup is pending leaves no dimming', async () => {

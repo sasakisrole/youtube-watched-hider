@@ -202,6 +202,7 @@ async function verifySearchActions() {
       return fallback;
     },
   };
+  require('./action_button_harness').install(scope, read('content.js'));
   const labels = read('content.js').match(/  const searchWatchLaterLabels = \{[^]*?\n  \};/)?.[0];
   assert.ok(labels, 'localized card labels exist');
   vm.runInNewContext(`
@@ -215,7 +216,7 @@ async function verifySearchActions() {
     let watchLaterRunGeneration = 0, watchLaterAbort = false, watchLaterInProgress = false;
     ${labels}
     ${contentFunctions([
-      'getBulkPageContext', 'findBulkActionAnchor', 'getSearchWatchLaterCards', 'getBulkButtonStyle',
+      'getBulkPageContext', 'findBulkActionAnchor', 'getSearchWatchLaterCards',
       'hasLiveBadge', 'isSearchWatchLaterVisible', 'findWatchLaterableCards', 'insertBulkButton',
       'removeBulkButtonBarIfEmpty', 'removeWatchLaterButton', 'removeSearchWatchLaterCardButtons',
       'ensureSearchWatchLaterCardButtons', 'ensureWatchLaterButton', 'updateWatchLaterButtonLabel',
@@ -233,7 +234,7 @@ async function verifySearchActions() {
   const bulk = scope.bulkButton();
   assert.equal(first.type, 'button');
   assert.equal(first.textContent, '後で見る');
-  assert.match(bulk.textContent, /\(2\)$/);
+  assert.match(bulk.textContent, / 2$/);
   scope.ensureWatchLaterButton();
   assert.equal(scope.cardButton(cards[0]), first);
 
@@ -254,7 +255,7 @@ async function verifySearchActions() {
   assert.notEqual(replacement, first);
   assert.equal(first.isConnected, false);
   assert.equal(replacement.textContent, '後で見る');
-  assert.match(bulk.textContent, /\(1\)$/);
+  assert.match(bulk.textContent, / 1$/);
   await bulk.click({ isTrusted: true });
   assert.deepEqual(added, ['first', 'second']);
 

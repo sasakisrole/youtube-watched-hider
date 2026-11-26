@@ -15,7 +15,7 @@ function deferred() {
 function card(id) {
   return { id, isConnected: true, querySelector: () => ({ click() {} }) };
 }
-function button() { return { isConnected: true, style: {}, textContent: 'ready' }; }
+function button() { return { isConnected: true, style: {}, dataset: {}, textContent: 'ready' }; }
 function boot(cards) {
   const actions = [], scope = {
     console, URL, location: { pathname: '/watch', href: 'https://www.youtube.com/watch?v=current' },
@@ -30,12 +30,15 @@ function boot(cards) {
     context: 'channel', confirm: () => true, buildBulkConfirmMessage: () => 'confirm',
     sleep: async () => {}, setTimeout: () => 1, contentMessage: (_key, fallback) => fallback,
     updateQueueButtonLabel() {}, updateWatchLaterButtonLabel() {},
+    clearTimeout() {}, searchWatchLaterRefreshTimer: null, watchLaterButtonContext: null,
+    removeSearchWatchLaterCardButtons() {},
     queueAllBtn: button(), watchLaterBtn: button(),
     queueInProgress: false, watchLaterInProgress: false, queueAbort: false, watchLaterAbort: false,
     queueRunGeneration: 0, watchLaterRunGeneration: 0,
     document: { querySelectorAll: () => [], body: { click() {} } },
   };
   vm.createContext(scope);
+  require('./action_button_harness').install(scope, source);
   const lifecycle = source.match(/  \/\/ Page response lifecycle: begin[^]*?  \/\/ Page response lifecycle: end/);
   vm.runInContext(lifecycle ? lifecycle[0] : 'let pageGeneration = 0;', scope);
   vm.runInContext(fn('cancelBulkOperations') + fn('onQueueAllClick') + fn('onWatchLaterClick'), scope);

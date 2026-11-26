@@ -84,8 +84,9 @@ function boot() {
     clearTimeout: id => timeouts.delete(id),
   };
   vm.createContext(scope);
+  require('./action_button_harness').install(scope, source);
   const names = ['hasLiveBadge', 'findQueueableCards', 'findWatchLaterableCards', 'findWatchLaterAnchor',
-    'getWatchBulkButtonSnapshot', 'findBulkActionAnchor', 'getBulkButtonStyle', 'isChipBarHost',
+    'getWatchBulkButtonSnapshot', 'findBulkActionAnchor', 'isChipBarHost',
     'ensureChannelBulkButtonBar', 'insertBulkButton', 'removeBulkButtonBarIfEmpty',
     'removeQueueAllButton', 'removeWatchLaterButton', 'updateQueueButtonLabel', 'updateWatchLaterButtonLabel',
     'ensureQueueAllButton', 'ensureWatchLaterButton', 'onQueueBtnMutation', 'onWatchLaterBtnMutation',
@@ -156,8 +157,8 @@ test('REQ-6 additions, removals, hidden sections and recycled hrefs catch up wit
   const h = boot(); const one = h.add('one'); h.scope.startRecoPolling();
   function settle(queue, later) {
     for (let i = 0; i < 5; i++) h.tick();
-    assert(h.scope.queueAllBtn.textContent.endsWith(`(${queue})`), `expected queue ${queue}, got ${h.scope.queueAllBtn.textContent}`);
-    assert(h.scope.watchLaterBtn.textContent.endsWith(`(${later})`), `expected later ${later}, got ${h.scope.watchLaterBtn.textContent}`);
+    assert(h.scope.queueAllBtn.textContent.endsWith(` ${queue}`), `expected queue ${queue}, got ${h.scope.queueAllBtn.textContent}`);
+    assert(h.scope.watchLaterBtn.textContent.endsWith(` ${later}`), `expected later ${later}, got ${h.scope.watchLaterBtn.textContent}`);
     assert.equal(h.scope.queueAllBtn.disabled, queue === 0);
     assert.equal(h.scope.watchLaterBtn.disabled, later === 0);
   }
@@ -176,8 +177,8 @@ test('GUARD-2 counts match fresh action targets, retaining all existing exclusio
   h.add('movieHidden', { dataset: { movieHidden: 'true' } });
   const styleHidden = h.add('styleHidden'); styleHidden.style.display = 'none'; h.add('');
   h.ensure();
-  assert(h.scope.queueAllBtn.textContent.endsWith(`(${h.scope.findQueueableCards('watch').length})`));
-  assert(h.scope.watchLaterBtn.textContent.endsWith(`(${h.scope.findWatchLaterableCards('watch').length})`));
+  assert(h.scope.queueAllBtn.textContent.endsWith(` ${h.scope.findQueueableCards('watch').length}`));
+  assert(h.scope.watchLaterBtn.textContent.endsWith(` ${h.scope.findWatchLaterableCards('watch').length}`));
   assert.equal(h.scope.findWatchLaterableCards('watch').length, 2);
   assert.equal(h.scope.findQueueableCards('watch').length, 5);
 });
@@ -214,7 +215,7 @@ test('GUARD-3 same-URL navigation, URL changes and detached anchors invalidate t
     const next = h.add('next');
     if (mode === 'detach') old.remove(); else h.navigate(mode === 'same');
     h.ensure(); assert.equal(h.scope.watchLaterBtn.nextSibling, next);
-    assert(h.scope.watchLaterBtn.textContent.endsWith('(1)'));
+    assert(h.scope.watchLaterBtn.textContent.endsWith(' 1'));
   }
 });
 test('GUARD-4 channel and playlist placement/order and in-progress labels remain intact', () => {

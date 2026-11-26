@@ -54,6 +54,7 @@ function boot(locale) {
     return message.replace(/\$(\d+)/g, (_, n) => values[n - 1]);
   } };
   vm.createContext(scope);
+  require('./action_button_harness').install(scope, source);
   require('./page_lifecycle_harness').install(scope, source);
   vm.runInContext(`
     let contextInvalidated = false, harvestMode = true;

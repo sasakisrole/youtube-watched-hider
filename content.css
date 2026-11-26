@@ -6,3 +6,173 @@
 [data-watched-dimmed="true"]:hover {
   opacity: 1 !important;
 }
+
+.ywh-action {
+  --ywh-action-bg: #f2f2f2;
+  --ywh-action-fg: #0f0f0f;
+  --ywh-action-border: #e0e0e0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  margin: 8px 8px 12px 0;
+  padding: 8px 14px;
+  width: auto;
+  height: 36px;
+  max-width: calc(100% - 24px);
+  flex: 0 0 auto;
+  align-self: flex-start;
+  /* Span implicit columns in YouTube's related-video grid. */
+  grid-column: 1 / -1;
+  background-color: var(--ywh-action-bg);
+  color: var(--ywh-action-fg);
+  border: 1px solid var(--ywh-action-border);
+  border-radius: 8px;
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.ywh-action--queue {
+  --ywh-action-bg: #fbeaea;
+  --ywh-action-fg: #a12a2a;
+  --ywh-action-border: #f0c9c9;
+  margin: 8px 12px 12px;
+}
+
+.ywh-action--watch-later {
+  --ywh-action-bg: #e8eff9;
+  --ywh-action-fg: #1f4f96;
+  --ywh-action-border: #c8d8f0;
+}
+
+.ywh-action--exact[aria-checked="true"] {
+  --ywh-action-bg: #2f5aa8;
+  --ywh-action-fg: #fff;
+  --ywh-action-border: #2f5aa8;
+}
+
+.ywh-action[data-ywh-action-state="progress"] {
+  --ywh-action-bg: #f2f2f2;
+  --ywh-action-fg: #0f0f0f;
+  --ywh-action-border: #e0e0e0;
+}
+
+.ywh-action[data-ywh-action-state="stopping"] {
+  --ywh-action-bg: #e8eff9;
+  --ywh-action-fg: #1f4f96;
+  --ywh-action-border: #c8d8f0;
+}
+
+.ywh-action[data-ywh-action-state="done"] {
+  --ywh-action-bg: #e7f4ea;
+  --ywh-action-fg: #256b35;
+  --ywh-action-border: #c4e3cc;
+}
+
+.ywh-action[data-ywh-action-state="failed"] {
+  --ywh-action-bg: #fbeaea;
+  --ywh-action-fg: #a12a2a;
+  --ywh-action-border: #f0c9c9;
+}
+
+html[dark] .ywh-action {
+  --ywh-action-bg: #272727;
+  --ywh-action-fg: #f1f1f1;
+  --ywh-action-border: #3a3a3a;
+}
+
+html[dark] .ywh-action--queue {
+  --ywh-action-bg: #3a2020;
+  --ywh-action-fg: #f2b8b8;
+  --ywh-action-border: #5a2e2e;
+}
+
+html[dark] .ywh-action--watch-later {
+  --ywh-action-bg: #1c2a44;
+  --ywh-action-fg: #b5cdf3;
+  --ywh-action-border: #2c4168;
+}
+
+html[dark] .ywh-action--exact[aria-checked="true"] {
+  --ywh-action-bg: #8fb0ea;
+  --ywh-action-fg: #0f1a30;
+  --ywh-action-border: #8fb0ea;
+}
+
+html[dark] .ywh-action[data-ywh-action-state="progress"] {
+  --ywh-action-bg: #272727;
+  --ywh-action-fg: #f1f1f1;
+  --ywh-action-border: #3a3a3a;
+}
+
+html[dark] .ywh-action[data-ywh-action-state="stopping"] {
+  --ywh-action-bg: #1c2a44;
+  --ywh-action-fg: #b5cdf3;
+  --ywh-action-border: #2c4168;
+}
+
+html[dark] .ywh-action[data-ywh-action-state="done"] {
+  --ywh-action-bg: #1f3326;
+  --ywh-action-fg: #a8dcb5;
+  --ywh-action-border: #2e5038;
+}
+
+html[dark] .ywh-action[data-ywh-action-state="failed"] {
+  --ywh-action-bg: #3a2020;
+  --ywh-action-fg: #f2b8b8;
+  --ywh-action-border: #5a2e2e;
+}
+
+.ywh-action[data-ywh-action-context="channel"] {
+  margin: 0;
+}
+
+.ywh-action--load-all[data-ywh-action-state="progress"] {
+  position: fixed;
+  top: 70px;
+  right: 16px;
+  z-index: 2000;
+}
+
+.ywh-action:not(:disabled):hover {
+  background-color: color-mix(in srgb, var(--ywh-action-bg) 92%, black);
+}
+
+.ywh-action:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.ywh-action:disabled[data-ywh-action-state="ready"] {
+  opacity: 0.5;
+}
+
+.ywh-action__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ywh-action__count {
+  opacity: .75;
+}
+
+.ywh-action__icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.ywh-search-watch-later-card {
+  height: 28px;
+  font-size: 12px;
+}
+
+.ywh-search-watch-later-card .ywh-action__icon {
+  width: 14px;
+  height: 14px;
+}
