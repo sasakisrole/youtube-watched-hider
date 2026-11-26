@@ -228,9 +228,19 @@
       .trim();
   }
 
+  // NFKC leaves typographic quotes, middle dots and dashes distinct, so names that
+  // differ only by those variants (Pe'z / Pe’z) are folded before the exact match.
+  function normalizeExactChannelName(value) {
+    return normalizeText(value)
+      .replace(/[‘’‛′´`]/g, "'")
+      .replace(/[“”‟″]/g, '"')
+      .replace(/[·•‧∙⋅]/g, '・')
+      .replace(/[‐-―−]/g, '-');
+  }
+
   function matchesExactChannelName(channelName, query) {
-    const normalizedQuery = normalizeText(query);
-    return Boolean(normalizedQuery) && normalizeText(channelName) === normalizedQuery;
+    const normalizedQuery = normalizeExactChannelName(query);
+    return Boolean(normalizedQuery) && normalizeExactChannelName(channelName) === normalizedQuery;
   }
 
   function normalizeCreditAliases(values) {

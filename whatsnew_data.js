@@ -3,6 +3,14 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.64.2",
+    "date": "2026-11-27",
+    "summary": "",
+    "points": [
+      "検索の「完全一致」で、アポストロフィ（' と ’）、中黒（・ と ·）、ハイフン（- と –）の表記ゆれを同じ名前として扱うようにしました。"
+    ]
+  },
+  {
     "version": "1.64.1",
     "date": "2026-11-27",
     "summary": "",
