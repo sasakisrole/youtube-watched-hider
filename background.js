@@ -4064,15 +4064,18 @@ async function scanWatchLater({ maxPages } = {}) {
   };
 }
 
-// Badge cache: only positive membership and a refresh timestamp live in session storage.
-const WL_BADGE_TTL_MS = 10 * 60 * 1000;
+// Badge cache: only positive membership and a refresh timestamp, kept in
+// chrome.storage.local so marks show right after a browser restart. It is a copy of
+// YouTube's list, so it is dropped when the badges are switched off.
+const WL_BADGE_TTL_MS = 60 * 60 * 1000;
+const WL_BADGE_KEY_PREFIX = 'watchLaterBadges.v1.';
 const WL_BADGE_RETRY_MS = 60 * 1000;
 const watchLaterBadgeRefreshes = new Map();
 let watchLaterBadgeCacheQueue = Promise.resolve();
 
 function watchLaterBadgeKey({ authUser, accountKey }) {
   if (!/^\d+$/.test(authUser) || !accountKey) return null;
-  return 'watchLaterBadges.v1.' + authUser + '.' + encodeURIComponent(accountKey);
+  return WL_BADGE_KEY_PREFIX + authUser + '.' + encodeURIComponent(accountKey);
 }
 
 async function watchLaterBadgesEnabled() {
@@ -4087,7 +4090,7 @@ function withWatchLaterBadgeCache(operation) {
 }
 
 async function readWatchLaterBadgeCache(key) {
-  return (await chrome.storage.session.get(key))[key];
+  return (await chrome.storage.local.get(key))[key];
 }
 
 async function refreshWatchLaterBadgeCache(key, tabId, documentId, edits) {
@@ -4107,7 +4110,7 @@ async function refreshWatchLaterBadgeCache(key, tabId, documentId, edits) {
     const usable = result.success && (!result.partial || result.rows.length > 0);
     const delay = usable ? WL_BADGE_TTL_MS : WL_BADGE_RETRY_MS;
     const entry = { videoIds: [...ids], refreshAfter: Date.now() + delay };
-    await chrome.storage.session.set({ [key]: entry });
+    await chrome.storage.local.set({ [key]: entry });
     broadcastToYouTubeTabs({ type: 'WATCH_LATER_BADGES_CHANGED' });
     return entry;
   });
@@ -4124,13 +4127,26 @@ async function updateWatchLaterBadgeCache(account, videoId, added) {
     if (ids.has(videoId) === added) return;
     if (added) ids.add(videoId);
     else ids.delete(videoId);
-    await chrome.storage.session.set({
+    await chrome.storage.local.set({
       [key]: { videoIds: [...ids], refreshAfter: cached?.refreshAfter || 0 },
     });
     // Each receiver looks up its own account. Never broadcast playlist contents.
     broadcastToYouTubeTabs({ type: 'WATCH_LATER_BADGES_CHANGED' });
   });
 }
+
+async function clearWatchLaterBadgeCache() {
+  const all = await chrome.storage.local.get(null);
+  const keys = Object.keys(all || {}).filter(key => key.startsWith(WL_BADGE_KEY_PREFIX));
+  if (keys.length) await chrome.storage.local.remove(keys);
+}
+
+// Queued behind any in-flight write, which itself rechecks the setting first.
+chrome.storage.onChanged?.addListener((changes, area) => {
+  if (area === 'local' && changes.showWatchLaterBadge?.newValue === false) {
+    withWatchLaterBadgeCache(clearWatchLaterBadgeCache).catch(() => {});
+  }
+});
 
 async function handleWatchLaterBadgeMessage(message, sender) {
   const tabId = sender.tab?.id;

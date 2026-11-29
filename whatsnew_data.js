@@ -3,6 +3,14 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.67.0",
+    "date": "2026-11-30",
+    "summary": "",
+    "points": [
+      "「後で見る」の印に使う一覧を、Chrome を閉じても残るように保存します。起動直後から前回の印が表示され、YouTube からの読み直しは1時間ごとになります。印をオフにすると保存した一覧を消去します。"
+    ]
+  },
+  {
     "version": "1.66.0",
     "date": "2026-11-30",
     "summary": "",

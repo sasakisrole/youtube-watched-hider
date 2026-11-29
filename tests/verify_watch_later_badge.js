@@ -101,6 +101,7 @@ const more = { continuationItemRenderer: { continuationEndpoint: { continuationC
 function setup(ja) {
   const tabs = new Map();
   const storage = { watchLaterFingerprint: [{ videoId: C, setVideoId: 'sentinel' }] };
+  const local = { showWatchLaterBadge: true };
   const dbLookups = [], proxyCalls = [], broadcasts = [], writes = [];
   let enabled = true, now = 10_000, removeStatus = 'STATUS_SUCCEEDED', hold;
   const worker = vm.createContext({
@@ -108,10 +109,17 @@ function setup(ja) {
     Date: { now: () => now },
     storageLocalGet: async () => ({ showWatchLaterBadge: enabled }),
     sendToOffscreenDb: async (...args) => { dbLookups.push(args); throw new Error('DB is unavailable'); },
-    chrome: { storage: { session: {
-      async get(key) { return { [key]: structuredClone(storage[key]) }; },
-      async set(values) { writes.push(...Object.keys(values)); Object.assign(storage, structuredClone(values)); },
-    } } },
+    chrome: { storage: {
+      session: {
+        async get(key) { return { [key]: structuredClone(storage[key]) }; },
+        async set(values) { writes.push(...Object.keys(values)); Object.assign(storage, structuredClone(values)); },
+      },
+      local: {
+        async get(key) { return key === null ? structuredClone(local) : { [key]: structuredClone(local[key]) }; },
+        async set(values) { writes.push(...Object.keys(values)); Object.assign(local, structuredClone(values)); },
+        async remove(keys) { for (const key of keys) delete local[key]; },
+      },
+    } },
     broadcastToYouTubeTabs(message) {
       broadcasts.push(message);
       for (const tab of tabs.values()) tab.receive(message);
@@ -224,7 +232,9 @@ function setup(ja) {
     addTab, storage, dbLookups, proxyCalls, broadcasts, writes, remove,
     state: () => vm.runInContext('JSON.stringify([lastWatchLaterScan, lastWatchLaterFingerprint])', worker),
     setEnabled(value) { enabled = value; },
-    ageCache() { now += 11 * 60_000; },
+    local,
+    run: code => vm.runInContext(code, worker),
+    ageCache() { now += 61 * 60_000; },
     setRemoveStatus(status) { removeStatus = status; },
     holdRefresh() { let resume; hold = new Promise(resolve => { resume = resolve; }); return resume; },
   };
@@ -339,7 +349,7 @@ const cases = {
     assert.deepEqual(app.dbLookups, []);
     assert.deepEqual(app.proxyCalls.map(entry => entry.type), ['FETCH_PLAYLIST_HTML', 'FETCH_INNERTUBE_BROWSE']);
     assert.equal(app.writes.length, 1);
-    const stored = app.storage[app.writes[0]];
+    const stored = app.local[app.writes[0]];
     assert.deepEqual(Object.keys(stored).sort(), ['refreshAfter', 'videoIds']);
     assert.deepEqual(stored.videoIds, [A]);
   },
@@ -368,6 +378,21 @@ const cases = {
     const before = app.proxyCalls.length;
     assert.equal((await tab.send({ type: 'GET_WATCH_LATER_BADGES' })).success, false);
     assert.equal(app.proxyCalls.length, before, 'worker rechecks settings before issuing a read');
+  },
+  async 'REQ-7'() {
+    // Persisted across restarts in local storage, and dropped when switched off.
+    const app = setup(ja);
+    const member = makeCard('ytd-video-renderer', A);
+    const tab = app.addTab(1, '/results', 'Alice', [member], [row(A)]);
+    tab.toggle(true);
+    await drain();
+    const keys = () => Object.keys(app.local).filter(key => key.startsWith('watchLaterBadges.v1.'));
+    assert.equal(keys().length, 1, 'badge ids are written to chrome.storage.local');
+    assert.deepEqual(app.local[keys()[0]].videoIds, [A]);
+    app.setEnabled(false);
+    await app.run('clearWatchLaterBadgeCache()');
+    assert.equal(keys().length, 0, 'switching off removes the stored ids');
+    assert.equal(app.local.showWatchLaterBadge, true, 'other settings are kept');
   },
   async 'REQ-6'() {
     assert.match(read('popup.html'), /data-i18n="popup_showWatchLaterBadge"/);
