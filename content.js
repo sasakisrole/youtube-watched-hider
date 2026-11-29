@@ -3183,6 +3183,8 @@ window._ytWatchedHider = (() => {
   const WATCH_LATER_BADGE_CLASS = 'ywh-watch-later-badge';
   const HOME_WATCH_LATER_CARD_SELECTOR = 'ytd-rich-item-renderer, yt-lockup-view-model';
   const WATCH_LATER_BADGE_HOST = '#meta, .yt-lockup-view-model__metadata, .yt-lockup-view-model-wiz__metadata';
+  const WATCH_LATER_BADGE_THUMBNAIL = 'yt-thumbnail-view-model, ytd-thumbnail';
+  const WATCH_LATER_FRAME_CLASS = 'ywh-watch-later-frame';
   const watchLaterBadges = new Map();
   let watchLaterBadgeEnabled = false;
   let watchLaterBadgeAccount = null;
@@ -3212,12 +3214,21 @@ window._ytWatchedHider = (() => {
       const badge = document.createElement('span');
       badge.className = 'ywh-action ywh-action--watch-later ' + WATCH_LATER_BADGE_CLASS;
       setActionButtonLabel(badge, 'clock', contentMessage('content_watchLaterBadge', '後で見る済み'));
-      const metadata = card.querySelector(WATCH_LATER_BADGE_HOST);
-      (metadata && !metadata.closest('a') ? metadata : card).appendChild(badge);
+      // On the thumbnail itself: a badge below the metadata sat right above the next
+      // row's thumbnail and read as belonging to that video.
+      const thumbnail = card.querySelector(WATCH_LATER_BADGE_THUMBNAIL);
+      if (thumbnail) {
+        thumbnail.classList.add(WATCH_LATER_FRAME_CLASS);
+        thumbnail.appendChild(badge);
+      } else {
+        const metadata = card.querySelector(WATCH_LATER_BADGE_HOST);
+        (metadata && !metadata.closest('a') ? metadata : card).appendChild(badge);
+      }
       watchLaterBadges.set(card, badge);
     }
     for (const [card, badge] of watchLaterBadges) {
       if (retained.has(card)) continue;
+      badge.parentElement?.classList.remove(WATCH_LATER_FRAME_CLASS);
       badge.remove();
       watchLaterBadges.delete(card);
     }
