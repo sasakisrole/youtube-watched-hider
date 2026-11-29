@@ -210,7 +210,7 @@ html[dark] .ywh-action[data-ywh-action-state="failed"] {
   position: absolute;
   inset: 0;
   z-index: 2;
-  border: 3px solid #2f5aa8;
+  border: 5px solid #2f5aa8;
   border-radius: inherit;
   pointer-events: none;
 }

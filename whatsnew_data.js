@@ -3,6 +3,14 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.65.2",
+    "date": "2026-11-30",
+    "summary": "",
+    "points": [
+      "「後で見る」の印の枠を太くし、ひと目で分かるようにしました。"
+    ]
+  },
+  {
     "version": "1.65.1",
     "date": "2026-11-30",
     "summary": "",
