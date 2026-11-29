@@ -57,6 +57,7 @@ function boot() {
   const scope = {
     console, Map, URL, URLSearchParams, Date: { now: () => now },
     contextInvalidated: false, recoInterval: null, location: { pathname: '/watch', href: 'https://www.youtube.com/watch?v=current' },
+    refreshWatchLaterBadges() {},
     queueAllBtn: null, watchLaterBtn: null, queueBtnObserver: null, watchLaterBtnObserver: null,
     queueButtonContext: null, watchLaterButtonContext: null, bulkButtonBar: null,
     queueInProgress: false, watchLaterInProgress: false,

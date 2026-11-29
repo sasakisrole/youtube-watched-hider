@@ -208,6 +208,8 @@ async function verifySearchActions() {
   vm.runInNewContext(`
     const SEARCH_WATCH_LATER_CARD_SELECTOR = 'ytd-video-renderer, yt-lockup-view-model';
     const SEARCH_WATCH_LATER_BUTTON_CLASS = 'ywh-search-watch-later-card';
+    const WATCH_LATER_BADGE_HOST = '#meta, .yt-lockup-view-model__metadata, .yt-lockup-view-model-wiz__metadata';
+    const watchLaterBadgeEnabled = false;
     const searchWatchLaterCardButtons = new Map();
     let searchWatchLaterSingleInProgress = false, searchWatchLaterRefreshTimer = null;
     let pageNavigating = false, bulkButtonBar = null;
@@ -219,7 +221,7 @@ async function verifySearchActions() {
       'getBulkPageContext', 'findBulkActionAnchor', 'getSearchWatchLaterCards',
       'hasLiveBadge', 'isSearchWatchLaterVisible', 'findWatchLaterableCards', 'insertBulkButton',
       'removeBulkButtonBarIfEmpty', 'removeWatchLaterButton', 'removeSearchWatchLaterCardButtons',
-      'ensureSearchWatchLaterCardButtons', 'ensureWatchLaterButton', 'updateWatchLaterButtonLabel',
+      'ensureSearchWatchLaterCardButtons', 'ensureWatchLaterButton', 'updateWatchLaterButtonLabel', 'updateSearchWatchLaterMembership',
       'onWatchLaterBtnMutation', 'onWatchLaterClick', 'isShownMenuItem', 'watchLaterOneCard',
       'buildBulkConfirmMessage', 'cancelBulkOperations',
     ])}

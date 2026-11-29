@@ -105,6 +105,9 @@
   "popup_hideRelatedHelp": {
     "message": "Suggestions shown beside the video on watch pages."
   },
+  "popup_showWatchLaterBadge": {
+    "message": "Show Watch Later badges"
+  },
   "popup_showSearchFilter": {
     "message": "Show search filter (Beta)"
   },
@@ -892,6 +895,9 @@
   },
   "content_searchLoadAllProgress": {
     "message": "Loaded $1 (click to stop)"
+  },
+  "content_watchLaterBadge": {
+    "message": "In Watch Later"
   },
   "content_searchWatchLaterCard": {
     "message": "Watch later"

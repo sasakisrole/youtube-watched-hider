@@ -24,6 +24,7 @@ function boot() {
     lookupWatchedForIds: () => promise, rememberWatched() {}, rememberNotWatched() {},
     hideCard(c, id) { c.dataset.watchedVideoId = id; c.style.display = 'none'; },
     harvest: { running: false }, harvestMode: false, resetPlaylistAllWatched() {}, stopHarvest() {},
+    clearWatchLaterBadges() {}, refreshWatchLaterBadges() {},
     refreshContentObservation() {}, ensureQueueAllButton() {}, ensureWatchLaterButton() {}, showAllShorts() {}, showAllMovies() {},
     hideShortsCards() {}, hideMovieCards() {}, attachVideoEndedListener() {}, startRecoPolling() {}, stopRecoPolling() {},
     isHistoryPage: () => false, removeHarvestUI() {}, setTimeout() {}, clearTimeout() {}, videoRetryTimer: null,

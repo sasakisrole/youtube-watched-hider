@@ -64,12 +64,13 @@ Historyビューアーの「Analyze」ボタンから起動する音楽傾向分
 
 ## プライバシー
 
-- **データは全てブラウザ内（IndexedDB / `chrome.storage.local`）に保存**
+- **データは全てブラウザ内に保存**。視聴履歴と設定は IndexedDB または `chrome.storage.local` に保存します。
+- 印がオンのときは、検索結果とトップに印を付けるために「後で見る」の一覧を YouTube から自動で読み取ります。印に使う動画 ID はアカウントごとにブラウザのセッション中だけ `chrome.storage.session` に保持します。この機能の通信先は YouTube のみです。
 - 保存したローカルデータを開発者サーバーや解析ツールへ送信しません
 - 外部通信は以下のみ：
   - **YouTube oEmbed API**（`https://www.youtube.com/oembed`）：タイトル/チャンネル名の補完
   - **YouTube watchページHTML取得**：埋め込み禁止動画のメタデータ抽出フォールバック、クレジットの補完・再点検、動画長（`lengthSeconds`）の補完
-  - **YouTube playlist / Innertube browse API**：ユーザー操作時の高評価プレイリスト同期
+  - **YouTube playlist / Innertube browse API**：ユーザー操作時の高評価プレイリスト同期と、印の表示用の「後で見る」一覧取得
   - **YouTube Innertube edit_playlist API**（`https://www.youtube.com/youtubei/v1/browse/edit_playlist`）：ユーザーが「後で見る」からの削除を実行したときに、対象プレイリスト項目の識別子と削除指示を YouTube へ送信
   - **MusicBrainz API**（`https://musicbrainz.org/ws/2/...`）：「Fix Credits」、検索フィルターの「他Topic ◯件をクレジット確認」、または保存済みクレジットの再点検で「MusicBrainzでも照合する」を選んで点検したときだけ、作曲/作詞/編曲クレジット候補を照会。送信するのはアーティスト名・曲タイトル由来の検索文字列です。日本語表示での再点検では、同じ役割に混在するローマ字名と日本語名の読みを照合するため、日本語の人物名だけを送る検索も行います。CookieやYouTube認証情報は送信せず、開発者サーバーを経由しません
   - 認証が必要な高評価同期や「後で見る」からの削除では、YouTubeページ上のcontent scriptからYouTube自身へ通信します。ブラウザが付与するYouTubeのCookieや認証ヘッダは、YouTube以外へ送信せず、本拡張には保存しません

@@ -99,6 +99,7 @@ function makeHarness(mode = 'throw', failOp = null) {
     removeHarvestStyle() {}, renderHarvestStatus() {}, injectHarvestStyle() {}, isHistoryPage: () => true,
     onNavigateStart() {}, onNavigateFinish() {}, onMessage() {},
     resetPlaylistAllWatched() {}, // Completion queue is covered by verify_playlist_all_watched_flow.js.
+    clearWatchLaterBadges() {}, onBulkButtonsVisibilityChange() {},
   };
   const context = vm.createContext(deps);
   require('./page_lifecycle_harness').install(context, source);

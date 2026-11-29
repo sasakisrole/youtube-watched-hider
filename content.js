@@ -1036,7 +1036,7 @@ window._ytWatchedHider = (() => {
   maybeRunV135Migration();
 
   // Load settings — start seekbar-only processing immediately (no DB needed)
-  if (!contextInvalidated) chrome.storage.local.get({ enabled: true, recordWhileOff: false, hideShorts: false, hideMovies: false, harvestMode: false, ...WATCHED_DISPLAY_DEFAULTS }, (result) => {
+  if (!contextInvalidated) chrome.storage.local.get({ enabled: true, recordWhileOff: false, hideShorts: false, hideMovies: false, harvestMode: false, showWatchLaterBadge: true, ...WATCHED_DISPLAY_DEFAULTS }, (result) => {
     if (detectContextInvalidation()) return;
     applyWatchedDisplaySettings(result);
     enabled = result.enabled;
@@ -1051,6 +1051,7 @@ window._ytWatchedHider = (() => {
     hideShortsCards();
     hideMovieCards();
     if (location.pathname === '/results') scheduleSearchBulkRefresh();
+    setTimeout(() => setWatchLaterBadgeEnabled(result.showWatchLaterBadge !== false), 0);
     if (enabled) processPage(); // phase 1: seekbar detection works even without cache
     if (harvestMode && isHistoryPage()) ensureHarvestUI();
   });
@@ -2267,6 +2268,13 @@ window._ytWatchedHider = (() => {
 
   observer = new MutationObserver((mutations) => {
     if (contextInvalidated) return;
+    if (watchLaterBadgeEnabled && watchLaterBadgeIds.size && isWatchLaterBadgePage() && mutations.some(mutation => {
+      const cards = HOME_WATCH_LATER_CARD_SELECTOR + ', ' + SEARCH_WATCH_LATER_CARD_SELECTOR;
+      if (mutation.type === 'attributes') return !!mutation.target.closest?.(cards);
+      const selector = cards + ', ' + SELECTORS.videoLink;
+      return [...mutation.addedNodes, ...mutation.removedNodes].some(node =>
+        node.matches?.(selector) || node.querySelector?.(selector));
+    })) renderWatchLaterBadges();
     if (location.pathname === '/results' && mutations.some(isSearchWatchLaterMutation)) {
       scheduleSearchBulkRefresh();
     }
@@ -2310,6 +2318,7 @@ window._ytWatchedHider = (() => {
   // Listen for YouTube SPA navigation
   function onNavigateStart() {
     invalidatePageState(true);
+    clearWatchLaterBadges();
     clearTimeout(videoRetryTimer);
     videoRetryTimer = null;
     resetPlaylistAllWatched(true);
@@ -2321,6 +2330,8 @@ window._ytWatchedHider = (() => {
     if (contextInvalidated) return;
     refreshContentObservation();
     invalidatePageState();
+    clearWatchLaterBadges();
+    refreshWatchLaterBadges();
     clearTimeout(videoRetryTimer);
     videoRetryTimer = null;
     cancelBulkOperations();
@@ -2366,6 +2377,7 @@ window._ytWatchedHider = (() => {
   // polling, so catch up as soon as the tab is shown.
   function onBulkButtonsVisibilityChange() {
     if (contextInvalidated || document.hidden) return;
+    refreshWatchLaterBadges();
     ensureQueueAllButton();
     ensureWatchLaterButton();
   }
@@ -3168,6 +3180,110 @@ window._ytWatchedHider = (() => {
   }
 
   const SEARCH_WATCH_LATER_CARD_SELECTOR = 'ytd-video-renderer, yt-lockup-view-model';
+  const WATCH_LATER_BADGE_CLASS = 'ywh-watch-later-badge';
+  const HOME_WATCH_LATER_CARD_SELECTOR = 'ytd-rich-item-renderer, yt-lockup-view-model';
+  const WATCH_LATER_BADGE_HOST = '#meta, .yt-lockup-view-model__metadata, .yt-lockup-view-model-wiz__metadata';
+  const watchLaterBadges = new Map();
+  let watchLaterBadgeEnabled = false;
+  let watchLaterBadgeAccount = null;
+  let watchLaterBadgeIds = new Set();
+  let watchLaterBadgeRequest = 0;
+  let watchLaterBadgePoll = null;
+
+  function isWatchLaterBadgePage() {
+    return location.pathname === '/' || location.pathname === '/results';
+  }
+
+  function renderWatchLaterBadges() {
+    const show = watchLaterBadgeEnabled && isWatchLaterBadgePage() && !pageNavigating && !pageDisposed;
+    if (location.pathname === '/results') {
+      for (const entry of searchWatchLaterCardButtons.values()) updateSearchWatchLaterMembership(entry);
+    }
+    const home = show && location.pathname === '/' && document.querySelector('ytd-browse[page-subtype="home"]');
+    const cards = !show || !watchLaterBadgeIds.size ? [] : location.pathname === '/results'
+      ? getSearchWatchLaterCards()
+      : Array.from(home?.querySelectorAll(HOME_WATCH_LATER_CARD_SELECTOR) || [])
+        .filter(card => !card.parentElement?.closest('ytd-rich-item-renderer') && !isPlaylistCard(card));
+    const retained = new Set();
+    for (const card of cards) {
+      if (!watchLaterBadgeIds.has(getCardVideoId(card))) continue;
+      retained.add(card);
+      if (watchLaterBadges.get(card)?.isConnected) continue;
+      const badge = document.createElement('span');
+      badge.className = 'ywh-action ywh-action--watch-later ' + WATCH_LATER_BADGE_CLASS;
+      setActionButtonLabel(badge, 'clock', contentMessage('content_watchLaterBadge', '後で見る済み'));
+      const metadata = card.querySelector(WATCH_LATER_BADGE_HOST);
+      (metadata && !metadata.closest('a') ? metadata : card).appendChild(badge);
+      watchLaterBadges.set(card, badge);
+    }
+    for (const [card, badge] of watchLaterBadges) {
+      if (retained.has(card)) continue;
+      badge.remove();
+      watchLaterBadges.delete(card);
+    }
+  }
+
+  function clearWatchLaterBadges() {
+    watchLaterBadgeRequest++;
+    clearTimeout(watchLaterBadgePoll);
+    watchLaterBadgePoll = null;
+    watchLaterBadgeAccount = null;
+    watchLaterBadgeIds.clear();
+    renderWatchLaterBadges();
+  }
+
+  function sameWatchLaterBadgeAccount(first, second) {
+    return !!first && !!second && first.authUser === second.authUser && first.accountKey === second.accountKey;
+  }
+
+  function setWatchLaterBadgeEnabled(enabled) {
+    if (enabled === watchLaterBadgeEnabled) return;
+    watchLaterBadgeEnabled = enabled;
+    if (enabled) refreshWatchLaterBadges();
+    else clearWatchLaterBadges();
+  }
+
+  function refreshWatchLaterBadges(cacheOnly = false) {
+    if (!watchLaterBadgeEnabled || !isWatchLaterBadgePage() || contextInvalidated ||
+        pageDisposed || pageNavigating || document.hidden) return;
+    const account = getWatchLaterBadgeContext();
+    if (!sameWatchLaterBadgeAccount(account, watchLaterBadgeAccount)) {
+      watchLaterBadgeAccount = account;
+      watchLaterBadgeIds.clear();
+      renderWatchLaterBadges();
+    }
+    if (!cacheOnly || watchLaterBadgePoll === null) {
+      clearTimeout(watchLaterBadgePoll);
+      watchLaterBadgePoll = setTimeout(refreshWatchLaterBadges, 60_000);
+    }
+    if (!account) return;
+    const page = capturePageState();
+    const request = ++watchLaterBadgeRequest;
+    sendRuntimeMessage({ type: 'GET_WATCH_LATER_BADGES', cacheOnly }, response => {
+      if (request !== watchLaterBadgeRequest || !watchLaterBadgeEnabled || !isPageStateCurrent(page)) return;
+      if (!sameWatchLaterBadgeAccount(account, getWatchLaterBadgeContext())) {
+        clearWatchLaterBadges();
+        refreshWatchLaterBadges();
+        return;
+      }
+      if (!response?.success || !sameWatchLaterBadgeAccount(account, response) ||
+          !Array.isArray(response.videoIds)) return;
+      watchLaterBadgeIds = new Set(response.videoIds);
+      renderWatchLaterBadges();
+    });
+  }
+
+  function updateSearchWatchLaterMembership(entry) {
+    const { button, videoId } = entry;
+    if (button.dataset.ywhActionState === 'progress') return;
+    const added = watchLaterBadgeEnabled && watchLaterBadgeIds.has(videoId);
+    if (added === !!entry.membershipAdded) return;
+    entry.membershipAdded = added;
+    button.disabled = added;
+    setActionButtonLabel(button, added ? 'check' : 'clock', contentMessage(...searchWatchLaterLabels[added ? 'added' : 'ready']),
+      { state: added ? 'done' : 'ready' });
+  }
+
   const SEARCH_WATCH_LATER_BUTTON_CLASS = 'ywh-search-watch-later-card';
   const searchWatchLaterCardButtons = new Map();
   let searchWatchLaterSingleInProgress = false;
@@ -3309,6 +3425,8 @@ window._ytWatchedHider = (() => {
       button.classList.add(SEARCH_WATCH_LATER_BUTTON_CLASS);
       button.setAttribute('aria-live', 'polite');
       setActionButtonLabel(button, 'clock', contentMessage(...searchWatchLaterLabels.ready));
+      const entry = { button, videoId, membershipAdded: false };
+      updateSearchWatchLaterMembership(entry);
       button.addEventListener('click', async event => {
         event.preventDefault();
         event.stopPropagation();
@@ -3330,13 +3448,15 @@ window._ytWatchedHider = (() => {
             const label = contentMessage(...searchWatchLaterLabels[added ? 'added' : 'failed']);
             setActionButtonLabel(button, added ? 'check' : 'clock', label, { state: added ? 'done' : 'failed' });
             button.disabled = added;
+            entry.membershipAdded = added && watchLaterBadgeEnabled;
+            if (!added) updateSearchWatchLaterMembership(entry);
           }
         }
       });
-      const metadata = card.querySelector('#meta, .yt-lockup-view-model__metadata, .yt-lockup-view-model-wiz__metadata');
+      const metadata = card.querySelector(WATCH_LATER_BADGE_HOST);
       if (metadata && !metadata.closest('a')) metadata.appendChild(button);
       else card.appendChild(button);
-      searchWatchLaterCardButtons.set(card, { button, videoId });
+      searchWatchLaterCardButtons.set(card, entry);
     }
   }
 
@@ -3421,9 +3541,16 @@ window._ytWatchedHider = (() => {
 
     const clickTarget = item.querySelector('button, [role="menuitem"], .yt-list-item-view-model-wiz__container') || item;
     if (!active()) return { ok: false, reason: 'cancelled' };
+    const badgeAccount = watchLaterBadgeEnabled ? getWatchLaterBadgeContext() : null;
     clickTarget.click();
     await sleep(200);
     if (!active()) return { ok: false, reason: 'cancelled' };
+    if (badgeAccount && watchLaterBadgeEnabled &&
+        sameWatchLaterBadgeAccount(badgeAccount, getWatchLaterBadgeContext())) {
+      sendRuntimeMessage({ type: 'WATCH_LATER_ADDED', ...badgeAccount, videoId: expectedVideoId }, response => {
+        if (response?.success) refreshWatchLaterBadges(true);
+      });
+    }
     return { ok: true };
   }
 
@@ -3703,8 +3830,7 @@ window._ytWatchedHider = (() => {
   // Read the account selector that YouTube embedded in this tab's current document.
   // SESSION_INDEX is the value required by X-Goog-AuthUser. The optional stable
   // account key strengthens the end-of-sync comparison when YouTube exposes one.
-  function getYouTubeSyncContext() {
-    const html = document.documentElement ? document.documentElement.innerHTML : '';
+  function getYouTubeSyncContext(html = document.documentElement?.innerHTML || '') {
     const readConfigValue = (key) => {
       const match = html.match(new RegExp('"' + key + '"\\s*:\\s*(?:"((?:\\\\.|[^"])*)"|(\\d+))'));
       if (!match) return '';
@@ -3719,6 +3845,22 @@ window._ytWatchedHider = (() => {
       authUser: String(authUser),
       accountId: String(accountId || ''),
     };
+  }
+
+  function getWatchLaterBadgeContext() {
+    // Look at the active page config without serializing the entire video grid.
+    let account = null;
+    for (const script of document.scripts || []) {
+      const config = script.textContent || '';
+      if (!/ytcfg\.(?:set\s*\(|data_)/.test(config) || !/"LOGGED_IN"\s*:\s*true/.test(config)) continue;
+      const sync = getYouTubeSyncContext(config);
+      const accountKey = sync.accountId || config.match(/"DATASYNC_ID"\s*:\s*"([^"]+)"/)?.[1];
+      if (!sync.success || !accountKey) continue;
+      const next = { authUser: sync.authUser, accountKey };
+      if (account && !sameWatchLaterBadgeAccount(account, next)) return null;
+      account = next;
+    }
+    return account;
   }
 
   // §8.2 (H1): bound every fetch proxied through this content script (they run
@@ -3736,8 +3878,28 @@ window._ytWatchedHider = (() => {
   // Listen for messages from background script
   function onMessage(message, sender, sendResponse) {
     if (message.type === 'GET_YOUTUBE_SYNC_CONTEXT') {
-      sendResponse({ ...getYouTubeSyncContext(), syncSessionId: message.syncSessionId || '' });
+      const context = getYouTubeSyncContext();
+      if (message.includeWatchLaterBadgeAccount) {
+        const badgeAccount = getWatchLaterBadgeContext();
+        if (badgeAccount?.authUser === context.authUser &&
+            (!context.accountId || context.accountId === badgeAccount.accountKey)) {
+          context.watchLaterBadgeAccountId = badgeAccount.accountKey;
+        }
+      }
+      sendResponse({ ...context, syncSessionId: message.syncSessionId || '' });
       return true;
+    }
+
+    if (message.type === 'GET_WATCH_LATER_BADGE_CONTEXT') {
+      const account = getWatchLaterBadgeContext();
+      sendResponse(account ? { success: true, authUser: account.authUser, accountId: account.accountKey,
+        path: location.pathname } : { success: false });
+      return true;
+    }
+
+    if (message.type === 'WATCH_LATER_BADGES_CHANGED') {
+      refreshWatchLaterBadges(true);
+      return;
     }
 
     if (message.type === 'VIDEO_DETECTED') {
@@ -3764,6 +3926,9 @@ window._ytWatchedHider = (() => {
     if (message.type === 'WATCHED_DISPLAY_SETTINGS_CHANGED') {
       if (watchedDisplaySettings.hideCompletedPlaylists) resetPlaylistAllWatched();
       applyWatchedDisplaySettings(message.settings || {});
+      if (typeof message.settings?.showWatchLaterBadge === 'boolean') {
+        setWatchLaterBadgeEnabled(message.settings.showWatchLaterBadge);
+      }
       showAllCards();
       showAllShorts();
       showAllMovies();
@@ -4033,6 +4198,8 @@ window._ytWatchedHider = (() => {
   function cleanup(keepReloadNotice = false) {
     pageDisposed = true;
     invalidatePageState();
+    clearWatchLaterBadges();
+    document.removeEventListener('visibilitychange', onBulkButtonsVisibilityChange);
     clearTimeout(videoRetryTimer);
     videoRetryTimer = null;
     cancelBulkOperations();

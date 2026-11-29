@@ -55,6 +55,7 @@ const page = {
   showAllShorts() {}, showAllMovies() {}, hideShortsCards() {}, hideMovieCards() {},
   processPage() { page.calls++; },
   scheduleSearchBulkRefresh() {},
+  setWatchLaterBadgeEnabled() {}, setTimeout() {},
 };
 vm.createContext(page);
 vm.runInContext(block(content, '  // Watched display settings', '  let recordWhileOff') +

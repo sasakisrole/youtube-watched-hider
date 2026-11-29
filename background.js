@@ -332,9 +332,11 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 // With a fixed tabId, send only to that tab. This is used by liked sync so a
 // disappearing/unresponsive start tab can never cause an account-crossing fallback.
 // Without a tabId, tries each YouTube tab in order until one responds.
-async function sendToYouTubeTab(message, fixedTabId) {
+async function sendToYouTubeTab(message, fixedTabId, documentId) {
   if (Number.isInteger(fixedTabId)) {
-    const result = await chrome.tabs.sendMessage(fixedTabId, message);
+    const result = documentId
+      ? await chrome.tabs.sendMessage(fixedTabId, message, { documentId })
+      : await chrome.tabs.sendMessage(fixedTabId, message);
     return result && typeof result === 'object' ? { ...result, tabId: fixedTabId } : result;
   }
 
@@ -1758,6 +1760,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     })
       .then(sendResponse)
       .catch((e) => sendResponse({ success: false, error: e.message }));
+    return true;
+  }
+
+  if (message.type === 'GET_WATCH_LATER_BADGES' || message.type === 'WATCH_LATER_ADDED') {
+    handleWatchLaterBadgeMessage(message, sender)
+      .then(sendResponse, () => sendResponse({ success: false }));
     return true;
   }
 
@@ -3785,7 +3793,9 @@ async function writeWatchLaterFingerprint(rows) {
   try { await chrome.storage.session.set({ [WL_FINGERPRINT_KEY]: rows }); } catch (_e) {}
 }
 
-async function scanWatchLater({ maxPages } = {}) {
+async function readWatchLaterRows({ maxPages, badgeTabId, badgeDocumentId, badgeKey } = {}) {
+  const forBadges = Number.isInteger(badgeTabId);
+  const contextType = forBadges ? 'GET_WATCH_LATER_BADGE_CONTEXT' : 'GET_YOUTUBE_SYNC_CONTEXT';
   const Core = globalThis.WatchLaterCore;
   const syncSessionId = (globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function')
     ? globalThis.crypto.randomUUID()
@@ -3793,7 +3803,7 @@ async function scanWatchLater({ maxPages } = {}) {
 
   let sessionStart;
   try {
-    sessionStart = await sendToYouTubeTab({ type: 'GET_YOUTUBE_SYNC_CONTEXT', syncSessionId });
+    sessionStart = await sendToYouTubeTab({ type: contextType, syncSessionId }, badgeTabId, badgeDocumentId);
   } catch (_e) {
     return { success: false, reason: 'no-youtube-tab', syncSessionId };
   }
@@ -3809,14 +3819,20 @@ async function scanWatchLater({ maxPages } = {}) {
     authUser: String(sessionStart.authUser),
     accountKey: String(sessionStart.accountId || ''),
   };
+  if (forBadges && watchLaterBadgeKey(syncSession) !== badgeKey) {
+    return { success: false, reason: 'sync-session-changed', syncSessionId };
+  }
   let syncTabFailed = false;
   const sendInSyncSession = async (message) => {
+    if (forBadges && message.type !== contextType && !await watchLaterBadgesEnabled()) {
+      throw new Error('watch-later-badges-disabled');
+    }
     try {
       const result = await sendToYouTubeTab({
         ...message,
         syncSessionId: syncSession.syncSessionId,
         authUser: syncSession.authUser,
-      }, syncSession.tabId);
+      }, syncSession.tabId, badgeDocumentId);
       if (!result || result.reason === 'timeout' || result.reason === 'invalid-auth-user') {
         syncTabFailed = true;
       }
@@ -3952,7 +3968,7 @@ async function scanWatchLater({ maxPages } = {}) {
     }
   }
 
-  if (syncTabFailed) {
+  if (syncTabFailed && !forBadges) {
     return { success: false, reason: 'sync-tab-unavailable', syncSessionId,
       errors: ['開始時のYouTubeタブが閉じたか応答しないため、中止しました'] };
   }
@@ -3960,7 +3976,7 @@ async function scanWatchLater({ maxPages } = {}) {
   const hasMore = !!continuation;
   const partial = hasMore || errors.some((e) => /^(page-\d+|init-browse|html)/.test(e));
   const rows = Core.normalizeRows(rawRows);
-  if (!rows.length) {
+  if (!rows.length && !forBadges) {
     return { success: false, reason: 'no-items', partial, hasMore, pages: page, errors, syncSessionId };
   }
 
@@ -3969,7 +3985,7 @@ async function scanWatchLater({ maxPages } = {}) {
   // selected — that is the state in which a later delete would hit the wrong list.
   let sessionEnd;
   try {
-    sessionEnd = await sendInSyncSession({ type: 'GET_YOUTUBE_SYNC_CONTEXT' });
+    sessionEnd = await sendInSyncSession({ type: contextType });
   } catch (_e) {
     return { success: false, reason: 'sync-tab-unavailable', syncSessionId, fetched: rows.length,
       errors: ['開始時のYouTubeタブが閉じたか応答しないため、中止しました'] };
@@ -3987,6 +4003,17 @@ async function scanWatchLater({ maxPages } = {}) {
     };
   }
 
+  return {
+    success: true, syncSessionId, syncSession, rows, partial, hasMore, page, errors,
+    innertube: { apiKey: ytcfg.apiKey, clientVersion: ytcfg.clientVersion, context: baseContext },
+  };
+}
+
+async function scanWatchLater({ maxPages } = {}) {
+  const result = await readWatchLaterRows({ maxPages });
+  if (!result.success) return result;
+  const { syncSessionId, syncSession, rows, partial, hasMore, page, errors, innertube } = result;
+  const Core = globalThis.WatchLaterCore;
   // Watched lookup. A DB failure is NOT "not watched": bail out instead of reporting
   // a candidate count computed from a failed lookup (HANDOFF_2026-07-12.md §8.3).
   let watchedMap;
@@ -4015,7 +4042,7 @@ async function scanWatchLater({ maxPages } = {}) {
     // Kept so the deletion step does not have to re-fetch the playlist HTML just to
     // rebuild the Innertube context — and so it provably uses the context from the
     // same pinned session that produced these setVideoIds.
-    innertube: { apiKey: ytcfg.apiKey, clientVersion: ytcfg.clientVersion, context: baseContext },
+    innertube,
   };
 
   return {
@@ -4037,6 +4064,107 @@ async function scanWatchLater({ maxPages } = {}) {
   };
 }
 
+// Badge cache: only positive membership and a refresh timestamp live in session storage.
+const WL_BADGE_TTL_MS = 10 * 60 * 1000;
+const WL_BADGE_RETRY_MS = 60 * 1000;
+const watchLaterBadgeRefreshes = new Map();
+let watchLaterBadgeCacheQueue = Promise.resolve();
+
+function watchLaterBadgeKey({ authUser, accountKey }) {
+  if (!/^\d+$/.test(authUser) || !accountKey) return null;
+  return 'watchLaterBadges.v1.' + authUser + '.' + encodeURIComponent(accountKey);
+}
+
+async function watchLaterBadgesEnabled() {
+  const settings = await storageLocalGet({ showWatchLaterBadge: true });
+  return settings.showWatchLaterBadge !== false;
+}
+
+function withWatchLaterBadgeCache(operation) {
+  const result = watchLaterBadgeCacheQueue.then(operation);
+  watchLaterBadgeCacheQueue = result.catch(() => {});
+  return result;
+}
+
+async function readWatchLaterBadgeCache(key) {
+  return (await chrome.storage.session.get(key))[key];
+}
+
+async function refreshWatchLaterBadgeCache(key, tabId, documentId, edits) {
+  const result = await readWatchLaterRows({ badgeTabId: tabId, badgeDocumentId: documentId, badgeKey: key })
+    .catch(() => ({ success: false }));
+  return withWatchLaterBadgeCache(async () => {
+    if (!await watchLaterBadgesEnabled()) return null;
+    const cached = await readWatchLaterBadgeCache(key);
+    const ids = new Set(result.success ? result.rows.map(row => row.videoId) : cached?.videoIds);
+    // An edit can succeed while Innertube is paging an older view of the list.
+    for (const [videoId, added] of edits) {
+      if (added) ids.add(videoId);
+      else ids.delete(videoId);
+    }
+    // A long list can hit the page cap on every read. Cache usable partial
+    // results for the usual interval and retry promptly when nothing was usable.
+    const usable = result.success && (!result.partial || result.rows.length > 0);
+    const delay = usable ? WL_BADGE_TTL_MS : WL_BADGE_RETRY_MS;
+    const entry = { videoIds: [...ids], refreshAfter: Date.now() + delay };
+    await chrome.storage.session.set({ [key]: entry });
+    broadcastToYouTubeTabs({ type: 'WATCH_LATER_BADGES_CHANGED' });
+    return entry;
+  });
+}
+
+async function updateWatchLaterBadgeCache(account, videoId, added) {
+  const key = watchLaterBadgeKey(account);
+  if (!key || !/^[\w-]{11}$/.test(videoId)) return;
+  await withWatchLaterBadgeCache(async () => {
+    if (!await watchLaterBadgesEnabled()) return;
+    watchLaterBadgeRefreshes.get(key)?.edits.set(videoId, added);
+    const cached = await readWatchLaterBadgeCache(key);
+    const ids = new Set(cached?.videoIds);
+    if (ids.has(videoId) === added) return;
+    if (added) ids.add(videoId);
+    else ids.delete(videoId);
+    await chrome.storage.session.set({
+      [key]: { videoIds: [...ids], refreshAfter: cached?.refreshAfter || 0 },
+    });
+    // Each receiver looks up its own account. Never broadcast playlist contents.
+    broadcastToYouTubeTabs({ type: 'WATCH_LATER_BADGES_CHANGED' });
+  });
+}
+
+async function handleWatchLaterBadgeMessage(message, sender) {
+  const tabId = sender.tab?.id;
+  if (!Number.isInteger(tabId) || !await watchLaterBadgesEnabled()) return { success: false };
+  const ctx = await sendToYouTubeTab({ type: 'GET_WATCH_LATER_BADGE_CONTEXT' }, tabId, sender.documentId);
+  if (!ctx?.success) return { success: false };
+  const account = { authUser: ctx.authUser, accountKey: ctx.accountId };
+  const key = watchLaterBadgeKey(account);
+  if (!key) return { success: false };
+  if (message.type === 'WATCH_LATER_ADDED') {
+    if (message.authUser !== account.authUser || message.accountKey !== account.accountKey) {
+      return { success: false };
+    }
+    await updateWatchLaterBadgeCache(account, message.videoId, true);
+    return { success: true };
+  }
+  if (ctx.path !== '/' && ctx.path !== '/results') return { success: false };
+  const { entry, refresh } = await withWatchLaterBadgeCache(async () => {
+    const entry = await readWatchLaterBadgeCache(key);
+    if (message.cacheOnly || entry?.refreshAfter > Date.now()) return { entry };
+    let pending = watchLaterBadgeRefreshes.get(key);
+    if (!pending) {
+      const edits = new Map();
+      const promise = refreshWatchLaterBadgeCache(key, tabId, sender.documentId, edits)
+        .finally(() => watchLaterBadgeRefreshes.delete(key));
+      pending = { promise, edits };
+      watchLaterBadgeRefreshes.set(key, pending);
+    }
+    return { refresh: pending.promise };
+  });
+  const data = refresh ? await refresh : entry;
+  return { success: true, ...account, videoIds: data?.videoIds };
+}
+
 // ---- Watch Later deletion (Round C / D) ----
 
 // The one irreversible request, shared by the single-row and batch paths. Everything
@@ -4049,7 +4177,7 @@ async function sendWatchLaterRemoval(scan, row) {
   let ctx;
   try {
     ctx = await sendToYouTubeTab(
-      { type: 'GET_YOUTUBE_SYNC_CONTEXT', syncSessionId: scan.syncSessionId }, scan.tabId);
+      { type: 'GET_YOUTUBE_SYNC_CONTEXT', syncSessionId: scan.syncSessionId, includeWatchLaterBadgeAccount: true }, scan.tabId);
   } catch (_e) {
     return { ok: false, reason: 'sync-tab-unavailable' };
   }
@@ -4079,6 +4207,12 @@ async function sendWatchLaterRemoval(scan, row) {
     // Ambiguous outcome: the row may or may not be gone. Say so instead of guessing.
     return { ok: false, reason: 'edit-not-confirmed',
       status: String((resp.data && resp.data.status) || '') };
+  }
+  // Duplicate rows have independent playlist IDs. Keep the badge if another
+  // row in the removal snapshot still carries the same video ID.
+  if (!scan.rows?.some(other => other.videoId === row.videoId && other.setVideoId !== row.setVideoId)) {
+    const account = { authUser: ctxAuthUser, accountKey: ctx.watchLaterBadgeAccountId || ctxAccountKey };
+    void updateWatchLaterBadgeCache(account, row.videoId, false).catch(() => {});
   }
   return { ok: true };
 }

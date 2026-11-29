@@ -105,6 +105,9 @@
   "popup_hideRelatedHelp": {
     "message": "動画の視聴ページの横に出る関連動画が対象です。"
   },
+  "popup_showWatchLaterBadge": {
+    "message": "「後で見る」登録済みの印を表示"
+  },
   "popup_showSearchFilter": {
     "message": "検索フィルターを表示する（試験中）"
   },
@@ -892,6 +895,9 @@
   },
   "content_searchLoadAllProgress": {
     "message": "読込中: $1件（クリックで中止）"
+  },
+  "content_watchLaterBadge": {
+    "message": "後で見る済み"
   },
   "content_searchWatchLaterCard": {
     "message": "後で見る"

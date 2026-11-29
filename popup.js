@@ -412,9 +412,9 @@ const watchedDisplayDefaults = {
   playlistCardPlaces: null,
   hideCompletedPlaylists: false,
   watchedThreshold: 95, dimWatched: false, hideOnHome: true, hideOnSubscriptions: true, hideOnChannel: true, hideOnPlaylist: true,
-  hideOnSearch: true, hideOnRelated: true, showSearchFilter: true,
+  hideOnSearch: true, hideOnRelated: true, showSearchFilter: true, showWatchLaterBadge: true,
 };
-const pageToggleKeys = ['hideOnHome', 'hideOnSubscriptions', 'hideOnChannel', 'hideOnPlaylist', 'hideOnSearch', 'hideOnRelated', 'showSearchFilter'];
+const pageToggleKeys = ['hideOnHome', 'hideOnSubscriptions', 'hideOnChannel', 'hideOnPlaylist', 'hideOnSearch', 'hideOnRelated', 'showSearchFilter', 'showWatchLaterBadge'];
 function normalizePlaylistCardMode(value) {
   return ['hide', 'search_related', 'everywhere'].includes(value) ? 'hide' : 'never';
 }

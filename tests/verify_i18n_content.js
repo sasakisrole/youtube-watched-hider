@@ -22,7 +22,7 @@ function fn(name) {
 }
 const names = ['contentMessage', 'showReloadNotice', 'showImportToast', 'renderHarvestStatus',
   'ensureHarvestUI', 'buildBulkConfirmMessage', 'updateQueueButtonLabel', 'onQueueAllClick',
-  'updateWatchLaterButtonLabel', 'onWatchLaterClick', 'searchLoadAllLabel'];
+  'updateWatchLaterButtonLabel', 'onWatchLaterClick', 'searchLoadAllLabel', 'renderWatchLaterBadges'];
 function boot(locale) {
   const output = [], calls = new Set(), nodes = [];
   const actionCards = [{ id: 'one', isConnected: true }, { id: 'two', isConnected: true }];
@@ -65,6 +65,12 @@ function boot(locale) {
     let queueInProgress = false, watchLaterInProgress = false, queueAbort = false, watchLaterAbort = false;
     let queueButtonContext = null, watchLaterButtonContext = null;
     let queueRunGeneration = 0, watchLaterRunGeneration = 0;
+    const watchLaterBadgeEnabled = true, watchLaterBadgeIds = new Set(['one']);
+    const watchLaterBadges = new Map(), searchWatchLaterCardButtons = new Map();
+    const WATCH_LATER_BADGE_CLASS = 'ywh-watch-later-badge', WATCH_LATER_BADGE_HOST = 'meta';
+    const badgeCard = { appendChild() {}, querySelector: () => null };
+    const getSearchWatchLaterCards = () => [badgeCard], getCardVideoId = () => 'one';
+    const isWatchLaterBadgePage = () => true;
     ${names.map(fn).join('\n')}
     const originalMessage = contentMessage;
     contentMessage = (key, fallback, values) => {
@@ -80,7 +86,8 @@ function boot(locale) {
 (async () => {
   for (const locale of [en, ja, {}, null, 'throws']) {
     const app = boot(locale);
-    app.run('showReloadNotice(); ensureHarvestUI();');
+    app.scope.location.pathname = '/results';
+    app.run('showReloadNotice(); ensureHarvestUI(); renderWatchLaterBadges();');
     for (const n of [0, 1, 2, 1234]) {
       app.run(`showImportToast(${n}); harvest.added = ${n}; harvest.scanned = ${n};
         harvest.running = true; harvest.noNewStreak = 0; renderHarvestStatus();

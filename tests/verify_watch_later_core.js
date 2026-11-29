@@ -288,19 +288,21 @@ const scanStart = src.indexOf('async function scanWatchLater(');
 const DELETE_SECTION = '\n// ---- Watch Later deletion (Round C / D) ----';
 const scanEnd = src.indexOf(DELETE_SECTION, scanStart);
 const scanBody = scanStart === -1 || scanEnd === -1 ? '' : src.slice(scanStart, scanEnd);
+const fetchStart = src.indexOf('async function readWatchLaterRows(');
+const fetchBody = fetchStart === -1 ? '' : src.slice(fetchStart, scanStart);
 check('scanWatchLater exists', scanStart !== -1);
 check('scanWatchLater is followed by the deletion section', scanEnd !== -1);
 check('scanWatchLater does not dedup rows by videoId',
-  scanBody.length > 0 && !/seenFinal/.test(scanBody));
+  fetchBody.length > 0 && !/seenFinal/.test(fetchBody));
 check('scanWatchLater pages with the Watch Later browse id',
-  /browseId: Core\.WL_BROWSE_ID/.test(scanBody));
+  /browseId: Core\.WL_BROWSE_ID/.test(fetchBody));
 check('scanWatchLater aborts instead of guessing when the DB check fails',
   /db-check-failed/.test(scanBody));
 check('scanWatchLater re-checks the pinned account before reporting',
-  /sync-session-changed/.test(scanBody));
+  /sync-session-changed/.test(fetchBody));
 // The scan itself stays read-only even now that a delete exists in the same file.
 check('scanWatchLater issues no playlist edit',
-  scanBody.length > 0 && !/EDIT_PLAYLIST|buildRemoveOneBody/.test(scanBody));
+  fetchBody.length > 0 && scanBody.length > 0 && !/EDIT_PLAYLIST|buildRemoveOneBody/.test(fetchBody + scanBody));
 
 // Comment lines are stripped first — these guards are about executable code, and
 // the surrounding comments necessarily name the very things being restricted.
