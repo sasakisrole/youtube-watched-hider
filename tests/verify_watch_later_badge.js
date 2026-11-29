@@ -233,9 +233,8 @@ function setup(ja) {
 const catalog = locale => JSON.parse(read('_locales/' + locale + '/messages.json'));
 const ja = catalog('ja'), en = catalog('en');
 if (mutate === 'REQ-6') delete en.content_watchLaterBadge;
-// The mark must sit on the card's own thumbnail (with a frame), never below the
-// metadata where it reads as belonging to the next row.
-const marked = card => card.thumbnail.classes.has('ywh-watch-later-frame') && card.thumbnail.children.some(child =>
+// The card's own thumbnail is framed and the badge sits in its text, not on the image.
+const marked = card => card.thumbnail.classes.has('ywh-watch-later-frame') && card.metadata.children.some(child =>
   child.isConnected && child.className?.endsWith('ywh-watch-later-badge'));
 const ids = response => Array.from(response.videoIds || []);
 
@@ -250,7 +249,7 @@ const cases = {
       await drain();
       assert(marked(member) && marked(modern), page + ' marks both video card layouts with partial data');
       assert(!marked(other) && !marked(collection), page + ' skips other videos and collections');
-      assert(member.thumbnail.children.some(node => node.icon === 'clock' && node.textContent === '後で見る済み'));
+      assert(!member.thumbnail.children.length && member.metadata.children.some(node => node.icon === 'clock' && node.textContent === '後で見る済み'));
       if (page === '/results') {
         const buttons = tab.buttons();
         assert.equal(buttons.get(member).button.dataset.ywhActionState, 'done');

@@ -3,6 +3,14 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.66.0",
+    "date": "2026-11-30",
+    "summary": "",
+    "points": [
+      "「後で見る」の印と枠をサムネイルに重ねないようにしました。枠はサムネイルの外側に、印はその動画のタイトル・再生数の下に表示します。"
+    ]
+  },
+  {
     "version": "1.65.2",
     "date": "2026-11-30",
     "summary": "",

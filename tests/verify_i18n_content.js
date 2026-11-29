@@ -67,7 +67,7 @@ function boot(locale) {
     let queueRunGeneration = 0, watchLaterRunGeneration = 0;
     const watchLaterBadgeEnabled = true, watchLaterBadgeIds = new Set(['one']);
     const watchLaterBadges = new Map(), searchWatchLaterCardButtons = new Map();
-    const WATCH_LATER_BADGE_CLASS = 'ywh-watch-later-badge', WATCH_LATER_BADGE_HOST = 'meta', WATCH_LATER_BADGE_THUMBNAIL = 'thumb', WATCH_LATER_FRAME_CLASS = 'frame';
+    const WATCH_LATER_BADGE_CLASS = 'ywh-watch-later-badge', WATCH_LATER_BADGE_HOST = 'meta', WATCH_LATER_BADGE_THUMBNAIL = 'thumb', WATCH_LATER_FRAME_CLASS = 'frame', WATCH_LATER_BADGE_TEXT_HOST = 'meta';
     const badgeCard = { appendChild() {}, querySelector: () => null };
     const getSearchWatchLaterCards = () => [badgeCard], getCardVideoId = () => 'one';
     const isWatchLaterBadgePage = () => true;

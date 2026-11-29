@@ -197,41 +197,13 @@ html[dark] .ywh-action[data-ywh-action-state="failed"] {
   height: 12px;
 }
 
-/* Thumbnail variant: overlaid top-left with a frame, so the mark cannot be read
-   as belonging to the neighbouring card. */
+/* Frame drawn outside the thumbnail (box-shadow is not clipped by the host's own
+   overflow), so neither the frame nor the badge covers the image. */
 .ywh-watch-later-frame {
-  position: relative;
+  border-radius: 12px;
+  box-shadow: 0 0 0 5px #2f5aa8;
 }
 
-/* A pseudo-element, not outline: the positioned thumbnail image paints over the
-   host's own outline. */
-.ywh-watch-later-frame::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border: 5px solid #2f5aa8;
-  border-radius: inherit;
-  pointer-events: none;
-}
-
-.ywh-watch-later-frame > .ywh-action.ywh-watch-later-badge {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  z-index: 2;
-  margin: 0;
-  --ywh-action-bg: #2f5aa8;
-  --ywh-action-fg: #fff;
-  --ywh-action-border: #2f5aa8;
-}
-
-html[dark] .ywh-watch-later-frame::after {
-  border-color: #8fb0ea;
-}
-
-html[dark] .ywh-watch-later-frame > .ywh-action.ywh-watch-later-badge {
-  --ywh-action-bg: #8fb0ea;
-  --ywh-action-fg: #0f1a30;
-  --ywh-action-border: #8fb0ea;
+html[dark] .ywh-watch-later-frame {
+  box-shadow: 0 0 0 5px #8fb0ea;
 }
