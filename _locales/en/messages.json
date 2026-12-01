@@ -105,6 +105,9 @@
   "popup_hideRelatedHelp": {
     "message": "Suggestions shown beside the video on watch pages."
   },
+  "popup_showWatchHistoryLine": {
+    "message": "Show watch history on video pages"
+  },
   "popup_showWatchLaterBadge": {
     "message": "Show Watch Later badges"
   },
@@ -896,6 +899,15 @@
   "content_searchLoadAllProgress": {
     "message": "Loaded $1 (click to stop)"
   },
+  "content_watchHistoryMissing": {
+    "message": "Unwatched (no record)"
+  },
+  "content_watchHistoryDetected": {
+    "message": "Detected only · Last $1 · First $2"
+  },
+  "content_watchHistoryWatched": {
+    "message": "Watched $1× · Last $2 · First $3"
+  },
   "content_watchLaterBadge": {
     "message": "In Watch Later"
   },
@@ -1404,6 +1416,9 @@
   },
   "history_delete_error": {
     "message": "Could not remove from history: $1"
+  },
+  "history_firstWatched": {
+    "message": "First $1"
   },
   "history_source_seekbar": {
     "message": "Watched detected from seek bar activity"

@@ -7,6 +7,8 @@ function install(scope, source) {
   scope.location.href ||= 'https://www.youtube.com' + scope.location.pathname;
   scope.cancelBulkOperations ||= () => {};
   scope.watchLaterBadgeEnabled ??= false;
+  scope.clearWatchHistoryLine ||= () => {};
+  scope.updateWatchHistoryLine ||= () => {};
   scope.scheduleSearchBulkRefresh ||= () => {};
   scope.getCardVideoId ||= card => card.id || 'fixture-video';
   scope.getCurrentVideoId ||= () => 'fixture-current';

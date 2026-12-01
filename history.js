@@ -38,13 +38,17 @@ let renderedCount = 0;
 let lastDateKeyRendered = '';
 
 // Format helpers
-function formatDateGroup(ts) {
-  const d = new Date(ts);
-  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function formatHistoryDate(d, separator) {
   const yyyy = d.getFullYear();
   const mm = String(d.getMonth() + 1).padStart(2, '0');
   const dd = String(d.getDate()).padStart(2, '0');
-  return `${yyyy}/${mm}/${dd} (${days[d.getDay()]})`;
+  return [yyyy, mm, dd].join(separator);
+}
+
+function formatDateGroup(ts) {
+  const d = new Date(ts);
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  return `${formatHistoryDate(d, '/')} (${days[d.getDay()]})`;
 }
 
 function formatTime(ts) {
@@ -312,6 +316,14 @@ function buildVideoRow(video) {
   const time = document.createElement('span');
   time.className = 'video-time';
   time.textContent = formatTime(video.watchedAt);
+  const firstDate = new Date(video.firstWatchedAt);
+  const date = Number.isFinite(video.firstWatchedAt) && video.firstWatchedAt > 0 && Number.isFinite(firstDate.getTime())
+    ? formatHistoryDate(firstDate, '-')
+    : '—';
+  const first = document.createElement('span');
+  first.className = 'video-first-watched';
+  first.textContent = historyMessage('history_firstWatched', `初回 ${date}`, [date]);
+  time.appendChild(first);
   a.appendChild(time);
 
   const idEl = document.createElement('span');

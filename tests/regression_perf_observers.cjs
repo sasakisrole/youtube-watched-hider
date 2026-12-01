@@ -15,7 +15,7 @@ function block(start, end) {
 function contentRuntime(pathname = '/', hideCompletedPlaylists = false) {
   const observers = [], scheduled = [];
   const scope = vm.createContext({
-    location: { pathname }, contextInvalidated: false, enabled: true, watchLaterBadgeEnabled: false,
+    location: { pathname }, contextInvalidated: false, enabled: true, watchLaterBadgeEnabled: false, watchHistoryLineEnabled: false,
     document: { body: {}, querySelectorAll: () => [] }, Node: { ELEMENT_NODE: 1 },
     ALL_CARD_SELECTORS: 'ytd-rich-item-renderer, ytd-video-renderer, yt-lockup-view-model, ytd-playlist-renderer, ytd-grid-playlist-renderer, ytd-radio-renderer, ytd-compact-video-renderer',
     HISTORY_CARD_SELECTOR: 'yt-lockup-view-model, ytd-video-renderer',
@@ -98,7 +98,7 @@ test('REQ-2 content characterData monitoring follows playlist setting and naviga
       assert.equal(h.observer.options.characterData === true, pathname === '/feed/playlists' && enabled, pathname);
       assert.equal(h.observer.options.childList, true);
       assert.equal(h.observer.options.subtree, true);
-      assert.deepEqual(Array.from(h.observer.options.attributeFilter), ['href']);
+      assert.deepEqual(Array.from(h.observer.options.attributeFilter), pathname === '/watch' ? ['href', 'video-id'] : ['href']);
     }
   }
   const h = contentRuntime('/feed/playlists');
@@ -112,6 +112,7 @@ test('REQ-2 content characterData monitoring follows playlist setting and naviga
   Object.assign(h.scope, {
     invalidatePageState() {}, cancelBulkOperations() {}, resetPlaylistAllWatched() {}, videoRetryTimer: null,
     clearWatchLaterBadges() {}, refreshWatchLaterBadges() {},
+    clearWatchHistoryLine() {}, updateWatchHistoryLine() {},
     ensureQueueAllButton() {}, ensureWatchLaterButton() {}, showAllShorts() {}, showAllMovies() {},
     hideShortsCards() {}, hideMovieCards() {}, removeHarvestUI() {}, stopRecoPolling() {},
     attachVideoEndedListener() {}, startRecoPolling() {}, isHistoryPage: () => false, processPage() {},

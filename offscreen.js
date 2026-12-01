@@ -206,6 +206,12 @@ async function handleDbRpc(message) {
     case 'GET_WATCHED_IDS_PAGE':
     case 'DB_GET_WATCHED_IDS_PAGE':
       return WatchedDB.getWatchedIdsPage(message.cursor || null, message.limit || 8000);
+    case 'DB_GET_WATCH_HISTORY': {
+      const record = await WatchedDB.getWatchedVideo(message.videoId);
+      if (!record) return null;
+      const { playCount, watchedAt, firstWatchedAt } = record;
+      return { playCount, watchedAt, firstWatchedAt };
+    }
     case 'CHECK_MULTIPLE':
     case 'DB_CHECK_MULTIPLE':
       return WatchedDB.checkMultiple(message.videoIds || []);

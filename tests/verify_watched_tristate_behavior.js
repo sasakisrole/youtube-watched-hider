@@ -35,6 +35,7 @@ function makeVideoEndedModule(deps) {
   return eval('(function(deps) {\n' +
     'let enabled = true, recordWhileOff = false, currentVideoElement = null, endedHandler = null;\n' +
     'const location = { pathname: \'/watch\' };\n' +
+    'const updateWatchHistoryLine = () => {};\n' +
     'const { document, setTimeout, getCurrentVideoId, watchMetadataMatches, getWatchPageTitle,\n' +
     ' getWatchPageChannel, getCurrentVideoDurationSec, getCurrentVideoCategory, DBClient,\n' +
     ' rememberWatched, backfillTitleChannel, console } = deps;\n' +

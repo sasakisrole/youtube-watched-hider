@@ -181,6 +181,13 @@ html[dark] .ywh-action[data-ywh-action-state="failed"] {
   height: 14px;
 }
 
+.ywh-watch-history-line {
+  margin-top: 4px;
+  color: var(--yt-spec-text-secondary, inherit);
+  font-size: 1.2rem;
+  line-height: 1.6rem;
+}
+
 .ywh-action.ywh-watch-later-badge {
   height: 20px;
   padding: 0 6px;

@@ -46,20 +46,23 @@ window._ytWatchedHider = (() => {
   // Watched display settings: missing/invalid values preserve the old behavior.
   let observer = null;
   let observedPlaylistText = null;
+  let observedWatchVideoId = null;
 
   function refreshContentObservation() {
     if (!observer) return;
     const playlistText = watchedDisplaySettings.hideCompletedPlaylists === true && location.pathname === '/feed/playlists';
-    if (observedPlaylistText === playlistText) return;
-    // Re-observe without disconnecting: pending childList/href records must survive.
+    const watchVideoId = location.pathname === '/watch';
+    if (observedPlaylistText === playlistText && observedWatchVideoId === watchVideoId) return;
+    // Re-observe without disconnecting so pending mutation records survive.
     observer.observe(document.body, {
       childList: true,
       subtree: true,
       characterData: playlistText,
       attributes: true,
-      attributeFilter: ['href'],
+      attributeFilter: watchVideoId ? ['href', 'video-id'] : ['href'],
     });
     observedPlaylistText = playlistText;
+    observedWatchVideoId = watchVideoId;
   }
   let WATCHED_THRESHOLD = 95;
   const WATCHED_DISPLAY_DEFAULTS = {
@@ -704,6 +707,7 @@ window._ytWatchedHider = (() => {
     getAllIds: () => dbRpc('GET_ALL_IDS'),
     getWatchedIdsPage: (cursor, limit) => dbRpc('DB_GET_WATCHED_IDS_PAGE', { cursor, limit }),
     checkMultiple: (videoIds) => dbRpc('DB_CHECK_MULTIPLE', { videoIds }),
+    getWatchHistory: (videoId) => dbRpc('DB_GET_WATCH_HISTORY', { videoId }),
     addWatched: (videoId, title = '', source = 'self', channel = '', durationSec = null, category = '') =>
       dbRpc('DB_ADD_WATCHED', { videoId, title, source, channel, durationSec, category }),
     updateTitleAndChannel: (videoId, title, channel, force = false) =>
@@ -1035,8 +1039,12 @@ window._ytWatchedHider = (() => {
   }
   maybeRunV135Migration();
 
+  let watchHistoryLineEnabled = false;
+  let watchHistoryLine = null;
+  let watchHistoryRead = null;
+
   // Load settings — start seekbar-only processing immediately (no DB needed)
-  if (!contextInvalidated) chrome.storage.local.get({ enabled: true, recordWhileOff: false, hideShorts: false, hideMovies: false, harvestMode: false, showWatchLaterBadge: true, ...WATCHED_DISPLAY_DEFAULTS }, (result) => {
+  if (!contextInvalidated) chrome.storage.local.get({ enabled: true, recordWhileOff: false, hideShorts: false, hideMovies: false, harvestMode: false, showWatchLaterBadge: true, showWatchHistoryLine: true, ...WATCHED_DISPLAY_DEFAULTS }, (result) => {
     if (detectContextInvalidation()) return;
     applyWatchedDisplaySettings(result);
     enabled = result.enabled;
@@ -1052,6 +1060,7 @@ window._ytWatchedHider = (() => {
     hideMovieCards();
     if (location.pathname === '/results') scheduleSearchBulkRefresh();
     setTimeout(() => setWatchLaterBadgeEnabled(result.showWatchLaterBadge !== false), 0);
+    setWatchHistoryLineEnabled(result.showWatchHistoryLine !== false);
     if (enabled) processPage(); // phase 1: seekbar detection works even without cache
     if (harvestMode && isHistoryPage()) ensureHarvestUI();
   });
@@ -1374,6 +1383,74 @@ window._ytWatchedHider = (() => {
     return false;
   }
 
+  function formatWatchHistoryDate(timestamp) {
+    const date = new Date(timestamp);
+    if (!Number.isFinite(timestamp) || timestamp <= 0 || !Number.isFinite(date.getTime())) return '—';
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${date.getFullYear()}-${month}-${day}`;
+  }
+
+  function formatWatchHistoryLine(record) {
+    if (!record) return contentMessage('content_watchHistoryMissing', '未視聴（記録なし）');
+    const last = formatWatchHistoryDate(record.watchedAt);
+    const first = formatWatchHistoryDate(record.firstWatchedAt);
+    if (record.playCount === 0) {
+      return contentMessage('content_watchHistoryDetected', `検出のみ・最終 ${last}・初回 ${first}`, [last, first]);
+    }
+    const count = record.playCount ?? 1;
+    return contentMessage('content_watchHistoryWatched', `視聴済み ${count}回・最終 ${last}・初回 ${first}`, [count, last, first]);
+  }
+
+  function clearWatchHistoryLine() {
+    watchHistoryRead = null;
+    watchHistoryLine?.remove();
+    watchHistoryLine = null;
+  }
+
+  function setWatchHistoryLineEnabled(enabled) {
+    if (watchHistoryLineEnabled === enabled) return;
+    watchHistoryLineEnabled = enabled;
+    updateWatchHistoryLine();
+  }
+
+  function updateWatchHistoryLine(refresh = false) {
+    const videoId = watchHistoryLineEnabled && !pageNavigating && !pageDisposed &&
+      !DBClient.contextInvalidated && location.pathname === '/watch' && getCurrentVideoId();
+    if (!videoId) {
+      clearWatchHistoryLine();
+      return;
+    }
+
+    if (watchHistoryRead?.videoId !== videoId) clearWatchHistoryLine();
+    if (!watchHistoryRead || refresh) {
+      const read = { videoId, text: watchHistoryRead?.text };
+      watchHistoryRead = read;
+      DBClient.getWatchHistory(videoId).then(record => {
+        if (watchHistoryRead !== read) return;
+        read.text = formatWatchHistoryLine(record);
+        updateWatchHistoryLine();
+      }).catch(error => {
+        if (!error.contextInvalidated) console.warn('[YT-Watched-Hider] Error reading watch history:', error);
+      });
+    }
+
+    const title = watchHistoryRead.text && document.querySelector('ytd-watch-metadata h1');
+    // Description links can point to unrelated videos. Use the watch container
+    // that owns the title to check whether YouTube has switched to this video.
+    if (title?.closest('ytd-watch-flexy')?.getAttribute('video-id') !== videoId) {
+      watchHistoryLine?.remove();
+      watchHistoryLine = null;
+      return;
+    }
+    if (!watchHistoryLine) {
+      watchHistoryLine = document.createElement('div');
+      watchHistoryLine.className = 'ywh-watch-history-line';
+    }
+    if (watchHistoryLine.textContent !== watchHistoryRead.text) watchHistoryLine.textContent = watchHistoryRead.text;
+    if (title.nextElementSibling !== watchHistoryLine) title.after(watchHistoryLine);
+  }
+
   // Poll ytd-watch-metadata until it matches the given videoId, then
   // backfill title/channel. Falls back to oEmbed (via background) after
   // timeout so we never leave an entry with empty fields.
@@ -1440,6 +1517,7 @@ window._ytWatchedHider = (() => {
       const category = domAgrees ? getCurrentVideoCategory(videoId) : '';
       await DBClient.addWatched(videoId, title, 'self', channel, durationSec, category);
       rememberWatched(videoId);
+      if (location.pathname === '/watch' && getCurrentVideoId() === videoId) updateWatchHistoryLine(true);
       console.log(`[YT-Watched-Hider] Recorded: ${title || videoId}${domAgrees ? '' : ' (id only, scheduling backfill)'}`);
 
       if (!domAgrees || !title || !channel) {
@@ -2268,6 +2346,7 @@ window._ytWatchedHider = (() => {
 
   observer = new MutationObserver((mutations) => {
     if (contextInvalidated) return;
+    if (watchHistoryLineEnabled && (location.pathname === '/watch' || watchHistoryRead)) updateWatchHistoryLine();
     if (watchLaterBadgeEnabled && watchLaterBadgeIds.size && isWatchLaterBadgePage() && mutations.some(mutation => {
       const cards = HOME_WATCH_LATER_CARD_SELECTOR + ', ' + SEARCH_WATCH_LATER_CARD_SELECTOR;
       if (mutation.type === 'attributes') return !!mutation.target.closest?.(cards);
@@ -2319,6 +2398,7 @@ window._ytWatchedHider = (() => {
   function onNavigateStart() {
     invalidatePageState(true);
     clearWatchLaterBadges();
+    clearWatchHistoryLine();
     clearTimeout(videoRetryTimer);
     videoRetryTimer = null;
     resetPlaylistAllWatched(true);
@@ -2332,6 +2412,8 @@ window._ytWatchedHider = (() => {
     invalidatePageState();
     clearWatchLaterBadges();
     refreshWatchLaterBadges();
+    clearWatchHistoryLine();
+    updateWatchHistoryLine();
     clearTimeout(videoRetryTimer);
     videoRetryTimer = null;
     cancelBulkOperations();
@@ -3938,6 +4020,9 @@ window._ytWatchedHider = (() => {
       if (typeof message.settings?.showWatchLaterBadge === 'boolean') {
         setWatchLaterBadgeEnabled(message.settings.showWatchLaterBadge);
       }
+      if (typeof message.settings?.showWatchHistoryLine === 'boolean') {
+        setWatchHistoryLineEnabled(message.settings.showWatchHistoryLine);
+      }
       showAllCards();
       showAllShorts();
       showAllMovies();
@@ -4208,6 +4293,7 @@ window._ytWatchedHider = (() => {
     pageDisposed = true;
     invalidatePageState();
     clearWatchLaterBadges();
+    clearWatchHistoryLine();
     document.removeEventListener('visibilitychange', onBulkButtonsVisibilityChange);
     clearTimeout(videoRetryTimer);
     videoRetryTimer = null;

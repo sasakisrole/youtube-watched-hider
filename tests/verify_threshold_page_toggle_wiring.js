@@ -30,7 +30,7 @@ const sandbox = {
 vm.createContext(sandbox);
 vm.runInContext(block(popup, '// Watched display settings', '// Load settings'), sandbox);
 assert.equal(elements.watchedThreshold.value, 95);
-for (const key of ['hideOnHome', 'hideOnSubscriptions', 'hideOnSearch', 'hideOnRelated']) {
+for (const key of ['hideOnHome', 'hideOnSubscriptions', 'hideOnSearch', 'hideOnRelated', 'showWatchHistoryLine']) {
   assert.equal(elements[key].checked, true);
   assert(html.includes(`aria-labelledby="${key}Label"`));
 }
@@ -47,6 +47,12 @@ elements.watchedThreshold.valueAsNumber = NaN;
 elements.watchedThreshold.change();
 assert.equal(stored.watchedThreshold, 95);
 assert.equal(elements.watchedThreshold.value, 95);
+elements.showWatchHistoryLine.change({ target: { checked: false } });
+assert.equal(stored.showWatchHistoryLine, false);
+assert.equal(sent.at(-1).message.settings.showWatchHistoryLine, false);
+elements.showWatchHistoryLine.change({ target: { checked: true } });
+assert.equal(stored.showWatchHistoryLine, true);
+assert.equal(sent.at(-1).message.settings.showWatchHistoryLine, true);
 
 const cards = [{ style: { display: 'none' }, dataset: { watchedHidden: 'true', watchedVideoId: 'x', watchedCheckedId: 'x' } }];
 const page = {
@@ -55,7 +61,7 @@ const page = {
   showAllShorts() {}, showAllMovies() {}, hideShortsCards() {}, hideMovieCards() {},
   processPage() { page.calls++; },
   scheduleSearchBulkRefresh() {},
-  setWatchLaterBadgeEnabled() {}, setTimeout() {},
+  setWatchLaterBadgeEnabled() {}, setWatchHistoryLineEnabled() {}, setTimeout() {},
 };
 vm.createContext(page);
 vm.runInContext(block(content, '  // Watched display settings', '  let recordWhileOff') +

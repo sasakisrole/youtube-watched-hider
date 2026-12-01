@@ -22,7 +22,8 @@ function fn(name) {
 }
 const names = ['contentMessage', 'showReloadNotice', 'showImportToast', 'renderHarvestStatus',
   'ensureHarvestUI', 'buildBulkConfirmMessage', 'updateQueueButtonLabel', 'onQueueAllClick',
-  'updateWatchLaterButtonLabel', 'onWatchLaterClick', 'searchLoadAllLabel', 'renderWatchLaterBadges'];
+  'updateWatchLaterButtonLabel', 'onWatchLaterClick', 'searchLoadAllLabel', 'renderWatchLaterBadges',
+  'formatWatchHistoryDate', 'formatWatchHistoryLine'];
 function boot(locale) {
   const output = [], calls = new Set(), nodes = [];
   const actionCards = [{ id: 'one', isConnected: true }, { id: 'two', isConnected: true }];
@@ -88,6 +89,9 @@ function boot(locale) {
     const app = boot(locale);
     app.scope.location.pathname = '/results';
     app.run('showReloadNotice(); ensureHarvestUI(); renderWatchLaterBadges();');
+    app.output.push(...app.run(`[formatWatchHistoryLine(null),
+      formatWatchHistoryLine({ playCount: 0, watchedAt: 100, firstWatchedAt: 100 }),
+      formatWatchHistoryLine({ playCount: 3, watchedAt: 100, firstWatchedAt: 100 })]`));
     for (const n of [0, 1, 2, 1234]) {
       app.run(`showImportToast(${n}); harvest.added = ${n}; harvest.scanned = ${n};
         harvest.running = true; harvest.noNewStreak = 0; renderHarvestStatus();

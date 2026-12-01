@@ -965,12 +965,16 @@ if (typeof WatchedDB === 'undefined') {
     }
 
     async function isWatched(videoId) {
+      return !!await getWatchedVideo(videoId);
+    }
+
+    async function getWatchedVideo(videoId) {
       const db = await openDB();
       return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, 'readonly');
         const store = tx.objectStore(STORE_NAME);
         const request = store.get(videoId);
-        request.onsuccess = () => resolve(!!request.result);
+        request.onsuccess = () => resolve(request.result ?? null);
         request.onerror = (event) => reject(event.target.error);
       });
     }
@@ -1779,7 +1783,7 @@ if (typeof WatchedDB === 'undefined') {
       return { total: all.length, accounts: [...accounts.entries()] };
     }
 
-    return { openDB, addWatched, updateDuration, markDurationFailed, markDurationLive, updateTitle, updateTitleAndChannel, updateCredits, recordMbLookup, getCreditsForVideoIds, setManualCreditRole, markCreditsChecked, markCreditsRechecked, markCreditsFailed, cleanAllCredits, repairInvalidCredits, restoreRepairedCredits, verifyCreditRepair, isWatched, checkMultiple, getStats, getAllIds, getWatchedIdsPage, exportAll, importData, mergeImport, clearAll, deleteOne, wrapExport, unwrapImport, unwrapWatchedRecords, parseImportData, diffImport,
+    return { openDB, addWatched, updateDuration, markDurationFailed, markDurationLive, updateTitle, updateTitleAndChannel, updateCredits, recordMbLookup, getCreditsForVideoIds, setManualCreditRole, markCreditsChecked, markCreditsRechecked, markCreditsFailed, cleanAllCredits, repairInvalidCredits, restoreRepairedCredits, verifyCreditRepair, isWatched, getWatchedVideo, checkMultiple, getStats, getAllIds, getWatchedIdsPage, exportAll, importData, mergeImport, clearAll, deleteOne, wrapExport, unwrapImport, unwrapWatchedRecords, parseImportData, diffImport,
       upsertLiked, getAllLiked, importLikedData, mergeLikedData, clearLikedByAccount, deleteManyRecords, replaceRecords, getLikedStats };
   })();
 }

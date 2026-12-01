@@ -105,6 +105,9 @@
   "popup_hideRelatedHelp": {
     "message": "動画の視聴ページの横に出る関連動画が対象です。"
   },
+  "popup_showWatchHistoryLine": {
+    "message": "再生ページに視聴履歴を表示"
+  },
   "popup_showWatchLaterBadge": {
     "message": "「後で見る」登録済みの印を表示"
   },
@@ -896,6 +899,15 @@
   "content_searchLoadAllProgress": {
     "message": "読込中: $1件（クリックで中止）"
   },
+  "content_watchHistoryMissing": {
+    "message": "未視聴（記録なし）"
+  },
+  "content_watchHistoryDetected": {
+    "message": "検出のみ・最終 $1・初回 $2"
+  },
+  "content_watchHistoryWatched": {
+    "message": "視聴済み $1回・最終 $2・初回 $3"
+  },
   "content_watchLaterBadge": {
     "message": "後で見る済み"
   },
@@ -1404,6 +1416,9 @@
   },
   "history_delete_error": {
     "message": "履歴から削除できませんでした: $1"
+  },
+  "history_firstWatched": {
+    "message": "初回 $1"
   },
   "history_source_seekbar": {
     "message": "シークバーの動きから視聴を検出"
