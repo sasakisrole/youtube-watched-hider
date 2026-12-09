@@ -3,6 +3,14 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.69.1",
+    "date": "2026-12-09",
+    "summary": "",
+    "points": [
+      "タイトルが短い動画で「後で見る済み」の印の文字が途中で切れないようにしました。"
+    ]
+  },
+  {
     "version": "1.69.0",
     "date": "2026-12-09",
     "summary": "",

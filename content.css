@@ -195,6 +195,8 @@ html[dark] .ywh-action[data-ywh-action-state="failed"] {
   margin: 4px 6px 0 0;
   border-radius: 6px;
   font-size: 11px;
+  /* A short title leaves the card's text column narrow; let the badge widen it. */
+  max-width: none;
   cursor: inherit;
   pointer-events: none;
 }
