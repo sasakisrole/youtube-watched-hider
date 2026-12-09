@@ -3,6 +3,14 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.70.1",
+    "date": "2026-12-10",
+    "summary": "",
+    "points": [
+      "設定で「後で見る」の印をオフにしている間は、「関連動画にも表示」のスイッチを薄くして押せないようにしました。オフの間は効かないためです。"
+    ]
+  },
+  {
     "version": "1.70.0",
     "date": "2026-12-09",
     "summary": "",

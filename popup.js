@@ -442,7 +442,15 @@ chrome.storage.local.get(watchedDisplayDefaults, (settings) => {
     document.getElementById(`playlistCardPlace_${key}`).checked = playlistCardPlaces[key];
   }
   for (const key of pageToggleKeys) document.getElementById(key).checked = settings[key] !== false;
+  syncWatchLaterRelatedAvailability();
 });
+// The related-video mark only works while the main Watch Later mark is on.
+function syncWatchLaterRelatedAvailability() {
+  const enabled = document.getElementById('showWatchLaterBadge').checked;
+  const related = document.getElementById('showWatchLaterBadgeRelated');
+  related.disabled = !enabled;
+  related.closest?.('.setting-item')?.classList.toggle('setting-item--unavailable', !enabled);
+}
 function saveWatchedDisplaySetting(key, value, extra = {}) {
   chrome.storage.local.set({ ...extra, [key]: value }, () => {
     if (chrome.runtime.lastError) {
@@ -523,6 +531,7 @@ for (const key of Object.keys(playlistCardPlaceDefaults)) {
 for (const key of pageToggleKeys) {
   document.getElementById(key).addEventListener('change', (event) => {
     saveWatchedDisplaySetting(key, event.target.checked);
+    if (key === 'showWatchLaterBadge') syncWatchLaterRelatedAvailability();
   });
 }
 

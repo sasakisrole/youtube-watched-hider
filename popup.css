@@ -472,6 +472,14 @@ input:checked + .slider::before {
   gap: 8px;
 }
 
+.setting-item.setting-item--unavailable {
+  opacity: 0.45;
+}
+.setting-item--unavailable .toggle input:disabled,
+.setting-item--unavailable .toggle input:disabled + .slider {
+  cursor: not-allowed;
+}
+
 .setting-item {
   display: flex;
   align-items: center;
