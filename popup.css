@@ -1020,20 +1020,8 @@ body.view-settings .about-content {
   background: var(--danger-soft);
   color: var(--danger);
 }
-/* Wide screens: sections flow into two columns instead of one long strip. */
-@media (min-width: 1500px) {
-  body.view-settings .container {
-    max-width: 1480px;
-  }
-  body.view-settings #settingsPanel {
-    display: block !important;
-    column-count: 2;
-    column-gap: 24px;
-  }
-  body.view-settings #settingsPanel > * {
-    break-inside: avoid;
-    margin-bottom: 24px;
-  }
+body.view-settings .settings-side .toggle-row {
+  justify-content: center;
 }
 @media (max-width: 760px) {
   body.view-settings .container {

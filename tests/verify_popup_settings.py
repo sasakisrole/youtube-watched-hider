@@ -85,6 +85,10 @@ with sync_playwright() as p:
                 assert not page.locator('#historyBtn').is_visible()
                 assert page.locator('#quickSettings').is_hidden()
                 assert page.locator('.setting-item #dimWatched').count() == 1
+                # A later layout pass (the async storage read) must not pull explanations out of their rows.
+                page.evaluate('applySettingsLayout()')
+                assert page.locator('.setting-text #dimWatchedDesc').count() == 1
+                assert page.locator('.setting-item .setting-text > .setting-label').count() >= 20
                 page.locator('#popupInlineSettings').focus()
                 page.keyboard.press('Space')
                 assert page.evaluate('testWrites.some(item => item.popupInlineSettings === true)')

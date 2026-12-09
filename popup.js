@@ -67,14 +67,10 @@ const settingsPanel = document.getElementById('settingsPanel');
 const isSettingsPage = new URLSearchParams(location.search).get('view') === 'settings';
 const SETTINGS_PAGE_PATH = 'popup.html?view=settings';
 const quickSettingIds = ['hideShortsToggle', 'dimWatched'];
-const quickSettingMoves = quickSettingIds.flatMap((id) => {
+const quickSettingNodes = quickSettingIds.flatMap((id) => {
   const item = document.getElementById(id).closest('.setting-item');
   const desc = item.nextElementSibling;
   return desc && desc.classList.contains('setting-desc') ? [item, desc] : [item];
-}).map((node) => {
-  const home = document.createComment('quick-setting-home');
-  node.before(home);
-  return { node, home };
 });
 let popupInlineSettings = false;
 function applySettingsLayout() {
@@ -83,9 +79,8 @@ function applySettingsLayout() {
   document.body.classList.toggle('popup-compact', compact);
   const quick = document.getElementById('quickSettings');
   // The quick switches stay at the top of the toolbar popup in both popup modes.
-  for (const { node, home } of quickSettingMoves) {
-    if (isSettingsPage) home.after(node);
-    else quick.appendChild(node);
+  if (!isSettingsPage) {
+    for (const node of quickSettingNodes) quick.appendChild(node);
   }
   quick.hidden = isSettingsPage;
   settingsBtn.querySelector('span').textContent = compact
