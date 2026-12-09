@@ -216,3 +216,23 @@ html[dark] .ywh-action[data-ywh-action-state="failed"] {
 html[dark] .ywh-watch-later-frame {
   box-shadow: 0 0 0 5px #8fb0ea;
 }
+
+.ywh-watch-later-frame.ywh-watch-later-frame--related {
+  box-shadow: 0 0 0 3px #2f5aa8;
+}
+
+html[dark] .ywh-watch-later-frame.ywh-watch-later-frame--related {
+  box-shadow: 0 0 0 3px #8fb0ea;
+}
+
+.ywh-action.ywh-watch-later-badge.ywh-watch-later-badge--related {
+  height: 16px;
+  padding: 0 3px;
+  margin: 0 0 0 6px;
+  vertical-align: middle;
+  align-self: center;
+}
+
+.ywh-watch-later-badge--related .ywh-action__label {
+  display: none;
+}

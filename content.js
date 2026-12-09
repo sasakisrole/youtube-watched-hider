@@ -3279,6 +3279,7 @@ window._ytWatchedHider = (() => {
   let watchLaterBadgeRelated = true;
   const RELATED_WATCH_LATER_CONTAINER = 'ytd-watch-next-secondary-results-renderer';
   const RELATED_WATCH_LATER_CARD_SELECTOR = 'yt-lockup-view-model, ytd-compact-video-renderer';
+  const RELATED_WATCH_LATER_ROW = '.ytContentMetadataViewModelMetadataRow';
 
   function isWatchLaterBadgePage() {
     return location.pathname === '/' || location.pathname === '/results' ||
@@ -3309,19 +3310,32 @@ window._ytWatchedHider = (() => {
       if (watchLaterBadges.get(card)?.isConnected) continue;
       const badge = document.createElement('span');
       badge.className = 'ywh-action ywh-action--watch-later ' + WATCH_LATER_BADGE_CLASS;
-      setActionButtonLabel(badge, 'clock', contentMessage('content_watchLaterBadge', '後で見る済み'));
+      const label = contentMessage('content_watchLaterBadge', '後で見る済み');
+      setActionButtonLabel(badge, 'clock', label);
+      // The sidebar beside the player is narrow: an icon at the end of the last
+      // metadata row adds no height, and a thinner frame keeps rows apart.
+      const related = location.pathname === '/watch';
+      if (related) {
+        badge.classList.add(WATCH_LATER_BADGE_CLASS + '--related');
+        badge.title = label;
+        badge.setAttribute('role', 'img');
+        badge.setAttribute('aria-label', label);
+      }
       // The frame ties the mark to its own thumbnail; the badge stays inside the card's
       // text so it never covers the image nor sits above the next row.
       const thumbnail = card.querySelector(WATCH_LATER_BADGE_THUMBNAIL);
       thumbnail?.classList.add(WATCH_LATER_FRAME_CLASS);
+      if (related) thumbnail?.classList.add(WATCH_LATER_FRAME_CLASS + '--related');
       badge.ywhFrameHost = thumbnail;
-      const metadata = card.querySelector(WATCH_LATER_BADGE_TEXT_HOST);
+      const rows = related ? Array.from(card.querySelectorAll(RELATED_WATCH_LATER_ROW)) : [];
+      const metadata = rows[rows.length - 1] || card.querySelector(WATCH_LATER_BADGE_TEXT_HOST);
       (metadata && !metadata.closest('a') ? metadata : card).appendChild(badge);
       watchLaterBadges.set(card, badge);
     }
     for (const [card, badge] of watchLaterBadges) {
       if (retained.has(card)) continue;
       badge.ywhFrameHost?.classList.remove(WATCH_LATER_FRAME_CLASS);
+      badge.ywhFrameHost?.classList.remove(WATCH_LATER_FRAME_CLASS + '--related');
       badge.remove();
       watchLaterBadges.delete(card);
     }

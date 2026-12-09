@@ -88,6 +88,7 @@ function makeCard(tag, videoId, { collection = false, nested = false } = {}) {
   const card = {
     ...node(tag), videoId, metadata, thumbnail, collection,
     parentElement: { closest: selector => nested && selector === 'ytd-rich-item-renderer' ? {} : null },
+    querySelectorAll: () => [],
     querySelector(selector) {
       if (selector.startsWith('a[')) return { href: 'https://www.youtube.com/watch?v=' + this.videoId };
       if (selector.startsWith('yt-thumbnail-view-model')) return thumbnail;
