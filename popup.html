@@ -57,6 +57,7 @@
       </button>
     </div>
     <div id="settingsPanel" class="settings-panel" style="display:none">
+      <button id="openSettingsPageBtn" class="btn" type="button" data-i18n="popup_openSettingsPage">設定のページを別のタブで開く</button>
       <div class="setting-item">
         <span class="setting-label" id="popupInlineSettingsLabel" data-i18n="popup_inlineSettings">アイコンから開く窓にも全部の設定を出す</span>
         <label class="toggle toggle-small">
@@ -196,6 +197,14 @@
         </label>
       </div>
       <div class="setting-desc" id="hideCompletedPlaylistsDesc" data-i18n="popup_hideCompletedPlaylistsHelp">再生リスト一覧で、再生できる動画がすべて視聴済みのリストを隠します。半透明表示にも対応。「後で見る」「高く評価した動画」とミックスは対象外です。300本まで確認し、結果は本数の変化または7日後に更新します。上の「プレイリストのカード」で再生リスト一覧を隠す設定にしていると、そちらが優先されます。</div>
+      <div class="setting-item">
+        <span class="setting-label" id="hideCompletedPlaylistsElsewhereLabel" data-i18n="popup_hideCompletedPlaylistsElsewhere">ホームと関連動画でも見終えた再生リストを隠す（試験中）</span>
+        <label class="toggle toggle-small">
+          <input type="checkbox" id="hideCompletedPlaylistsElsewhere" aria-labelledby="hideCompletedPlaylistsElsewhereLabel" aria-describedby="hideCompletedPlaylistsElsewhereDesc">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="setting-desc" id="hideCompletedPlaylistsElsewhereDesc" data-i18n="popup_hideCompletedPlaylistsElsewhereHelp">上の「見終えた再生リストを隠す」がオンのときに働きます。画面に出た再生リストを1つずつ確かめるので、表示が遅くなることがあります。ページ別の非表示をオフにしたページでは隠しません。</div>
       <button id="refreshCompletedPlaylists" class="btn" type="button" data-i18n="popup_playlistRefresh">このページの再生リストを再確認</button>
       <div id="playlistRefreshStatus" class="setting-desc" role="status" aria-live="polite"></div>
 

@@ -165,6 +165,10 @@ chrome.storage.local.get({ popupInlineSettings: false, settingsPageNoticeSeen: f
     chrome.storage.local.set({ settingsPageNoticeSeen: true });
   }
 });
+document.getElementById('openSettingsPageBtn').addEventListener('click', () => {
+  chrome.tabs.create({ url: chrome.runtime.getURL(SETTINGS_PAGE_PATH) });
+  window.close();
+});
 document.getElementById('settingsPageNoticeClose').addEventListener('click', () => {
   document.getElementById('settingsPageNotice').hidden = true;
 });
@@ -521,6 +525,7 @@ const watchedDisplayDefaults = {
   playlistCardMode: 'never',
   playlistCardPlaces: null,
   hideCompletedPlaylists: false,
+  hideCompletedPlaylistsElsewhere: false,
   watchedThreshold: 95, dimWatched: false, hideOnHome: true, hideOnSubscriptions: true, hideOnChannel: true, hideOnPlaylist: true,
   hideOnSearch: true, hideOnRelated: true, showSearchFilter: true, showWatchLaterBadge: true, showWatchLaterBadgeRelated: true, showWatchHistoryLine: true,
 };
@@ -544,6 +549,7 @@ chrome.storage.local.get(watchedDisplayDefaults, (settings) => {
   watchedThresholdInput.value = normalizeWatchedThreshold(settings.watchedThreshold);
   document.getElementById('dimWatched').checked = settings.dimWatched === true;
   document.getElementById('hideCompletedPlaylists').checked = settings.hideCompletedPlaylists === true;
+  document.getElementById('hideCompletedPlaylistsElsewhere').checked = settings.hideCompletedPlaylistsElsewhere === true;
   const mode = normalizePlaylistCardMode(settings.playlistCardMode);
   document.getElementById('playlistCardMode').value = mode;
   document.getElementById('playlistCardPlaces').hidden = mode !== 'hide';
@@ -553,13 +559,20 @@ chrome.storage.local.get(watchedDisplayDefaults, (settings) => {
   }
   for (const key of pageToggleKeys) document.getElementById(key).checked = settings[key] !== false;
   syncWatchLaterRelatedAvailability();
+  syncCompletedPlaylistsElsewhereAvailability();
 });
-// The related-video mark only works while the main Watch Later mark is on.
+// A sub-switch is greyed out while the switch it depends on is off.
+function syncDependentSwitch(parentId, childId) {
+  const enabled = document.getElementById(parentId).checked;
+  const child = document.getElementById(childId);
+  child.disabled = !enabled;
+  child.closest?.('.setting-item')?.classList.toggle('setting-item--unavailable', !enabled);
+}
 function syncWatchLaterRelatedAvailability() {
-  const enabled = document.getElementById('showWatchLaterBadge').checked;
-  const related = document.getElementById('showWatchLaterBadgeRelated');
-  related.disabled = !enabled;
-  related.closest?.('.setting-item')?.classList.toggle('setting-item--unavailable', !enabled);
+  syncDependentSwitch('showWatchLaterBadge', 'showWatchLaterBadgeRelated');
+}
+function syncCompletedPlaylistsElsewhereAvailability() {
+  syncDependentSwitch('hideCompletedPlaylists', 'hideCompletedPlaylistsElsewhere');
 }
 function saveWatchedDisplaySetting(key, value, extra = {}) {
   chrome.storage.local.set({ ...extra, [key]: value }, () => {
@@ -595,6 +608,10 @@ document.getElementById('dimWatched').addEventListener('change', (event) => {
 });
 document.getElementById('hideCompletedPlaylists').addEventListener('change', (event) => {
   saveWatchedDisplaySetting('hideCompletedPlaylists', event.target.checked);
+  syncCompletedPlaylistsElsewhereAvailability();
+});
+document.getElementById('hideCompletedPlaylistsElsewhere').addEventListener('change', (event) => {
+  saveWatchedDisplaySetting('hideCompletedPlaylistsElsewhere', event.target.checked);
 });
 function showPlaylistRefreshStatus(message, isError = false) {
   const status = document.getElementById('playlistRefreshStatus');

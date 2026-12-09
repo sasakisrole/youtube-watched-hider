@@ -71,6 +71,7 @@ window._ytWatchedHider = (() => {
     playlistCardMode: 'never',
     playlistCardPlaces: null,
     hideCompletedPlaylists: false,
+    hideCompletedPlaylistsElsewhere: false,
     hideOnHome: true,
     hideOnSubscriptions: true,
     hideOnChannel: true,
@@ -86,6 +87,7 @@ window._ytWatchedHider = (() => {
     watchedDisplaySettings = { ...WATCHED_DISPLAY_DEFAULTS, watchedThreshold: WATCHED_THRESHOLD };
     watchedDisplaySettings.dimWatched = settings.dimWatched === true;
     watchedDisplaySettings.hideCompletedPlaylists = settings.hideCompletedPlaylists === true;
+    watchedDisplaySettings.hideCompletedPlaylistsElsewhere = settings.hideCompletedPlaylistsElsewhere === true;
     watchedDisplaySettings.playlistCardMode = ['hide', 'search_related', 'everywhere'].includes(settings.playlistCardMode) ? 'hide' : 'never';
     const defaults = { home: true, search: true, related: true, subscriptions: false, channel: false, playlists: false };
     const places = settings.playlistCardPlaces;
@@ -155,9 +157,19 @@ window._ytWatchedHider = (() => {
       !listId.startsWith('RD') && listId !== 'WL' && listId !== 'LL';
   }
 
+  // Home and the watch page are opt-in: each visible list costs a browse request.
+  function playlistAllWatchedPage() {
+    const path = location.pathname.replace(/\/+$/, '') || '/';
+    if (path === '/feed/playlists') return true;
+    if (watchedDisplaySettings.hideCompletedPlaylistsElsewhere !== true) return false;
+    if (path === '/') return watchedDisplaySettings.hideOnHome !== false;
+    if (path === '/watch') return watchedDisplaySettings.hideOnRelated !== false;
+    return false;
+  }
+
   function playlistAllWatchedActive(generation = playlistAllWatchedGeneration) {
     return enabled && watchedDisplaySettings.hideCompletedPlaylists === true &&
-      location.pathname.replace(/\/+$/, '') === '/feed/playlists' &&
+      playlistAllWatchedPage() &&
       !contextInvalidated && generation === playlistAllWatchedGeneration && playlistAllWatchedFailures < 3;
   }
 
@@ -383,7 +395,7 @@ window._ytWatchedHider = (() => {
     const badges = card.querySelectorAll('#video-count, .yt-badge-shape__text, .ytBadgeShapeText, .ytThumbnailOverlayBadgeViewModelBadgeText, ytd-thumbnail-overlay-side-panel-renderer, ytd-thumbnail-overlay-bottom-panel-renderer');
     for (const badge of badges) {
       const text = (badge.textContent || '').trim();
-      const match = text.match(/^(\d{1,3}(?:,\d{3})+|\d+)\s*(?:videos?\b|本(?:の動画)?|動画)/i) ||
+      const match = text.match(/^(\d{1,3}(?:,\d{3})+|\d+)\s*(?:videos?\b|songs?\b|tracks?\b|本(?:の動画)?|動画|曲)/i) ||
         (badge.id === 'video-count' ? text.match(/^(\d{1,3}(?:,\d{3})+|\d+)$/) : null);
       if (match) { videoCount = Number(match[1].replace(/,/g, '')); break; }
     }
@@ -397,6 +409,8 @@ window._ytWatchedHider = (() => {
 
   function queuePlaylistAllWatchedCard(card) {
     if (!playlistAllWatchedActive()) return;
+    // On the watch page only the related column, never the open playlist panel.
+    if (location.pathname === '/watch' && !card.closest?.('#related, ytd-watch-next-secondary-results-renderer')) return;
     const meta = playlistAllWatchedCardMeta(card);
     if (!meta) return;
     const context = playlistAllWatchedContext();

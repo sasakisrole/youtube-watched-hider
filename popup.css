@@ -475,6 +475,7 @@ body.popup-compact #settingsBtn .open-page { display: inline-block; }
   gap: 8px;
 }
 
+body.view-settings #openSettingsPageBtn,
 body.view-settings .actions,
 body.view-settings #historyPanel,
 body.view-settings .settings-toggle {

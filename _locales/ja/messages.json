@@ -4092,5 +4092,14 @@
   },
   "popup_toolbarWindowHeading": {
     "message": "アイコンから開く窓"
+  },
+  "popup_hideCompletedPlaylistsElsewhere": {
+    "message": "ホームと関連動画でも見終えた再生リストを隠す（試験中）"
+  },
+  "popup_hideCompletedPlaylistsElsewhereHelp": {
+    "message": "上の「見終えた再生リストを隠す」がオンのときに働きます。画面に出た再生リストを1つずつ確かめるので、表示が遅くなることがあります。ページ別の非表示をオフにしたページでは隠しません。"
+  },
+  "popup_openSettingsPage": {
+    "message": "設定のページを別のタブで開く"
   }
 }

@@ -4092,5 +4092,14 @@
   },
   "popup_toolbarWindowHeading": {
     "message": "Toolbar popup"
+  },
+  "popup_hideCompletedPlaylistsElsewhere": {
+    "message": "Also hide completed playlists on Home and related videos (experimental)"
+  },
+  "popup_hideCompletedPlaylistsElsewhereHelp": {
+    "message": "Works while \"Hide completed playlists\" above is on. Each playlist on screen is checked one by one, so pages may load more slowly. Pages whose hiding is turned off above are left alone."
+  },
+  "popup_openSettingsPage": {
+    "message": "Open the settings page in a tab"
   }
 }

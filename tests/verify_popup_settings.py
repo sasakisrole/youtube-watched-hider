@@ -81,6 +81,7 @@ with sync_playwright() as p:
                 # Full settings page in a tab.
                 page.goto((root / 'popup.html').as_uri() + '?view=settings')
                 assert not page.locator('#settingsBtn').is_visible()
+                assert not page.locator('#openSettingsPageBtn').is_visible()
                 assert not page.locator('#historyBtn').is_visible()
                 assert page.locator('#quickSettings').is_hidden()
                 assert page.locator('.setting-item #dimWatched').count() == 1

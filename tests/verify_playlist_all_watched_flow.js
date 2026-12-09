@@ -17,6 +17,20 @@ async function test(name, run) { await run(); passed++; console.log('PASS ' + na
       assert.equal(h.calls.length, 0);
     }
   });
+  await test('opt-in Home and watch page communicate; other pages and hidden pages do not', async () => {
+    for (const [pathname, extra, expected] of [['/', {}, 1], ['/watch', {}, 1], ['/results', {}, 0],
+        ['/@channel/playlists', {}, 0], ['/', { hideOnHome: false }, 0], ['/watch', { hideOnRelated: false }, 0]]) {
+      const h = boot(); h.scope.location.pathname = pathname;
+      h.scope.watchedDisplaySettings = { hideCompletedPlaylists: true, hideCompletedPlaylistsElsewhere: true, ...extra };
+      await h.scope.checkPlaylistAllWatched({ listId: 'PLtest', videoCount: 1 }, 0);
+      assert.equal(h.calls.filter(call => call[0] === 'browse').length, expected, pathname + JSON.stringify(extra));
+    }
+    const h = boot(); h.scope.location.pathname = '/watch';
+    h.scope.watchedDisplaySettings = { hideCompletedPlaylists: true, hideCompletedPlaylistsElsewhere: true };
+    const panelCard = { closest: () => null, querySelectorAll: () => [] };
+    h.scope.queuePlaylistAllWatchedCard(panelCard);
+    assert.equal(h.observed.length, 0, 'open playlist panel on the watch page is never queued');
+  });
   await test('REQ-2 actual cache reuse count change and expired refetch', async () => {
     const h = boot(), meta = { listId: 'PLtest', videoCount: 1 };
     assert.equal((await h.scope.checkPlaylistAllWatched(meta, 0)).allWatched, true);
@@ -141,6 +155,12 @@ async function test(name, run) { await run(); passed++; console.log('PASS ' + na
         return selector.startsWith('a[') ? [{ href: 'https://www.youtube.com/playlist?list=' + this.listId }] : [{ textContent: this.count }];
       } };
   }
+  await test('album badges with song counts are read as exact counts', () => {
+    const h = boot();
+    for (const [text, count] of [['14 曲', 14], ['12 songs', 12], ['1 track', 1]]) {
+      assert.equal(h.scope.playlistAllWatchedCardMeta(card('OLAKtest', text))?.videoCount, count, text);
+    }
+  });
   function displayHarness() {
     const h = boot();
     h.run(read('content.js').match(/  function applyPlaylistCardDisplay\([^]*?\n  }/)[0]);
