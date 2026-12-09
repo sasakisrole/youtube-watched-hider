@@ -91,10 +91,12 @@ with sync_playwright() as p:
                 page.keyboard.press('Space')
                 assert page.locator('#settingsPanel').is_visible()
                 assert page.locator('.settings-group').count() == 6
-                assert page.locator('.settings-group[open]').count() == 1
+                # Settings page keeps every section open and lists them in the side navigation.
+                assert page.locator('.settings-group[open]').count() == 6
+                assert page.locator('.settings-nav a').count() == 8
                 assert page.locator('#watchedThreshold').is_visible()
-                assert not page.locator('#clearAllBtn').is_visible()
-                assert not page.locator('#cacheModeBadge').is_visible()
+                assert page.locator('#clearAllBtn').is_visible()
+                assert page.locator('#cacheModeBadge').is_visible()
                 page.screenshot(path=str(output / f'popup-{language}-{theme}.png'), full_page=True)
                 for i in range(1, 6):
                     summary = page.locator('.settings-group > summary').nth(i)
@@ -117,8 +119,6 @@ with sync_playwright() as p:
                         if element.is_visible():
                             box = element.bounding_box()
                             assert box['width'] >= 44 and box['height'] >= 44, (selector, box)
-                page.locator('#aboutBtn').focus()
-                page.keyboard.press('Enter')
                 assert page.locator('#cacheModeBadge').is_visible()
                 # Tab through the expanded popup without executing destructive controls.
                 page.locator('#enableToggle').focus()

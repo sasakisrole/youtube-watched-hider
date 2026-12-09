@@ -101,6 +101,60 @@ function applySettingsLayout() {
   document.getElementById('popupInlineSettings').checked = popupInlineSettings;
 }
 if (isSettingsPage) document.title = popupMessage('popup_settingsPageTitle', 'YT Watched Hider の設定');
+// Settings page frame: status and section links on the left, every section open on the right.
+function buildSettingsPage() {
+  const container = document.querySelector('.container');
+  document.querySelector('h1').textContent = document.title;
+  const side = document.createElement('aside');
+  side.className = 'settings-side';
+  const nav = document.createElement('nav');
+  nav.className = 'settings-nav';
+  nav.setAttribute('aria-label', popupMessage('popup_settingsNavLabel', '設定の項目'));
+  const card = document.createElement('section');
+  card.className = 'settings-card';
+  const cardTitle = document.createElement('h2');
+  cardTitle.className = 'settings-card-title';
+  cardTitle.textContent = popupMessage('popup_toolbarWindowHeading', 'アイコンから開く窓');
+  const cardBody = document.createElement('div');
+  cardBody.className = 'settings-card-body';
+  const inlineItem = document.getElementById('popupInlineSettings').closest('.setting-item');
+  cardBody.append(inlineItem, document.getElementById('popupInlineSettingsDesc'));
+  card.append(cardTitle, cardBody);
+  settingsPanel.prepend(card);
+  const about = document.querySelector('.about-section');
+  const aboutTitle = document.createElement('h2');
+  aboutTitle.className = 'settings-card-title';
+  aboutTitle.textContent = document.getElementById('aboutBtn').textContent.trim();
+  about.prepend(aboutTitle);
+  document.getElementById('aboutPanel').style.display = 'block';
+  const sections = [card, ...settingsPanel.querySelectorAll('.settings-group'), about];
+  sections.forEach((section, index) => {
+    section.id = section.id || 'settings-section-' + index;
+    let label;
+    if (section.tagName === 'DETAILS') {
+      section.open = true;
+      const summary = section.querySelector('summary');
+      summary.tabIndex = -1;
+      summary.addEventListener('click', (event) => event.preventDefault());
+      label = summary.textContent.trim();
+    } else {
+      label = section.querySelector('.settings-card-title').textContent;
+    }
+    const link = document.createElement('a');
+    link.href = '#' + section.id;
+    link.textContent = label;
+    if (section.classList.contains('settings-group-danger')) link.className = 'settings-nav-danger';
+    nav.appendChild(link);
+  });
+  side.append(
+    document.querySelector('.toggle-row'),
+    document.querySelector('.stats'),
+    document.getElementById('migrationBanner'),
+    nav,
+    document.querySelector('.support-row'),
+  );
+  container.insertBefore(side, settingsPanel.parentNode === container ? settingsPanel : null);
+}
 applySettingsLayout();
 chrome.storage.local.get({ popupInlineSettings: false, settingsPageNoticeSeen: false }, (stored) => {
   popupInlineSettings = stored.popupInlineSettings === true;
@@ -1040,3 +1094,5 @@ syncFileInput.addEventListener('change', (e) => {
 
 // Init
 loadStats();
+
+if (isSettingsPage) buildSettingsPage();

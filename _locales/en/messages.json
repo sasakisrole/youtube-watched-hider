@@ -4086,5 +4086,11 @@
   },
   "popup_settingsPageTitle": {
     "message": "YT Watched Hider settings"
+  },
+  "popup_settingsNavLabel": {
+    "message": "Settings sections"
+  },
+  "popup_toolbarWindowHeading": {
+    "message": "Toolbar popup"
   }
 }

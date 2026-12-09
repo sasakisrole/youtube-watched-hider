@@ -4086,5 +4086,11 @@
   },
   "popup_settingsPageTitle": {
     "message": "YT Watched Hider の設定"
+  },
+  "popup_settingsNavLabel": {
+    "message": "設定の項目"
+  },
+  "popup_toolbarWindowHeading": {
+    "message": "アイコンから開く窓"
   }
 }
