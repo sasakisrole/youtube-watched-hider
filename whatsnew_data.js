@@ -3,6 +3,14 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.69.0",
+    "date": "2026-12-09",
+    "summary": "",
+    "points": [
+      "再生ページの横に出る関連動画にも「後で見る」登録済みの印を表示します。ポップアップの設定でオフにできます。"
+    ]
+  },
+  {
     "version": "1.68.0",
     "date": "2026-12-01",
     "summary": "",

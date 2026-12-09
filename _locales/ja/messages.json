@@ -111,6 +111,12 @@
   "popup_showWatchLaterBadge": {
     "message": "「後で見る」登録済みの印を表示"
   },
+  "popup_showWatchLaterBadgeRelated": {
+    "message": "再生ページの関連動画にも「後で見る」の印を表示"
+  },
+  "popup_showWatchLaterBadgeRelatedHelp": {
+    "message": "上の「後で見る」の印がオンのときに働きます。"
+  },
   "popup_showSearchFilter": {
     "message": "検索フィルターを表示する（試験中）"
   },

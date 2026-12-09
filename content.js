@@ -1044,7 +1044,7 @@ window._ytWatchedHider = (() => {
   let watchHistoryRead = null;
 
   // Load settings — start seekbar-only processing immediately (no DB needed)
-  if (!contextInvalidated) chrome.storage.local.get({ enabled: true, recordWhileOff: false, hideShorts: false, hideMovies: false, harvestMode: false, showWatchLaterBadge: true, showWatchHistoryLine: true, ...WATCHED_DISPLAY_DEFAULTS }, (result) => {
+  if (!contextInvalidated) chrome.storage.local.get({ enabled: true, recordWhileOff: false, hideShorts: false, hideMovies: false, harvestMode: false, showWatchLaterBadge: true, showWatchLaterBadgeRelated: true, showWatchHistoryLine: true, ...WATCHED_DISPLAY_DEFAULTS }, (result) => {
     if (detectContextInvalidation()) return;
     applyWatchedDisplaySettings(result);
     enabled = result.enabled;
@@ -1059,6 +1059,7 @@ window._ytWatchedHider = (() => {
     hideShortsCards();
     hideMovieCards();
     if (location.pathname === '/results') scheduleSearchBulkRefresh();
+    watchLaterBadgeRelated = result.showWatchLaterBadgeRelated !== false;
     setTimeout(() => setWatchLaterBadgeEnabled(result.showWatchLaterBadge !== false), 0);
     setWatchHistoryLineEnabled(result.showWatchHistoryLine !== false);
     if (enabled) processPage(); // phase 1: seekbar detection works even without cache
@@ -2348,7 +2349,8 @@ window._ytWatchedHider = (() => {
     if (contextInvalidated) return;
     if (watchHistoryLineEnabled && (location.pathname === '/watch' || watchHistoryRead)) updateWatchHistoryLine();
     if (watchLaterBadgeEnabled && watchLaterBadgeIds.size && isWatchLaterBadgePage() && mutations.some(mutation => {
-      const cards = HOME_WATCH_LATER_CARD_SELECTOR + ', ' + SEARCH_WATCH_LATER_CARD_SELECTOR;
+      const cards = HOME_WATCH_LATER_CARD_SELECTOR + ', ' + SEARCH_WATCH_LATER_CARD_SELECTOR + ', ' +
+        RELATED_WATCH_LATER_CARD_SELECTOR;
       if (mutation.type === 'attributes') return !!mutation.target.closest?.(cards);
       const selector = cards + ', ' + SELECTORS.videoLink;
       return [...mutation.addedNodes, ...mutation.removedNodes].some(node =>
@@ -3274,9 +3276,19 @@ window._ytWatchedHider = (() => {
   let watchLaterBadgeIds = new Set();
   let watchLaterBadgeRequest = 0;
   let watchLaterBadgePoll = null;
+  let watchLaterBadgeRelated = true;
+  const RELATED_WATCH_LATER_CONTAINER = 'ytd-watch-next-secondary-results-renderer';
+  const RELATED_WATCH_LATER_CARD_SELECTOR = 'yt-lockup-view-model, ytd-compact-video-renderer';
 
   function isWatchLaterBadgePage() {
-    return location.pathname === '/' || location.pathname === '/results';
+    return location.pathname === '/' || location.pathname === '/results' ||
+      (location.pathname === '/watch' && watchLaterBadgeRelated);
+  }
+
+  function getRelatedWatchLaterCards() {
+    return Array.from(document.querySelectorAll(RELATED_WATCH_LATER_CONTAINER))
+      .flatMap(container => Array.from(container.querySelectorAll(RELATED_WATCH_LATER_CARD_SELECTOR)))
+      .filter(card => !card.parentElement?.closest(RELATED_WATCH_LATER_CARD_SELECTOR) && !isPlaylistCard(card));
   }
 
   function renderWatchLaterBadges() {
@@ -3287,6 +3299,7 @@ window._ytWatchedHider = (() => {
     const home = show && location.pathname === '/' && document.querySelector('ytd-browse[page-subtype="home"]');
     const cards = !show || !watchLaterBadgeIds.size ? [] : location.pathname === '/results'
       ? getSearchWatchLaterCards()
+      : location.pathname === '/watch' ? getRelatedWatchLaterCards()
       : Array.from(home?.querySelectorAll(HOME_WATCH_LATER_CARD_SELECTOR) || [])
         .filter(card => !card.parentElement?.closest('ytd-rich-item-renderer') && !isPlaylistCard(card));
     const retained = new Set();
@@ -3332,6 +3345,14 @@ window._ytWatchedHider = (() => {
     watchLaterBadgeEnabled = enabled;
     if (enabled) refreshWatchLaterBadges();
     else clearWatchLaterBadges();
+  }
+
+  function setWatchLaterBadgeRelated(enabled) {
+    if (enabled === watchLaterBadgeRelated) return;
+    watchLaterBadgeRelated = enabled;
+    if (location.pathname !== '/watch') return;
+    if (enabled) refreshWatchLaterBadges();
+    else renderWatchLaterBadges();
   }
 
   function refreshWatchLaterBadges(cacheOnly = false) {
@@ -4019,6 +4040,9 @@ window._ytWatchedHider = (() => {
       applyWatchedDisplaySettings(message.settings || {});
       if (typeof message.settings?.showWatchLaterBadge === 'boolean') {
         setWatchLaterBadgeEnabled(message.settings.showWatchLaterBadge);
+      }
+      if (typeof message.settings?.showWatchLaterBadgeRelated === 'boolean') {
+        setWatchLaterBadgeRelated(message.settings.showWatchLaterBadgeRelated);
       }
       if (typeof message.settings?.showWatchHistoryLine === 'boolean') {
         setWatchHistoryLineEnabled(message.settings.showWatchHistoryLine);

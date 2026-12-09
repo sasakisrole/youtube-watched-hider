@@ -4163,7 +4163,7 @@ async function handleWatchLaterBadgeMessage(message, sender) {
     await updateWatchLaterBadgeCache(account, message.videoId, true);
     return { success: true };
   }
-  if (ctx.path !== '/' && ctx.path !== '/results') return { success: false };
+  if (ctx.path !== '/' && ctx.path !== '/results' && ctx.path !== '/watch') return { success: false };
   const { entry, refresh } = await withWatchLaterBadgeCache(async () => {
     const entry = await readWatchLaterBadgeCache(key);
     if (message.cacheOnly || entry?.refreshAfter > Date.now()) return { entry };

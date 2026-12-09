@@ -111,6 +111,12 @@
   "popup_showWatchLaterBadge": {
     "message": "Show Watch Later badges"
   },
+  "popup_showWatchLaterBadgeRelated": {
+    "message": "Also show Watch Later badges on related videos"
+  },
+  "popup_showWatchLaterBadgeRelatedHelp": {
+    "message": "Works while Watch Later badges above are on."
+  },
   "popup_showSearchFilter": {
     "message": "Show search filter (Beta)"
   },

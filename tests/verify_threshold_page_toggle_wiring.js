@@ -30,7 +30,7 @@ const sandbox = {
 vm.createContext(sandbox);
 vm.runInContext(block(popup, '// Watched display settings', '// Load settings'), sandbox);
 assert.equal(elements.watchedThreshold.value, 95);
-for (const key of ['hideOnHome', 'hideOnSubscriptions', 'hideOnSearch', 'hideOnRelated', 'showWatchHistoryLine']) {
+for (const key of ['hideOnHome', 'hideOnSubscriptions', 'hideOnSearch', 'hideOnRelated', 'showWatchHistoryLine', 'showWatchLaterBadgeRelated']) {
   assert.equal(elements[key].checked, true);
   assert(html.includes(`aria-labelledby="${key}Label"`));
 }
@@ -61,7 +61,7 @@ const page = {
   showAllShorts() {}, showAllMovies() {}, hideShortsCards() {}, hideMovieCards() {},
   processPage() { page.calls++; },
   scheduleSearchBulkRefresh() {},
-  setWatchLaterBadgeEnabled() {}, setWatchHistoryLineEnabled() {}, setTimeout() {},
+  setWatchLaterBadgeEnabled() {}, setWatchLaterBadgeRelated() {}, setWatchHistoryLineEnabled() {}, setTimeout() {},
 };
 vm.createContext(page);
 vm.runInContext(block(content, '  // Watched display settings', '  let recordWhileOff') +

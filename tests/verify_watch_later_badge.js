@@ -43,6 +43,12 @@ if (mutate === 'REQ-4-fingerprint') {
 if (mutate === 'REQ-5') {
   content = edit(content, 'if (enabled === watchLaterBadgeEnabled) return;', 'if (!enabled || enabled === watchLaterBadgeEnabled) return;');
 }
+if (mutate === 'REQ-8') {
+  background = edit(background, "&& ctx.path !== '/watch')", ')');
+}
+if (mutate === 'REQ-8-toggle') {
+  content = edit(content, "(location.pathname === '/watch' && watchLaterBadgeRelated)", "location.pathname === '/watch'");
+}
 if (mutate === 'REQ-5-worker') {
   background = edit(background, 'if (!Number.isInteger(tabId) || !await watchLaterBadgesEnabled())', 'if (!Number.isInteger(tabId))');
 }
@@ -176,7 +182,15 @@ function setup(ja) {
           return cards.filter(card => cardSelector.split(', ').includes(card.tag));
         } };
       },
-      querySelectorAll() { return tab.noMenu ? [] : [menu]; },
+      querySelectorAll(selector) {
+        if (selector === 'ytd-watch-next-secondary-results-renderer') {
+          return page !== '/watch' ? [] : [{ querySelectorAll(cardSelector) {
+            selectors.push([selector, cardSelector]);
+            return cards.filter(card => cardSelector.split(', ').includes(card.tag));
+          } }];
+        }
+        return tab.noMenu ? [] : [menu];
+      },
       body: { click() {} },
       createElement: node,
     };
@@ -215,6 +229,7 @@ function setup(ja) {
     tab.receive = client.onMessage;
     tab.refresh = client.refreshWatchLaterBadges;
     tab.toggle = client.setWatchLaterBadgeEnabled;
+    tab.toggleRelated = client.setWatchLaterBadgeRelated;
     tab.render = client.renderWatchLaterBadges;
     tab.buttons = client.searchButtons;
     tab.send = message => new Promise(resolve => client.sendRuntimeMessage(message, resolve));
@@ -360,7 +375,7 @@ const cases = {
     tab.toggle(false);
     tab.refresh();
     assert.equal(tab.requests.length, 0);
-    const watch = app.addTab(2, '/watch', 'Alice', [], [row(A)]);
+    const watch = app.addTab(2, '/feed/subscriptions', 'Alice', [], [row(A)]);
     watch.toggle(true);
     assert.equal(watch.requests.length, 0);
     assert.equal((await watch.send({ type: 'GET_WATCH_LATER_BADGES' })).success, false);
@@ -393,6 +408,29 @@ const cases = {
     await app.run('clearWatchLaterBadgeCache()');
     assert.equal(keys().length, 0, 'switching off removes the stored ids');
     assert.equal(app.local.showWatchLaterBadge, true, 'other settings are kept');
+  },
+  async 'REQ-8'() {
+    // Related videos beside the player carry the same mark, with their own switch.
+    const app = setup(ja);
+    const member = makeCard('yt-lockup-view-model', A), other = makeCard('yt-lockup-view-model', B);
+    const collection = makeCard('yt-lockup-view-model', A, { collection: true });
+    const tab = app.addTab(1, '/watch', 'Alice', [member, other, collection], [row(A)]);
+    tab.toggle(true);
+    await drain();
+    assert(marked(member), 'related video in Watch Later is marked');
+    assert(!marked(other) && !marked(collection), 'other related videos and collections are not marked');
+    tab.toggleRelated(false);
+    assert(!marked(member), 'turning the related switch off clears the mark');
+    const sent = tab.requests.length;
+    tab.refresh();
+    assert.equal(tab.requests.length, sent, 'related switch off sends no status request on watch pages');
+    tab.toggleRelated(true);
+    await drain();
+    assert(marked(member), 'turning the related switch on marks again');
+    assert.match(read('popup.html'), /id="showWatchLaterBadgeRelated"/);
+    for (const [locale, catalog] of Object.entries({ ja, en })) {
+      assert(catalog.popup_showWatchLaterBadgeRelated?.message.trim(), locale + ' missing related label');
+    }
   },
   async 'REQ-6'() {
     assert.match(read('popup.html'), /data-i18n="popup_showWatchLaterBadge"/);
