@@ -4101,5 +4101,8 @@
   },
   "popup_openSettingsPage": {
     "message": "設定のページを別のタブで開く"
+  },
+  "popup_openSettingsPageShort": {
+    "message": "ページで開く"
   }
 }

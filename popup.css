@@ -378,7 +378,23 @@ input:checked + .slider::before {
 
 /* ===== Settings ===== */
 .settings-toggle {
+  display: flex;
+  gap: 8px;
   margin-top: 12px;
+}
+.settings-toggle .fold-toggle {
+  flex: 1;
+  min-width: 0;
+}
+.open-settings-page {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  font-size: 12px;
+}
+body.popup-compact #openSettingsPageBtn {
+  display: none;
 }
 
 .fold-toggle {

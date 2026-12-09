@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "default_locale": "en",
   "name": "YouTube Watched Hider",
-  "version": "1.73.2",
+  "version": "1.73.3",
   "options_ui": {
     "page": "options.html",
     "open_in_tab": true

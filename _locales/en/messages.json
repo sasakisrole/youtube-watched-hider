@@ -4101,5 +4101,8 @@
   },
   "popup_openSettingsPage": {
     "message": "Open the settings page in a tab"
+  },
+  "popup_openSettingsPageShort": {
+    "message": "Open page"
   }
 }

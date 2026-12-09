@@ -55,9 +55,13 @@
         <svg class="icon open-page" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
         <span data-i18n="popup_settings">設定・データ管理</span>
       </button>
+      <!-- Full-popup mode: the settings page stays one click away without expanding the panel. -->
+      <button id="openSettingsPageBtn" class="btn open-settings-page" type="button" title="設定のページを別のタブで開く" aria-label="設定のページを別のタブで開く" data-i18n-title="popup_openSettingsPage" data-i18n-aria-label="popup_openSettingsPage">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+        <span data-i18n="popup_openSettingsPageShort">ページで開く</span>
+      </button>
     </div>
     <div id="settingsPanel" class="settings-panel" style="display:none">
-      <button id="openSettingsPageBtn" class="btn" type="button" data-i18n="popup_openSettingsPage">設定のページを別のタブで開く</button>
       <div class="setting-item">
         <span class="setting-label" id="popupInlineSettingsLabel" data-i18n="popup_inlineSettings">アイコンから開く窓にも全部の設定を出す</span>
         <label class="toggle toggle-small">
