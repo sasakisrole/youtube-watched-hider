@@ -48,7 +48,7 @@ mock = r"""({messages, language}) => {
     }},
     tabs: {
       query: (_query, callback) => { const tabs = [{id: 17}]; callback?.(tabs); return Promise.resolve(tabs); },
-      create() {},
+      create: options => { window.testCreatedTabs = [...(window.testCreatedTabs || []), options]; },
       sendMessage: (id, message) => { testTabMessages.push({id, message}); return Promise.resolve({success: true}); },
     },
   };
@@ -66,9 +66,30 @@ with sync_playwright() as p:
                 page.on('pageerror', lambda error: errors.append(str(error)))
                 init = '(' + mock + ')(' + json.dumps({'messages': messages, 'language': language}) + ')'
                 page.add_init_script(init)
+                # Compact toolbar popup: quick switches, one-time notice, button opens the settings page.
                 page.goto((root / 'popup.html').as_uri())
-                page.locator('#settingsBtn').focus()
-                page.keyboard.press('Enter')
+                assert not page.locator('#settingsPanel').is_visible()
+                assert page.locator('#quickSettings #hideShortsToggle').count() == 1
+                assert page.locator('#quickSettings #dimWatched').count() == 1
+                assert page.locator('#settingsPageNotice').is_visible()
+                assert page.evaluate('testWrites.some(item => item.settingsPageNoticeSeen === true)')
+                assert page.locator('#settingsBtn').inner_text().strip() == messages['popup_openAllSettings']['message']
+                page.screenshot(path=str(output / f'popup-compact-{language}-{theme}.png'), full_page=True)
+                page.evaluate('window.close = () => {}')
+                page.locator('#settingsBtn').click()
+                assert page.evaluate("testCreatedTabs.length === 1 && testCreatedTabs[0].url === 'popup.html?view=settings'")
+                # Full settings page in a tab.
+                page.goto((root / 'popup.html').as_uri() + '?view=settings')
+                assert not page.locator('#settingsBtn').is_visible()
+                assert not page.locator('#historyBtn').is_visible()
+                assert page.locator('#quickSettings').is_hidden()
+                assert page.locator('.setting-item #dimWatched').count() == 1
+                page.locator('#popupInlineSettings').focus()
+                page.keyboard.press('Space')
+                assert page.evaluate('testWrites.some(item => item.popupInlineSettings === true)')
+                assert page.locator('#settingsPanel').is_visible()
+                page.keyboard.press('Space')
+                assert page.locator('#settingsPanel').is_visible()
                 assert page.locator('.settings-group').count() == 6
                 assert page.locator('.settings-group[open]').count() == 1
                 assert page.locator('#watchedThreshold').is_visible()
@@ -100,7 +121,7 @@ with sync_playwright() as p:
                 page.keyboard.press('Enter')
                 assert page.locator('#cacheModeBadge').is_visible()
                 # Tab through the expanded popup without executing destructive controls.
-                page.locator('#settingsBtn').focus()
+                page.locator('#enableToggle').focus()
                 seen = set()
                 for _ in range(80):
                     page.keyboard.press('Tab')

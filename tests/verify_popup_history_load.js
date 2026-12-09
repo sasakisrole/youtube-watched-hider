@@ -18,7 +18,7 @@ function boot(){
   document:{createElement:()=>new Element(),createDocumentFragment:()=>Object.assign(new Element(),{fragment:true})},chrome:{runtime:Object.assign(runtime,{sendMessage:(_,cb)=>callbacks.push(cb)})},
   popupMessage:key=>key,showStatus:(...v)=>{notices.push(v);statusEl.textContent=v[0];},formatDateGroup:()=> 'day',formatTime:()=> '00:00'});
  for(const name of ['clearWatchedBtn','clearLikedBtn','clearAllBtn'])context[name]={disabled:false,addEventListener:(_,fn)=>{context[name].clickHandler=fn;}};
- context.confirm=()=>true;context.loadStats=()=>{};context.settingsPanel={style:{}};context.settingsBtn={setAttribute(){}};
+ context.confirm=()=>true;context.loadStats=()=>{};context.settingsPanel={style:{}};context.settingsBtn={setAttribute(){}};context.isSettingsPage=false;
  vm.runInContext(unwrap+unit+maintenance,context);const run=s=>vm.runInContext(s,context);run('renderHistory()');
  function respond(data,error=false,index=0){runtime.lastError=error?{message:'synthetic error'}:null;try{callbacks.splice(index,1)[0](data);}finally{runtime.lastError=null;}}
  return {context,list,notices,run,respond};

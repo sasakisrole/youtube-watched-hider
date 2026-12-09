@@ -149,6 +149,7 @@ const browseCount = h => h.calls.filter(x => x[0] === 'browse').length;
         }},
         popupMessage: key => key,
         showPlaylistRefreshStatus: (...values) => statuses.push(values),
+        isSettingsPage: false,
       };
       vm.runInNewContext(source.slice(start, end), scope);
       await listener({currentTarget: button});
@@ -158,6 +159,25 @@ const browseCount = h => h.calls.filter(x => x[0] === 'browse').length;
       assert.equal(statuses[0][0], 'popup_playlistRefresh' + suffix);
       assert.equal(Boolean(statuses[0][1]), outcome !== 'success');
     }
+  });
+  await test('settings page sends to the most recently used YouTube tab, not itself', async () => {
+    const source = read('popup.js');
+    const start = source.indexOf("document.getElementById('refreshCompletedPlaylists').addEventListener");
+    const end = source.indexOf("document.getElementById('playlistCardMode').addEventListener", start);
+    let listener; const messages = [];
+    const scope = {
+      document: {getElementById: () => ({addEventListener: (_name, fn) => { listener = fn; }})},
+      chrome: {tabs: {
+        query: async query => { assert.equal(query.url, '*://*.youtube.com/*'); assert.equal(query.active, undefined); return [{id: 5, lastAccessed: 10}, {id: 8, lastAccessed: 30}, {id: 6, lastAccessed: 20}]; },
+        sendMessage: async (id, message) => { messages.push({id, type: message.type}); return {success: true}; },
+      }},
+      popupMessage: key => key,
+      showPlaylistRefreshStatus: () => {},
+      isSettingsPage: true,
+    };
+    vm.runInNewContext(source.slice(start, end), scope);
+    await listener({currentTarget: {disabled: false}});
+    assert.deepEqual(messages, [{id: 8, type: 'REFRESH_COMPLETED_PLAYLISTS'}]);
   });
   console.log(`${passed} passed, 0 failed`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -4068,5 +4068,23 @@
   },
   "history_mbVersionMismatch": {
     "message": "Version does not match"
+  },
+  "popup_openAllSettings": {
+    "message": "Open all settings"
+  },
+  "popup_inlineSettings": {
+    "message": "Show all settings in the toolbar popup too"
+  },
+  "popup_inlineSettingsHelp": {
+    "message": "When on, the small window from the toolbar icon keeps every setting, as before."
+  },
+  "popup_settingsPageNotice": {
+    "message": "Detailed settings now open on their own page from \"Open all settings\" below."
+  },
+  "popup_settingsPageNoticeClose": {
+    "message": "Close"
+  },
+  "popup_settingsPageTitle": {
+    "message": "YT Watched Hider settings"
   }
 }

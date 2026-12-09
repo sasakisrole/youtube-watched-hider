@@ -41,14 +41,30 @@
       <div id="historyList" class="history-list"></div>
     </div>
 
+    <!-- 簡易表示のときだけ、よく使うスイッチを実行時にここへ移す -->
+    <div id="quickSettings" class="quick-settings" hidden></div>
+    <div id="settingsPageNotice" class="settings-page-notice" role="status" hidden>
+      <span data-i18n="popup_settingsPageNotice">細かい設定は下の「すべての設定を開く」から別のページで変えられます。</span>
+      <button id="settingsPageNoticeClose" class="btn-link" type="button" data-i18n="popup_settingsPageNoticeClose">閉じる</button>
+    </div>
+
     <!-- 設定・データ管理（既定は折り畳み） -->
     <div class="settings-toggle">
       <button id="settingsBtn" class="fold-toggle" type="button" aria-expanded="false" aria-controls="settingsPanel">
         <svg class="icon chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+        <svg class="icon open-page" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
         <span data-i18n="popup_settings">設定・データ管理</span>
       </button>
     </div>
     <div id="settingsPanel" class="settings-panel" style="display:none">
+      <div class="setting-item">
+        <span class="setting-label" id="popupInlineSettingsLabel" data-i18n="popup_inlineSettings">アイコンから開く窓にも全部の設定を出す</span>
+        <label class="toggle toggle-small">
+          <input type="checkbox" id="popupInlineSettings" aria-labelledby="popupInlineSettingsLabel" aria-describedby="popupInlineSettingsDesc">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="setting-desc" id="popupInlineSettingsDesc" data-i18n="popup_inlineSettingsHelp">オンにすると、アイコンから開く小さな窓でも今までどおり全部の設定を変えられます。</div>
       <details class="settings-group" open>
         <summary><span data-i18n="popup_display">表示</span></summary>
         <div class="settings-group-body">

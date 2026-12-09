@@ -14,10 +14,16 @@ function boot(locale, language = 'en-US') {
   const element = id => elements[id] ||= {
     textContent: '', style: {}, value: '', listeners: {},
     addEventListener(type, cb) { this.listeners[type] = cb; },
-    setAttribute() {}, appendChild() {},
+    setAttribute() {}, appendChild() {}, removeAttribute() {}, before() {}, after() {},
+    closest() { return this; }, querySelector() { return element('_child'); },
+    classList: { toggle() {}, contains() { return false; }, add() {}, remove() {} },
   };
   const context = {
-    document: { getElementById: element, querySelectorAll: () => [], createElement: element },
+    URLSearchParams, location: { search: '' },
+    document: {
+      getElementById: element, querySelectorAll: () => [], createElement: element,
+      createComment: () => ({ after() {} }), body: { classList: { toggle() {}, contains() { return false; } } },
+    },
     chrome: {
       runtime: { sendMessage(msg, cb) { if (cb) callbacks[msg.type] = cb; }, getManifest: () => ({ version: 'test' }) },
       storage: { local: { get() {}, set() {} } },

@@ -406,6 +406,9 @@ input:checked + .slider::before {
 }
 
 .fold-toggle .chev { transition: transform 0.2s; }
+#settingsBtn .open-page,
+body.popup-compact #settingsBtn .chev { display: none; }
+body.popup-compact #settingsBtn .open-page { display: inline-block; }
 .fold-toggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
 
 .icon {
@@ -470,6 +473,54 @@ input:checked + .slider::before {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+/* Full settings page: same document as the popup, opened in a tab. */
+body.view-settings {
+  width: auto;
+}
+body.view-settings .container {
+  max-width: 560px;
+  margin: 0 auto;
+  padding-top: 24px;
+}
+body.view-settings .actions,
+body.view-settings #historyPanel,
+body.view-settings .settings-toggle {
+  display: none !important;
+}
+body.popup-compact #settingsPanel {
+  display: none !important;
+}
+.quick-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.quick-settings[hidden],
+.settings-page-notice[hidden] {
+  display: none;
+}
+.settings-page-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--accent-soft);
+  border-radius: var(--radius-sm);
+}
+.settings-page-notice .btn-link {
+  flex-shrink: 0;
 }
 
 .setting-item.setting-item--unavailable {

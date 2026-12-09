@@ -63,6 +63,61 @@ const historyList = document.getElementById('historyList');
 const historySearch = document.getElementById('historySearch');
 const settingsBtn = document.getElementById('settingsBtn');
 const settingsPanel = document.getElementById('settingsPanel');
+// popup.html doubles as the full settings page (opened in a tab with ?view=settings).
+const isSettingsPage = new URLSearchParams(location.search).get('view') === 'settings';
+const SETTINGS_PAGE_PATH = 'popup.html?view=settings';
+const quickSettingIds = ['hideShortsToggle', 'dimWatched'];
+const quickSettingMoves = quickSettingIds.flatMap((id) => {
+  const item = document.getElementById(id).closest('.setting-item');
+  const desc = item.nextElementSibling;
+  return desc && desc.classList.contains('setting-desc') ? [item, desc] : [item];
+}).map((node) => {
+  const home = document.createComment('quick-setting-home');
+  node.before(home);
+  return { node, home };
+});
+let popupInlineSettings = false;
+function applySettingsLayout() {
+  const compact = !isSettingsPage && !popupInlineSettings;
+  document.body.classList.toggle('view-settings', isSettingsPage);
+  document.body.classList.toggle('popup-compact', compact);
+  const quick = document.getElementById('quickSettings');
+  for (const { node, home } of quickSettingMoves) {
+    if (compact) quick.appendChild(node);
+    else home.after(node);
+  }
+  quick.hidden = !compact;
+  settingsBtn.querySelector('span').textContent = compact
+    ? popupMessage('popup_openAllSettings', 'すべての設定を開く')
+    : popupMessage('popup_settings', '設定・データ管理');
+  if (compact) {
+    settingsBtn.removeAttribute('aria-expanded');
+    settingsPanel.style.display = 'none';
+  } else if (isSettingsPage) {
+    settingsPanel.style.display = 'flex';
+  } else {
+    settingsBtn.setAttribute('aria-expanded', String(settingsPanel.style.display !== 'none'));
+  }
+  document.getElementById('popupInlineSettings').checked = popupInlineSettings;
+}
+if (isSettingsPage) document.title = popupMessage('popup_settingsPageTitle', 'YT Watched Hider の設定');
+applySettingsLayout();
+chrome.storage.local.get({ popupInlineSettings: false, settingsPageNoticeSeen: false }, (stored) => {
+  popupInlineSettings = stored.popupInlineSettings === true;
+  applySettingsLayout();
+  if (!isSettingsPage && !popupInlineSettings && stored.settingsPageNoticeSeen !== true) {
+    document.getElementById('settingsPageNotice').hidden = false;
+    chrome.storage.local.set({ settingsPageNoticeSeen: true });
+  }
+});
+document.getElementById('settingsPageNoticeClose').addEventListener('click', () => {
+  document.getElementById('settingsPageNotice').hidden = true;
+});
+document.getElementById('popupInlineSettings').addEventListener('change', (event) => {
+  popupInlineSettings = event.target.checked;
+  chrome.storage.local.set({ popupInlineSettings });
+  applySettingsLayout();
+});
 const recordWhileOffToggle = document.getElementById('recordWhileOffToggle');
 const autoBackupToggle = document.getElementById('autoBackupToggle');
 const backupNowBtn = document.getElementById('backupNowBtn');
@@ -496,7 +551,10 @@ document.getElementById('refreshCompletedPlaylists').addEventListener('click', a
   const button = event.currentTarget;
   button.disabled = true;
   try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    // On the settings page the active tab is the settings page itself, so use the last YouTube tab.
+    const [tab] = isSettingsPage
+      ? (await chrome.tabs.query({ url: '*://*.youtube.com/*' })).sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0))
+      : await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab?.id) throw new Error('no-active-tab');
     const result = await chrome.tabs.sendMessage(tab.id, { type: 'REFRESH_COMPLETED_PLAYLISTS' });
     if (result?.success) {
@@ -793,6 +851,11 @@ importCancelBtn.addEventListener('click', () => {
 
 // Settings toggle
 settingsBtn.addEventListener('click', () => {
+  if (document.body.classList.contains('popup-compact')) {
+    chrome.tabs.create({ url: chrome.runtime.getURL(SETTINGS_PAGE_PATH) });
+    window.close();
+    return;
+  }
   const visible = settingsPanel.style.display !== 'none';
   settingsPanel.style.display = visible ? 'none' : 'flex';
   settingsBtn.setAttribute('aria-expanded', String(!visible));
@@ -918,8 +981,10 @@ clearAllBtn.addEventListener('click', () => {
       historyLoadFailed = false;
       allHistoryData = [];
       renderHistory();
-      settingsPanel.style.display = 'none';
-      settingsBtn.setAttribute('aria-expanded', 'false');
+      if (!isSettingsPage) {
+        settingsPanel.style.display = 'none';
+        settingsBtn.setAttribute('aria-expanded', 'false');
+      }
     } else if (response && response.reason === 'backup_failed') {
       // Data-safety gate: nothing was deleted because the backup failed.
       showStatus(popupMessage('popupDynamicBackupAbortReset', 'バックアップに失敗したため中止しました（データは削除していません）'), true);

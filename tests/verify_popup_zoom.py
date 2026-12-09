@@ -35,11 +35,9 @@ try:
                     page = context.new_page()
                     page.emulate_media(color_scheme=theme)
                     page.add_init_script('(' + mock + ')(' + json.dumps({'messages': messages, 'language': language}) + ')')
-                    page.goto((root / 'popup.html').as_uri())
+                    page.goto((root / 'popup.html').as_uri() + '?view=settings')
                     assert page.evaluate('devicePixelRatio') == 2, 'native zoom did not apply'
                     assert page.evaluate('getComputedStyle(document.documentElement).zoom') == '1'
-                    page.locator('#settingsBtn').focus()
-                    page.keyboard.press('Enter')
                     for i in range(1, 6):
                         page.locator('.settings-group > summary').nth(i).focus()
                         page.keyboard.press('Enter')

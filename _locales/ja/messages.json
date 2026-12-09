@@ -4068,5 +4068,23 @@
   },
   "history_mbVersionMismatch": {
     "message": "版が一致しない"
+  },
+  "popup_openAllSettings": {
+    "message": "すべての設定を開く"
+  },
+  "popup_inlineSettings": {
+    "message": "アイコンから開く窓にも全部の設定を出す"
+  },
+  "popup_inlineSettingsHelp": {
+    "message": "オンにすると、アイコンから開く小さな窓でも今までどおり全部の設定を変えられます。"
+  },
+  "popup_settingsPageNotice": {
+    "message": "細かい設定は下の「すべての設定を開く」から別のページで変えられます。"
+  },
+  "popup_settingsPageNoticeClose": {
+    "message": "閉じる"
+  },
+  "popup_settingsPageTitle": {
+    "message": "YT Watched Hider の設定"
   }
 }

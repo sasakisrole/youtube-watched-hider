@@ -476,8 +476,7 @@ def smoke_version(ctx, ext_id):
     expected = json.loads((EXT / "manifest.json").read_text(encoding="utf-8"))["version"]
     page = ctx.new_page()
     try:
-        page.goto(f"chrome-extension://{ext_id}/popup.html", wait_until="domcontentloaded")
-        page.locator("#settingsBtn").click()
+        page.goto(f"chrome-extension://{ext_id}/popup.html?view=settings", wait_until="domcontentloaded")
         page.locator("#aboutBtn").click()
         label = page.locator("#aboutVersion")
         label.wait_for(state="visible")
