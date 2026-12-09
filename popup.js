@@ -155,6 +155,38 @@ function buildSettingsPage() {
     document.querySelector('.support-row'),
   );
   container.insertBefore(side, settingsPanel.parentNode === container ? settingsPanel : null);
+  // One row per setting: name and its explanation on the left, the control on the right.
+  for (const item of settingsPanel.querySelectorAll('.setting-item')) {
+    const label = item.querySelector('.setting-label');
+    if (!label) continue;
+    const text = document.createElement('div');
+    text.className = 'setting-text';
+    item.prepend(text);
+    text.appendChild(label);
+    let next = item.nextElementSibling;
+    while (next && next.classList.contains('setting-desc') && next.id !== 'playlistRefreshStatus') {
+      const following = next.nextElementSibling;
+      text.appendChild(next);
+      next = following;
+    }
+  }
+  // Highlight the section currently in view in the side list.
+  if (typeof IntersectionObserver !== 'undefined') {
+    const links = new Map([...nav.querySelectorAll('a')].map((link) => [link.hash.slice(1), link]));
+    const visible = new Set();
+    const spy = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) visible.add(entry.target.id);
+        else visible.delete(entry.target.id);
+      }
+      const current = sections.find((section) => visible.has(section.id));
+      for (const [id, link] of links) {
+        if (current && id === current.id) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      }
+    }, { rootMargin: '0px 0px -60% 0px' });
+    sections.forEach((section) => spy.observe(section));
+  }
 }
 applySettingsLayout();
 chrome.storage.local.get({ popupInlineSettings: false, settingsPageNoticeSeen: false }, (stored) => {

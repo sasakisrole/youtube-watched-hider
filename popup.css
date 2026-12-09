@@ -930,3 +930,127 @@ body.view-settings .about-content {
     width: auto;
   }
 }
+
+/* Settings page rows and spacing (after the base settings-page rules so these win). */
+body.view-settings {
+  font-feature-settings: normal;
+}
+body.view-settings .container {
+  max-width: 1200px;
+  grid-template-columns: 260px minmax(0, 1fr);
+  column-gap: 40px;
+  padding: 40px 40px 80px;
+}
+body.view-settings h1 {
+  margin-bottom: 32px;
+}
+body.view-settings #settingsPanel {
+  gap: 24px;
+}
+body.view-settings .settings-group > summary,
+body.view-settings .settings-card-title {
+  padding: 16px 24px;
+}
+body.view-settings .settings-group-body,
+body.view-settings .settings-card-body {
+  gap: 0;
+  padding: 4px 24px 12px;
+}
+body.view-settings .settings-group-body > .setting-desc {
+  margin: 12px 0 4px;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.7;
+}
+body.view-settings .setting-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 32px;
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+}
+body.view-settings .settings-group-body > .setting-item:first-child,
+body.view-settings .settings-card-body > .setting-item:first-child,
+body.view-settings .settings-group-body > .setting-desc:first-child + .setting-item {
+  border-top: none;
+}
+body.view-settings .setting-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+body.view-settings .setting-text .setting-label {
+  padding: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+body.view-settings .setting-text .setting-desc {
+  max-width: 62ch;
+  margin: 0;
+  padding: 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+body.view-settings #settingsPanel .btn,
+body.view-settings .sync-actions {
+  margin: 4px 0 12px;
+}
+body.view-settings #settingsPanel .btn + .btn {
+  margin-top: -4px;
+}
+body.view-settings #playlistRefreshStatus {
+  margin: 0 0 8px;
+}
+body.view-settings .about-content {
+  padding: 8px 24px 20px;
+  line-height: 1.7;
+}
+.settings-nav a {
+  font-size: 14px;
+}
+.settings-nav a[aria-current="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.settings-nav a.settings-nav-danger[aria-current="true"] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+/* Wide screens: sections flow into two columns instead of one long strip. */
+@media (min-width: 1500px) {
+  body.view-settings .container {
+    max-width: 1480px;
+  }
+  body.view-settings #settingsPanel {
+    display: block !important;
+    column-count: 2;
+    column-gap: 24px;
+  }
+  body.view-settings #settingsPanel > * {
+    break-inside: avoid;
+    margin-bottom: 24px;
+  }
+}
+@media (max-width: 760px) {
+  body.view-settings .container {
+    padding: 16px;
+  }
+  body.view-settings .setting-item {
+    column-gap: 12px;
+  }
+  body.view-settings .settings-group > summary,
+  body.view-settings .settings-card-title {
+    padding: 14px 16px;
+  }
+  body.view-settings .settings-group-body,
+  body.view-settings .settings-card-body {
+    padding: 4px 16px 10px;
+  }
+}
+body.view-settings #playlistCardMode {
+  max-width: 320px;
+}
