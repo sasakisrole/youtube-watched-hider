@@ -889,10 +889,20 @@ body.view-settings .setting-desc {
   padding-bottom: 6px;
   font-size: 12px;
 }
-body.view-settings #settingsPanel .btn {
+body.view-settings .settings-group-body {
+  padding-top: 14px;
+}
+body.view-settings .settings-group-body > .setting-desc:first-child {
+  margin-top: 0;
+}
+body.view-settings #settingsPanel .btn,
+body.view-settings .sync-actions {
   align-self: flex-start;
-  width: auto;
-  min-width: 260px;
+  width: 320px;
+  max-width: 100%;
+}
+body.view-settings .sync-actions .btn {
+  width: 100%;
 }
 body.view-settings #aboutBtn {
   display: none;
@@ -913,8 +923,9 @@ body.view-settings .about-content {
   .settings-nav {
     display: none;
   }
-  body.view-settings #settingsPanel .btn {
+  body.view-settings #settingsPanel .btn,
+  body.view-settings .sync-actions {
     align-self: stretch;
-    min-width: 0;
+    width: auto;
   }
 }

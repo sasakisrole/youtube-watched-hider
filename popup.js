@@ -82,11 +82,12 @@ function applySettingsLayout() {
   document.body.classList.toggle('view-settings', isSettingsPage);
   document.body.classList.toggle('popup-compact', compact);
   const quick = document.getElementById('quickSettings');
+  // The quick switches stay at the top of the toolbar popup in both popup modes.
   for (const { node, home } of quickSettingMoves) {
-    if (compact) quick.appendChild(node);
-    else home.after(node);
+    if (isSettingsPage) home.after(node);
+    else quick.appendChild(node);
   }
-  quick.hidden = !compact;
+  quick.hidden = isSettingsPage;
   settingsBtn.querySelector('span').textContent = compact
     ? popupMessage('popup_openAllSettings', 'すべての設定を開く')
     : popupMessage('popup_settings', '設定・データ管理');
