@@ -161,6 +161,7 @@ function boot(locale) {
       isTopicChannelName: channel => channel.endsWith(' - Topic'),
       hasMissingCreditRole: row => !row.composer,
       isFixCreditsTarget: (row, options) => !row.composer && !(options.skipChecked && row.held),
+      isCreditsSourceUnavailable: () => false,
     } },
     chrome: { runtime: { connect() {
       return port = { sent: [], onMessage: { addListener(fn) { port.receive = fn; } },

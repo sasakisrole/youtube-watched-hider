@@ -131,6 +131,11 @@ check('skip OFF: fully-assigned is still NOT a target (role gate wins)',
   CT.isFixCreditsTarget({ composer: 'A', lyricist: 'B', arranger: 'C', creditsCheckedAt: NOW - 5 * DAY }, { skipChecked: false, now: NOW }) === false);
 check('failed fetch (missing roles, no creditsCheckedAt) stays immediately eligible',
   CT.isFixCreditsTarget({ composer: '', lyricist: '', arranger: '', creditsFetchFailReason: 'timeout' }, { skipChecked: true, now: NOW }) === true);
+check('no-videoDetails (deleted/private) is flagged as unavailable',
+  CT.isCreditsSourceUnavailable({ creditsFetchFailReason: 'no-videoDetails' }) === true);
+check('transient failures and clean records are not flagged as unavailable',
+  CT.isCreditsSourceUnavailable({ creditsFetchFailReason: 'fetch-error' }) === false
+    && CT.isCreditsSourceUnavailable({}) === false && CT.isCreditsSourceUnavailable(null) === false);
 check('skipChecked defaults to true when omitted',
   CT.isFixCreditsTarget(recentPartial, { now: NOW }) === false);
 

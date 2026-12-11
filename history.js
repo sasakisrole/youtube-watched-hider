@@ -1397,6 +1397,8 @@ if (fixCreditsBtn) {
     const now = Date.now();
     const inScope = allData.filter(v => {
       if (!v.channel) return false;
+      // Deleted/private videos stay out while "チェック済みスキップ" is on; turning it off retries them.
+      if (skip && window.CreditTarget.isCreditsSourceUnavailable(v)) return false;
       const isTopic = window.CreditTarget.isTopicChannelName(v.channel);
       return isTopic || includeGen;
     });

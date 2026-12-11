@@ -551,6 +551,13 @@
     return true;
   }
 
+  // The watch page came back without videoDetails: in practice the video was deleted
+  // or made private (41/41 such failures on 2026-12-11 were oEmbed 404/403). Such
+  // videos never stamp creditsCheckedAt, so without this they re-enter every batch.
+  function isCreditsSourceUnavailable(record) {
+    return !!record && record.creditsFetchFailReason === 'no-videoDetails';
+  }
+
   function splitParticipantNames(value) {
     var result = [], depth = 0, start = 0;
     for (var i = 0; i < value.length; i++) {
@@ -644,6 +651,7 @@
     creditRecheckWindowMs: creditRecheckWindowMs,
     recentlyCreditChecked: recentlyCreditChecked,
     isFixCreditsTarget: isFixCreditsTarget,
+    isCreditsSourceUnavailable: isCreditsSourceUnavailable,
     mbQueryFingerprint: mbQueryFingerprint,
     shouldQueryMb: shouldQueryMb,
     computeMbNextEligibleAt: computeMbNextEligibleAt,
