@@ -1674,6 +1674,12 @@
   "history_wl_changed_many": {
     "message": "削除ID変化 $1件"
   },
+  "history_enrich_unavailable_suffix": {
+    "message": "（削除済み・非公開の$1件は対象外）"
+  },
+  "history_enrich_unavailable_note": {
+    "message": "\n\n※削除済み・非公開で見られない$1件は対象外です（「チェック済みスキップ」を外すと、これらも試します）。"
+  },
   "history_enrich_none": {
     "message": "対象なし"
   },

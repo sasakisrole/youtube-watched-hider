@@ -133,6 +133,8 @@ check('failed fetch (missing roles, no creditsCheckedAt) stays immediately eligi
   CT.isFixCreditsTarget({ composer: '', lyricist: '', arranger: '', creditsFetchFailReason: 'timeout' }, { skipChecked: true, now: NOW }) === true);
 check('no-videoDetails (deleted/private) is flagged as unavailable',
   CT.isCreditsSourceUnavailable({ creditsFetchFailReason: 'no-videoDetails' }) === true);
+check('playability-error from the duration fetch is flagged as unavailable',
+  CT.isCreditsSourceUnavailable({ durationFetchFailed: 'playability-error' }) === true);
 check('transient failures and clean records are not flagged as unavailable',
   CT.isCreditsSourceUnavailable({ creditsFetchFailReason: 'fetch-error' }) === false
     && CT.isCreditsSourceUnavailable({}) === false && CT.isCreditsSourceUnavailable(null) === false);

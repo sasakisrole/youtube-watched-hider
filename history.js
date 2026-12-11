@@ -1133,15 +1133,16 @@ if (wlPanelRunAll) {
   });
 }
 
-function runFix(videoIds, force, label) {
+function runFix(videoIds, force, label, unavailable = 0) {
+  const excluded = unavailableExclusionSuffix(unavailable);
   if (!videoIds.length) {
-    showJobMessage(historyMessage('history_enrich_none', '対象なし'));
+    showJobMessage(historyMessage('history_enrich_none', '対象なし') + excluded);
     return;
   }
   if (!confirm(historyMessage(force
     ? (videoIds.length === 1 ? 'history_enrich_overwrite_one' : 'history_enrich_overwrite_many')
     : (videoIds.length === 1 ? 'history_enrich_channels_one' : 'history_enrich_channels_many'),
-  `${label}: ${videoIds.length}件のチャンネル名をYouTube oEmbed APIで${force ? '上書き' : '補完'}します。続行しますか？`, [label, videoIds.length]))) {
+  `${label}: ${videoIds.length}件のチャンネル名をYouTube oEmbed APIで${force ? '上書き' : '補完'}します。続行しますか？`, [label, videoIds.length]) + unavailableExclusionNote(unavailable))) {
     return;
   }
 
@@ -1214,7 +1215,7 @@ function runFix(videoIds, force, label) {
       const outcome = msg.aborted
         ? (force ? historyMessage('history_enrich_refetch_aborted', 'チャンネル名の再取得を中止しました') : historyMessage('history_enrich_channels_aborted', 'チャンネル名の補完を中止しました'))
         : (force ? historyMessage('history_enrich_refetch_done', 'チャンネル名を再取得しました') : historyMessage('history_enrich_channels_done', 'チャンネル名を補完しました'));
-      showJobMessage(historyMessage('history_enrich_channels_result', `${outcome}: 更新${msg.updated}件 / 失敗${msg.failed}件 / 処理${msg.processed || 0}/${msg.total}件`, [outcome, msg.updated, msg.failed, msg.processed || 0, msg.total]), {
+      showJobMessage(historyMessage('history_enrich_channels_result', `${outcome}: 更新${msg.updated}件 / 失敗${msg.failed}件 / 処理${msg.processed || 0}/${msg.total}件`, [outcome, msg.updated, msg.failed, msg.processed || 0, msg.total]) + excluded, {
         kind: maintenanceKey, label: jobLabel,
         state: msg.aborted ? 'aborted' : 'done', total: msg.total, processed: msg.processed || 0,
         counters: { updated: msg.updated, failed: msg.failed },
@@ -1239,6 +1240,19 @@ function runFix(videoIds, force, label) {
   port.postMessage({ type: 'START', videoIds, force });
 }
 
+// Videos skipped as deleted/private are named in the message, so a smaller count is never silent.
+function unavailableExclusionSuffix(count) {
+  return count > 0
+    ? historyMessage('history_enrich_unavailable_suffix', `（削除済み・非公開の${count.toLocaleString()}件は対象外）`, [count.toLocaleString(historyUILanguage())])
+    : '';
+}
+
+function unavailableExclusionNote(count) {
+  return count > 0
+    ? historyMessage('history_enrich_unavailable_note', `\n\n※削除済み・非公開で見られない${count.toLocaleString()}件は対象外です（「チェック済みスキップ」を外すと、これらも試します）。`, [count.toLocaleString(historyUILanguage())])
+    : '';
+}
+
 const fixBtn = document.getElementById('fixChannels');
 if (fixBtn) {
   fixBtn.addEventListener('click', () => {
@@ -1247,26 +1261,32 @@ if (fixBtn) {
       return;
     }
     // Only videos missing channel (across allData, not just visible)
-    const targets = allData.filter(v => !v.channel || v.channel.trim() === '').map(v => v.videoId);
-    runFix(targets, false, historyMessage('history_enrich_channels_button', 'チャンネル名補完'));
+    const skip = !!document.getElementById('skipCreditsChecked')?.checked;
+    const missing = allData.filter(v => !v.channel || v.channel.trim() === '');
+    const unavailable = skip ? missing.filter(v => window.CreditTarget.isCreditsSourceUnavailable(v)).length : 0;
+    const targets = missing
+      .filter(v => !(skip && window.CreditTarget.isCreditsSourceUnavailable(v)))
+      .map(v => v.videoId);
+    runFix(targets, false, historyMessage('history_enrich_channels_button', 'チャンネル名補完'), unavailable);
   });
 }
 
 // Fix credits (composer/lyricist/arranger) for Topic-channel videos.
 let activeCreditsPort = null;
-function runFixCredits(videoIds, sources, label, heldBack, participantsOnly = false) {
+function runFixCredits(videoIds, sources, label, heldBack, participantsOnly = false, unavailable = 0) {
+  const excluded = unavailableExclusionSuffix(unavailable);
   // 間隔待ちで今回外れた件数を添える。設定の説明がツールチップにしか無く気づけないため。
   const held = Number(heldBack) > 0 ? Number(heldBack) : 0;
   const heldNote = held
     ? historyMessage(held === 1 ? 'history_enrich_held_one' : 'history_enrich_held_many', `\n\n※前に調べて情報が見つからなかった${held.toLocaleString()}件は、しばらく間隔を空けるため今回は対象外です（「チェック済みスキップ」を外すと全部やり直せます）。`, [held.toLocaleString(historyUILanguage())])
     : '';
   if (!videoIds.length) {
-    showJobMessage(held
+    showJobMessage((held
       ? historyMessage(held === 1 ? 'history_enrich_none_held_one' : 'history_enrich_none_held_many', `対象なし（間隔待ち ${held.toLocaleString()}件）`, [held.toLocaleString(historyUILanguage())])
-      : historyMessage('history_enrich_none', '対象なし'));
+      : historyMessage('history_enrich_none', '対象なし')) + excluded);
     return;
   }
-  if (!confirm(participantsOnly ? historyMessage('history_participantsConfirm', `${videoIds.length}件の概要欄から参加のみ補完します。作曲・作詞・編曲は変更しません。YouTubeタブを開いたまま続行してください。`, [videoIds.length]) : historyMessage(videoIds.length === 1 ? 'history_enrich_credits_one' : 'history_enrich_credits_many', `${label}: ${videoIds.length}件の動画から作曲/作詞/編曲を概要欄で補完します。続行しますか？${heldNote}\n\n※YouTubeタブを1つ以上開いたままにしてください（Cookie経由でfetchするため）。`, [label, videoIds.length, heldNote]))) {
+  if (!confirm((participantsOnly ? historyMessage('history_participantsConfirm', `${videoIds.length}件の概要欄から参加のみ補完します。作曲・作詞・編曲は変更しません。YouTubeタブを開いたまま続行してください。`, [videoIds.length]) : historyMessage(videoIds.length === 1 ? 'history_enrich_credits_one' : 'history_enrich_credits_many', `${label}: ${videoIds.length}件の動画から作曲/作詞/編曲を概要欄で補完します。続行しますか？${heldNote}\n\n※YouTubeタブを1つ以上開いたままにしてください（Cookie経由でfetchするため）。`, [label, videoIds.length, heldNote])) + unavailableExclusionNote(unavailable))) {
     return;
   }
 
@@ -1326,7 +1346,7 @@ function runFixCredits(videoIds, sources, label, heldBack, participantsOnly = fa
       let prefix = historyMessage('history_enrich_credits_done', '概要欄からクレジットを補完しました');
       if (msg.autoStopped) prefix = historyMessage('history_enrich_credits_stopped', '概要欄からのクレジット補完を自動停止しました（Googleのbot検知 / 時間を空けて再実行）');
       else if (msg.aborted) prefix = historyMessage('history_enrich_credits_aborted', '概要欄からのクレジット補完を中止しました');
-      showJobMessage(historyMessage('history_enrich_credits_result', `${prefix}: 更新${msg.updated} / 情報なし${msg.noCredits} / 取得失敗${msg.fetchFailed} / 処理${msg.processed || 0}/${msg.total}${reasons}`, [prefix, msg.updated, msg.noCredits, msg.fetchFailed, msg.processed || 0, msg.total, reasons]), {
+      showJobMessage(historyMessage('history_enrich_credits_result', `${prefix}: 更新${msg.updated} / 情報なし${msg.noCredits} / 取得失敗${msg.fetchFailed} / 処理${msg.processed || 0}/${msg.total}${reasons}`, [prefix, msg.updated, msg.noCredits, msg.fetchFailed, msg.processed || 0, msg.total, reasons]) + excluded, {
         kind: 'fixCredits', label: jobLabel, state: msg.aborted ? 'aborted' : 'done',
         total: msg.total, processed: msg.processed || 0,
         counters: { updated: msg.updated, noCredits: msg.noCredits, fetchFailed: msg.fetchFailed },
@@ -1397,24 +1417,25 @@ if (fixCreditsBtn) {
     const now = Date.now();
     const inScope = allData.filter(v => {
       if (!v.channel) return false;
-      // Deleted/private videos stay out while "チェック済みスキップ" is on; turning it off retries them.
-      if (skip && window.CreditTarget.isCreditsSourceUnavailable(v)) return false;
       const isTopic = window.CreditTarget.isTopicChannelName(v.channel);
       return isTopic || includeGen;
     });
+    // Deleted/private videos stay out while "チェック済みスキップ" is on; turning it off retries them.
+    const isUnavailable = v => skip && window.CreditTarget.isCreditsSourceUnavailable(v);
+    const unavailable = inScope.filter(v => isUnavailable(v) && isTarget(v, { skipChecked: skip, now })).length;
     const targets = inScope
-      .filter(v => isTarget(v, { skipChecked: skip, now }))
+      .filter(v => !isUnavailable(v) && isTarget(v, { skipChecked: skip, now }))
       .map(v => {
         sources[v.videoId] = window.CreditTarget.isTopicChannelName(v.channel) ? 'topic' : 'general';
         return v.videoId;
       });
     // 役割は空いているのに、再取得の間隔待ちで今回だけ外れた数。
     const heldBack = skip
-      ? inScope.filter(v => (participantsOnly || window.CreditTarget.hasMissingCreditRole(v))
+      ? inScope.filter(v => !isUnavailable(v) && (participantsOnly || window.CreditTarget.hasMissingCreditRole(v))
           && !isTarget(v, { skipChecked: true, now })).length
       : 0;
     const label = includeGen ? historyMessage('history_enrich_general_label', 'クレジット補完（Topic+一般）') : historyMessage('history_enrich_topic_label', 'Topic動画のクレジット補完');
-    runFixCredits(targets, sources, label, heldBack, participantsOnly);
+    runFixCredits(targets, sources, label, heldBack, participantsOnly, unavailable);
   });
 }
 

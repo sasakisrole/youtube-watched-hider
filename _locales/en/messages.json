@@ -1674,6 +1674,12 @@
   "history_wl_changed_many": {
     "message": "Changed removal IDs: $1 videos"
   },
+  "history_enrich_unavailable_suffix": {
+    "message": " ($1 deleted or private videos excluded)"
+  },
+  "history_enrich_unavailable_note": {
+    "message": "\n\nNote: $1 deleted or private videos are excluded (clear “Skip checked” to try them too)."
+  },
   "history_enrich_none": {
     "message": "No targets"
   },

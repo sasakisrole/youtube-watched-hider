@@ -144,6 +144,14 @@ const expected = {
   "history_enrich_topic_label": {
     "ja": "Topic動画のクレジット補完",
     "en": "Fill in credits for Topic videos"
+  },
+  "history_enrich_unavailable_suffix": {
+    "ja": "（削除済み・非公開の$1件は対象外）",
+    "en": " ($1 deleted or private videos excluded)"
+  },
+  "history_enrich_unavailable_note": {
+    "ja": "\n\n※削除済み・非公開で見られない$1件は対象外です（「チェック済みスキップ」を外すと、これらも試します）。",
+    "en": "\n\nNote: $1 deleted or private videos are excluded (clear “Skip checked” to try them too)."
   }
 };
 const visited = new Set();
@@ -161,7 +169,7 @@ function boot(locale) {
       isTopicChannelName: channel => channel.endsWith(' - Topic'),
       hasMissingCreditRole: row => !row.composer,
       isFixCreditsTarget: (row, options) => !row.composer && !(options.skipChecked && row.held),
-      isCreditsSourceUnavailable: () => false,
+      isCreditsSourceUnavailable: row => !!row.gone,
     } },
     chrome: { runtime: { connect() {
       return port = { sent: [], onMessage: { addListener(fn) { port.receive = fn; } },
@@ -265,6 +273,36 @@ for (const locale of [null, ja, en, {}]) {
     assert.strictEqual(a.port.sent[0].sources.topic, 'topic');
     a.port.disconnect();
   }
+  // Deleted/private videos are left out, and every outcome says why the count is smaller.
+  const lang = locale === en ? 'en' : 'ja';
+  const suffix = format(expected.history_enrich_unavailable_suffix[lang], [1]);
+  const note = format(expected.history_enrich_unavailable_note[lang], [1]);
+  c.document.getElementById('skipCreditsChecked').checked = true;
+  c.allData = [{ videoId: 'live', channel: '' }, { videoId: 'gone', channel: '', gone: true }];
+  a.click('fixChannels');
+  assert.deepStrictEqual(Array.from(a.port.sent[0].videoIds), ['live']);
+  assert(a.confirmations.at(-1).endsWith(note), 'channel confirm names the exclusion');
+  a.emit({ type: 'DONE', updated: 0, failed: 0, processed: 1, total: 1 });
+  assert(a.messages.at(-1).text.endsWith(suffix), 'channel result names the exclusion');
+  c.allData = [{ videoId: 'gone', channel: '', gone: true }];
+  a.click('fixChannels');
+  assert(a.messages.at(-1).text.endsWith(suffix), 'channel no-target names the exclusion');
+  c.allData = [{ videoId: 't1', channel: 'A - Topic' }, { videoId: 't2', channel: 'B - Topic', gone: true }];
+  a.elements.fixCredits.dataset.mode = '';
+  a.click('fixCredits');
+  assert.deepStrictEqual(Array.from(a.port.sent[0].videoIds), ['t1']);
+  assert(a.confirmations.at(-1).endsWith(note), 'credit confirm names the exclusion');
+  a.emit({ type: 'DONE', updated: 0, noCredits: 0, fetchFailed: 0, processed: 1, total: 1 });
+  assert(a.messages.at(-1).text.endsWith(suffix), 'credit result names the exclusion');
+  c.allData = [{ videoId: 't2', channel: 'B - Topic', gone: true }];
+  a.click('fixCredits');
+  assert(a.messages.at(-1).text.endsWith(suffix), 'credit no-target names the exclusion');
+  c.document.getElementById('skipCreditsChecked').checked = false;
+  c.allData = [{ videoId: 'gone', channel: '', gone: true }];
+  a.click('fixChannels');
+  assert.deepStrictEqual(Array.from(a.port.sent[0].videoIds), ['gone'], 'skip off retries deleted/private videos');
+  assert(!a.confirmations.at(-1).endsWith(note), 'no exclusion note when nothing is excluded');
+  a.port.disconnect();
   for (const key of Object.keys(expected)) assert(a.calls.has(key), 'unexercised C1 message: ' + key);
   if (locale === en) {
     for (const text of [...a.confirmations, ...a.active, ...a.messages.flatMap(m => [m.text, m.label || ''])]) {

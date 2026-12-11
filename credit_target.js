@@ -551,11 +551,12 @@
     return true;
   }
 
-  // The watch page came back without videoDetails: in practice the video was deleted
-  // or made private (41/41 such failures on 2026-12-11 were oEmbed 404/403). Such
-  // videos never stamp creditsCheckedAt, so without this they re-enter every batch.
+  // Deleted or private: the watch page had no videoDetails, or YouTube reported the
+  // video as unplayable (all such records checked on 2026-12-11 were oEmbed 404/403).
+  // Failed fetches never stamp a checked date, so without this they re-enter every batch.
   function isCreditsSourceUnavailable(record) {
-    return !!record && record.creditsFetchFailReason === 'no-videoDetails';
+    return !!record && (record.creditsFetchFailReason === 'no-videoDetails'
+      || record.durationFetchFailed === 'playability-error');
   }
 
   function splitParticipantNames(value) {
