@@ -85,6 +85,7 @@ assert.equal(page.calls, 2, 'main OFF must not start page processing');
 // Exercise the actual initial storage callback, not just the normalizer.
 page.chrome = { storage: { local: { get(defaults, cb) { cb({ ...defaults, watchedThreshold: 80, hideOnHome: false }); } } } };
 page.contextInvalidated = false;
+page.pageDisposed = false;
 page.detectContextInvalidation = () => false;
 page.isHistoryPage = () => false;
 vm.runInContext(block(content, '  if (!contextInvalidated) chrome.storage.local.get(', '  // Returns true if the card'), page);

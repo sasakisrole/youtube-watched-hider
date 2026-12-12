@@ -394,7 +394,7 @@ window._ytWatchedHider = (() => {
     let videoCount = null;
     const badges = card.querySelectorAll('#video-count, .yt-badge-shape__text, .ytBadgeShapeText, .ytThumbnailOverlayBadgeViewModelBadgeText, ytd-thumbnail-overlay-side-panel-renderer, ytd-thumbnail-overlay-bottom-panel-renderer');
     for (const badge of badges) {
-      const text = (badge.textContent || '').trim();
+      const text = (badge.textContent || '').trim().replace(/[０-９，]/g, ch => ch.normalize('NFKC'));
       const match = text.match(/^(\d{1,3}(?:,\d{3})+|\d+)\s*(?:videos?\b|songs?\b|tracks?\b|本(?:の動画)?|動画|曲)/i) ||
         (badge.id === 'video-count' ? text.match(/^(\d{1,3}(?:,\d{3})+|\d+)$/) : null);
       if (match) { videoCount = Number(match[1].replace(/,/g, '')); break; }
@@ -693,6 +693,8 @@ window._ytWatchedHider = (() => {
   let cacheMode = 'full'; // 'full' | 'partial' | 'error'
   let dbStatus = 'loading'; // 'loading' | 'ready' | 'error'
   let cacheLoadSeq = 0;
+  // A page already in flight can still contain IDs removed by a newer notification.
+  let deletedDuringLoad = null;
 
   function dbRpc(op, payload = {}) {
     return new Promise((resolve, reject) => {
@@ -760,6 +762,8 @@ window._ytWatchedHider = (() => {
 
   function rememberWatched(videoId) {
     if (!videoId) return;
+    pendingLookup.delete(videoId);
+    deletedDuringLoad?.delete(videoId);
     watchedPositive.delete(videoId);
     watchedPositive.add(videoId);
     while (watchedPositive.size > FULL_CACHE_HARD_LIMIT) {
@@ -777,6 +781,7 @@ window._ytWatchedHider = (() => {
 
   function forgetWatched(videoId) {
     if (!videoId) return;
+    deletedDuringLoad?.add(videoId);
     watchedPositive.delete(videoId);
     recentLookup.delete(videoId);
     pendingLookup.delete(videoId);
@@ -826,7 +831,7 @@ window._ytWatchedHider = (() => {
   }
 
   async function lookupWatchedForIds(videoIds) {
-    const results = {};
+    const results = Object.create(null);
     const uniqueIds = [];
     const seen = new Set();
     for (const id of videoIds || []) {
@@ -858,7 +863,10 @@ window._ytWatchedHider = (() => {
         let lookupPromise;
         lookupPromise = batchPromise
           .then((batch) => {
-            const watched = !!(batch && batch[id]);
+            // Only the current lookup can fill the cache or mark its callers' cards.
+            if (pendingLookup.get(id) !== lookupPromise) return undefined;
+            if (!batch || !Object.hasOwn(batch, id) || typeof batch[id] !== 'boolean') return undefined;
+            const watched = batch[id];
             if (watched) {
               rememberWatched(id);
             } else {
@@ -908,6 +916,7 @@ window._ytWatchedHider = (() => {
   // Load watched IDs into the positive cache in pages to avoid one huge RPC.
   async function loadCache() {
     const seq = ++cacheLoadSeq;
+    deletedDuringLoad = new Set();
     const t0 = performance.now();
     watchedPositive.clear();
     recentLookup.clear();
@@ -922,9 +931,16 @@ window._ytWatchedHider = (() => {
       while (true) {
         const page = await DBClient.getWatchedIdsPage(cursor, PAGED_LOAD_CHUNK);
         if (seq !== cacheLoadSeq) return;
-        const ids = Array.isArray(page && page.ids) ? page.ids : [];
+        // A missing page is not an empty history. Cursors are the last returned
+        // key and must advance in IndexedDB string key order.
+        if (!Array.isArray(page?.ids) || page.ids.some(id => typeof id !== 'string' || !id) ||
+            (page.nextCursor != null && (!page.nextCursor || page.nextCursor !== page.ids.at(-1) ||
+              (cursor !== null && page.nextCursor <= cursor)))) {
+          throw new Error('Invalid watched ID page');
+        }
         cacheLoadedPages++;
-        for (const id of ids) {
+        for (const id of page.ids) {
+          if (deletedDuringLoad.has(id)) continue;
           if (watchedPositive.size >= FULL_CACHE_HARD_LIMIT) {
             hardLimitHit = true;
             break;
@@ -959,6 +975,8 @@ window._ytWatchedHider = (() => {
       dbStatus = 'error';
       if (!e.contextInvalidated) console.error(`[YT-Watched-Hider] DB load failed (${cacheLoadTime}ms):`, e);
       cacheLoaded = false;
+    } finally {
+      if (seq === cacheLoadSeq) deletedDuringLoad = null;
     }
   }
   loadCache();
@@ -1059,14 +1077,18 @@ window._ytWatchedHider = (() => {
 
   // Load settings — start seekbar-only processing immediately (no DB needed)
   if (!contextInvalidated) chrome.storage.local.get({ enabled: true, recordWhileOff: false, hideShorts: false, hideMovies: false, harvestMode: false, showWatchLaterBadge: true, showWatchLaterBadgeRelated: true, showWatchHistoryLine: true, ...WATCHED_DISPLAY_DEFAULTS }, (result) => {
-    if (detectContextInvalidation()) return;
+    if (pageDisposed || detectContextInvalidation()) return;
+    if (chrome.runtime?.lastError || !result) {
+      console.warn('[YT-Watched-Hider] Could not read settings:', chrome.runtime?.lastError?.message);
+      return;
+    }
     applyWatchedDisplaySettings(result);
     enabled = result.enabled;
-    recordWhileOff = result.recordWhileOff;
+    recordWhileOff = result.recordWhileOff === true;
     if (isHistoryPage()) scrapeHistoryPage();
-    hideShorts = result.hideShorts;
-    hideMovies = result.hideMovies;
-    harvestMode = result.harvestMode;
+    hideShorts = result.hideShorts === true;
+    hideMovies = result.hideMovies === true;
+    harvestMode = result.harvestMode === true;
     showAllCards();
     showAllShorts();
     showAllMovies();
@@ -1137,20 +1159,8 @@ window._ytWatchedHider = (() => {
 
   // Check if a card has YouTube's seekbar indicating the configured watched percentage
   function hasYouTubeSeekbar(card) {
-    // Old UI: retain overlay-only detection when no numeric progress is available
-    const resume = card.querySelector(SELECTORS.resumeOverlay);
-
-    // Old UI: #progress element with width
-    const progress = card.querySelector(SELECTORS.seekbar);
-    if (progress && progress.style && parseFloat(progress.style.width) >= WATCHED_THRESHOLD) return true;
-
-    // New UI: progress bar segment with width percentage
-    const segment = card.querySelector(SELECTORS.progressBarNew);
-    if (segment && segment.style && parseFloat(segment.style.width) >= WATCHED_THRESHOLD) return true;
-
-    const hasNumericProgress = [progress, segment].some(el =>
-      el && el.style && Number.isFinite(parseFloat(el.style.width)));
-    return !!resume && !hasNumericProgress;
+    // Feed and history cards use the same two progress bar layouts.
+    return isHistoryCardCompleted(card);
   }
 
   // Get current video ID from URL (for the page being watched)
@@ -1187,12 +1197,13 @@ window._ytWatchedHider = (() => {
 
   function parseDurationText(text) {
     if (!text) return null;
-    const raw = String(text).trim();
-    if (!raw || /live|ライブ/i.test(raw)) return -1;
+    const raw = String(text).trim().replace(/[０-９：]/g, ch => ch.normalize('NFKC'));
+    if (/live|ライブ/i.test(raw)) return -1;
     if (!/^\d+(?::\d+){1,2}$/.test(raw)) return null;
     const parts = raw.split(':').map(Number);
-    if (parts.some(n => !Number.isFinite(n))) return null;
-    return parts.reduce((sum, n) => sum * 60 + n, 0);
+    if (parts.slice(1).some(n => n >= 60)) return null;
+    const seconds = parts.reduce((sum, n) => sum * 60 + n, 0);
+    return Number.isSafeInteger(seconds) && seconds > 0 ? seconds : null;
   }
 
   function getDurationFromCard(card) {
@@ -1389,7 +1400,9 @@ window._ytWatchedHider = (() => {
     if (!videoId) return false;
     const root = document.querySelector('ytd-watch-metadata');
     if (!root) return false;
-    // The title link points to /watch?v=<id>
+    // Description links may point at the next video while this title is stale.
+    const ownerId = root.closest?.('ytd-watch-flexy')?.getAttribute('video-id');
+    if (ownerId) return ownerId === videoId;
     const link = root.querySelector('a[href*="/watch?v="]');
     if (link) {
       const id = getVideoIdFromHref(link.href);
@@ -1429,7 +1442,7 @@ window._ytWatchedHider = (() => {
     updateWatchHistoryLine();
   }
 
-  function updateWatchHistoryLine(refresh = false) {
+  function updateWatchHistoryLine(refresh = false, retry = true) {
     const videoId = watchHistoryLineEnabled && !pageNavigating && !pageDisposed &&
       !DBClient.contextInvalidated && location.pathname === '/watch' && getCurrentVideoId();
     if (!videoId) {
@@ -1446,7 +1459,12 @@ window._ytWatchedHider = (() => {
         read.text = formatWatchHistoryLine(record);
         updateWatchHistoryLine();
       }).catch(error => {
-        if (!error.contextInvalidated) console.warn('[YT-Watched-Hider] Error reading watch history:', error);
+        if (error.contextInvalidated || watchHistoryRead !== read) return;
+        console.warn('[YT-Watched-Hider] Error reading watch history:', error);
+        // Retry once. A navigation, setting change or newer read cancels this retry.
+        if (retry) setTimeout(() => {
+          if (watchHistoryRead === read) updateWatchHistoryLine(true, false);
+        }, 1000);
       });
     }
 
@@ -1552,13 +1570,13 @@ window._ytWatchedHider = (() => {
     clearTimeout(videoRetryTimer);
     videoRetryTimer = null;
     if (!retry) videoRetryCount = 0;
-    if (DBClient.contextInvalidated || location.pathname !== '/watch') return;
-    // Clean up previous listener
+    // Release the old player even when the new page has no player.
     if (currentVideoElement && endedHandler) {
       currentVideoElement.removeEventListener('ended', endedHandler);
       currentVideoElement = null;
       endedHandler = null;
     }
+    if (DBClient.contextInvalidated || location.pathname !== '/watch') return;
 
     const video = document.querySelector('video');
     if (!video) {
@@ -1590,9 +1608,11 @@ window._ytWatchedHider = (() => {
 
     // Also update title/channel in DB if we already have the record (from seekbar detection).
     // Use the robust polling backfill (handles slow DOM + oEmbed fallback).
+    const handler = endedHandler;
     setTimeout(() => {
-      const videoId = getCurrentVideoId();
-      if (videoId) backfillTitleChannel(videoId);
+      if (endedHandler === handler && boundVideoId && boundVideoId === getCurrentVideoId()) {
+        backfillTitleChannel(boundVideoId);
+      }
     }, 1500);
   }
 
@@ -1642,10 +1662,7 @@ window._ytWatchedHider = (() => {
         }
 
         const link = card.querySelector(SELECTORS.videoLink);
-        if (!link) continue;
-
-        const videoId = getVideoIdFromHref(link.href);
-        if (!videoId) continue;
+        const videoId = link ? getVideoIdFromHref(link.href) : null;
 
         if (card.dataset.watchedHidden === 'true' || card.dataset.watchedDimmed === 'true') {
           if (card.dataset.watchedVideoId === videoId) continue;
@@ -1661,7 +1678,7 @@ window._ytWatchedHider = (() => {
         }
 
         // Don't hide the currently playing video's card
-        if (videoId === getCurrentVideoId()) continue;
+        if (!videoId || videoId === getCurrentVideoId()) continue;
 
         // Check YouTube seekbar first (no DB needed)
         if (hasYouTubeSeekbar(card)) {
@@ -1722,7 +1739,8 @@ window._ytWatchedHider = (() => {
             rememberNotWatched(videoId);
             // Mark as checked with the specific videoId so sidebar polling skips these
             for (const card of matchingCards) {
-              if (!isCardPageCurrent(card, videoId, page)) continue;
+              // A progress bar can arrive during the lookup, before the queued rescan.
+              if (!isCardPageCurrent(card, videoId, page) || hasYouTubeSeekbar(card)) continue;
               card.dataset.watchedCheckedId = videoId;
             }
           }
@@ -1839,10 +1857,13 @@ window._ytWatchedHider = (() => {
     // Hide individual cards that link to Shorts
     cards = cards || document.querySelectorAll(ALL_CARD_SELECTORS);
     for (const card of cards) {
-      if (card.dataset.shortsHidden === 'true') continue;
       if (isCardShorts(card)) {
+        if (card.dataset.shortsHidden === 'true') continue;
         card.style.display = 'none';
         card.dataset.shortsHidden = 'true';
+      } else if (card.dataset.shortsHidden === 'true') {
+        delete card.dataset.shortsHidden;
+        if (card.dataset.watchedHidden !== 'true' && card.dataset.movieHidden !== 'true') card.style.display = '';
       }
     }
   }
@@ -1850,7 +1871,7 @@ window._ytWatchedHider = (() => {
   function showAllShorts() {
     const hidden = document.querySelectorAll('[data-shorts-hidden="true"]');
     for (const el of hidden) {
-      el.style.display = '';
+      if (el.dataset.watchedHidden !== 'true' && el.dataset.movieHidden !== 'true') el.style.display = '';
       delete el.dataset.shortsHidden;
     }
   }
@@ -1878,10 +1899,13 @@ window._ytWatchedHider = (() => {
 
     cards = cards || document.querySelectorAll(ALL_CARD_SELECTORS);
     for (const card of cards) {
-      if (card.dataset.movieHidden === 'true') continue;
       if (isCardMovie(card)) {
+        if (card.dataset.movieHidden === 'true') continue;
         card.style.display = 'none';
         card.dataset.movieHidden = 'true';
+      } else if (card.dataset.movieHidden === 'true') {
+        delete card.dataset.movieHidden;
+        if (card.dataset.watchedHidden !== 'true' && card.dataset.shortsHidden !== 'true') card.style.display = '';
       }
     }
   }
@@ -1889,7 +1913,7 @@ window._ytWatchedHider = (() => {
   function showAllMovies() {
     const hidden = document.querySelectorAll('[data-movie-hidden="true"]');
     for (const el of hidden) {
-      el.style.display = '';
+      if (el.dataset.watchedHidden !== 'true' && el.dataset.shortsHidden !== 'true') el.style.display = '';
       delete el.dataset.movieHidden;
     }
   }
@@ -2009,20 +2033,16 @@ window._ytWatchedHider = (() => {
 
   // Check if a history card's video was watched to the configured percentage
   function isHistoryCardCompleted(card) {
-    // Old UI: resume playback overlay
-    const resume = card.querySelector(SELECTORS.resumeOverlay);
-
-    // Old UI: #progress element with width
-    const progress = card.querySelector(SELECTORS.seekbar);
-    if (progress && progress.style && parseFloat(progress.style.width) >= WATCHED_THRESHOLD) return true;
-
-    // New UI: progress bar segment with width percentage
-    const segment = card.querySelector(SELECTORS.progressBarNew);
-    if (segment && segment.style && parseFloat(segment.style.width) >= WATCHED_THRESHOLD) return true;
-
-    const hasNumericProgress = [progress, segment].some(el =>
-      el && el.style && Number.isFinite(parseFloat(el.style.width)));
-    return !!resume && !hasNumericProgress;
+    let hasNumericProgress = false;
+    for (const selector of [SELECTORS.seekbar, SELECTORS.progressBarNew]) {
+      const width = card.querySelector(selector)?.style?.width;
+      const percent = parseFloat(width);
+      if (!Number.isFinite(percent)) continue;
+      hasNumericProgress = true;
+      if (/^(?:\d+(?:\.\d+)?|\.\d+)%$/.test(width) && percent <= 100 && percent >= WATCHED_THRESHOLD) return true;
+    }
+    // Older cards can supply only the overlay, without a numeric measurement.
+    return !hasNumericProgress && !!card.querySelector(SELECTORS.resumeOverlay);
   }
 
   async function scrapeHistoryPage(options = {}) {
@@ -2375,12 +2395,38 @@ window._ytWatchedHider = (() => {
     }
     let hasRelevantChange = false;
     for (const mutation of mutations) {
+      // YouTube can fill in a card after insertion or recycle just its link.
+      // Inspect changes inside existing cards too, including later records in
+      // the same batch, so each newly drawn progress bar gets checked.
+      if (mutation.type === 'attributes' && mutation.attributeName === 'href') {
+        const card = mutation.target.closest?.(ALL_CARD_SELECTORS);
+        if (card && (mutation.target.matches(SELECTORS.videoLink + ', ' + SHORTS_SELECTORS.shortsLink) ||
+            card.dataset.watchedVideoId || card.dataset.shortsHidden || card.dataset.movieHidden)) {
+          hasRelevantChange = true;
+        }
+      }
+      if (mutation.type === 'childList') {
+        const card = mutation.target?.closest?.(ALL_CARD_SELECTORS);
+        if (card) {
+          const selector = [SELECTORS.videoLink, SHORTS_SELECTORS.shortsLink, SELECTORS.seekbar,
+            SELECTORS.progressBarNew, SELECTORS.resumeOverlay].join(', ');
+          const relevant = node => node.matches?.(selector) || node.querySelector?.(selector);
+          if (Array.prototype.some.call(mutation.addedNodes, relevant) ||
+              Array.prototype.some.call(mutation.removedNodes, relevant)) {
+            if (card.dataset.watchedCheckedId && !watchedPositive.has(card.dataset.watchedCheckedId)) {
+              delete card.dataset.watchedCheckedId;
+            }
+            hasRelevantChange = true;
+          }
+        }
+      }
+      if (hasRelevantChange) continue;
       // Playlist counts/links can change in place without inserting another card.
       if (watchedDisplaySettings.hideCompletedPlaylists === true && location.pathname === '/feed/playlists' &&
           (mutation.type === 'characterData' || mutation.type === 'attributes')) {
         const target = mutation.target.nodeType === Node.ELEMENT_NODE ? mutation.target : mutation.target.parentElement;
         const card = target?.closest?.(ALL_CARD_SELECTORS);
-        if (card && isPlaylistCard(card)) { hasRelevantChange = true; break; }
+        if (card && isPlaylistCard(card)) { hasRelevantChange = true; continue; }
       }
       for (const node of mutation.addedNodes) {
         if (node.nodeType === Node.ELEMENT_NODE) {
@@ -2390,7 +2436,6 @@ window._ytWatchedHider = (() => {
           }
         }
       }
-      if (hasRelevantChange) break;
     }
 
     if (hasRelevantChange) {
@@ -2434,8 +2479,8 @@ window._ytWatchedHider = (() => {
     videoRetryTimer = null;
     cancelBulkOperations();
     resetPlaylistAllWatched(true);
+    attachVideoEndedListener();
     if (location.pathname === '/watch') {
-      attachVideoEndedListener();
       startRecoPolling();
     } else {
       stopRecoPolling();
@@ -2519,8 +2564,6 @@ window._ytWatchedHider = (() => {
         }
 
         const videoId = getCardVideoId(card);
-        if (!videoId) continue;
-        if (videoId === currentVid) continue;
 
         // Detect recycled DOM: if the card was hidden/checked for a DIFFERENT video,
         // reset it because YouTube reused this DOM element for new content
@@ -2537,6 +2580,7 @@ window._ytWatchedHider = (() => {
           if (card.dataset.watchedCheckedId === videoId) continue; // already checked this exact video
           delete card.dataset.watchedCheckedId;
         }
+        if (!videoId || videoId === currentVid) continue;
         // Check YouTube seekbar first (hide immediately, no DB lookup needed)
         if (hasYouTubeSeekbar(card)) {
           const title = getTitleFromCard(card);
@@ -2586,8 +2630,8 @@ window._ytWatchedHider = (() => {
           hideCard(card, videoId);
         } else if (isWatched === false) {
           rememberNotWatched(videoId);
-          // Store the checked videoId so we can detect recycling
-          card.dataset.watchedCheckedId = videoId;
+          // A late progress bar still needs processing on the next pass.
+          if (!hasYouTubeSeekbar(card)) card.dataset.watchedCheckedId = videoId;
         }
         // isWatched === undefined (§8.3 H1): indeterminate (DB lookup failed) —
         // leave untouched so it's retried on the next recommendation poll
@@ -2680,9 +2724,15 @@ window._ytWatchedHider = (() => {
         const results = await lookupWatchedForIds(Array.from(pending.keys()));
         for (const [videoId, cards] of pending) {
           const watched = results[videoId];
-          if (watched !== true && watched !== false) continue;
           for (const card of cards) {
-            if (getPlaylistRowVideoId(card) === videoId) markPlaylistRow(card, videoId, watched);
+            if (getPlaylistRowVideoId(card) !== videoId) continue;
+            if (watched === true || watched === false) {
+              markPlaylistRow(card, videoId, watched);
+            } else {
+              // An older negative must not make an unconfirmed row a bulk target.
+              delete card.dataset.playlistWatched;
+              delete card.dataset.playlistWatchedId;
+            }
           }
         }
       }
@@ -4130,6 +4180,11 @@ window._ytWatchedHider = (() => {
 
     if (message.type === 'CACHE_INVALIDATED') {
       const mode = message.mode || (message.clear ? 'reload' : 'patch');
+      const currentId = watchHistoryRead?.videoId;
+      if (currentId && (mode === 'reload' ||
+          [message.addedIds, message.deletedIds].some(ids => Array.isArray(ids) && ids.includes(currentId)))) {
+        updateWatchHistoryLine(true);
+      }
       if (mode === 'reload') {
         watchedPositive.clear();
         recentLookup.clear();
@@ -4138,8 +4193,12 @@ window._ytWatchedHider = (() => {
         showAllCards();
         loadCache();
       } else {
-        if (Array.isArray(message.addedIds)) {
-          for (const id of message.addedIds) rememberWatched(id);
+        if (Array.isArray(message.addedIds) && message.addedIds.length) {
+          const added = new Set(message.addedIds);
+          for (const id of added) rememberWatched(id);
+          for (const card of document.querySelectorAll('[data-watched-checked-id]')) {
+            if (added.has(card.dataset.watchedCheckedId)) delete card.dataset.watchedCheckedId;
+          }
         }
         if (Array.isArray(message.deletedIds)) {
           for (const id of message.deletedIds) forgetWatched(id);
@@ -4147,6 +4206,7 @@ window._ytWatchedHider = (() => {
         }
       }
       if (location.pathname === '/results') scheduleSearchBulkRefresh();
+      if (location.pathname === '/playlist') void refreshPlaylistWatchedState();
       if (enabled) setTimeout(processPage, 250);
       sendResponse({ success: true });
       return true;

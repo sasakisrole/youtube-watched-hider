@@ -1824,6 +1824,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       lastBackupError: null,
       migrationV135Done: false
     }, (result) => {
+      if (chrome.runtime?.lastError || !result) {
+        sendResponse(null);
+        return;
+      }
+      // Keep the popup in sync with the content script for malformed opt-ins.
+      for (const key of ['recordWhileOff', 'hideShorts', 'hideMovies', 'harvestMode']) {
+        result[key] = result[key] === true;
+      }
       // Include next backup schedule
       chrome.alarms.get(BACKUP_ALARM, (alarm) => {
         result.nextBackup = alarm ? alarm.scheduledTime : null;
