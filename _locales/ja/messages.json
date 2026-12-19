@@ -148,7 +148,7 @@
     "message": "CHANGELOG.md から自動生成しています。"
   },
   "whatsnew_japanese_only": {
-    "message": "更新履歴は日本語のみです。"
+    "message": "これより古い更新履歴は日本語のみです（GitHub）"
   },
   "whatsnew_loading": {
     "message": "読み込み中です…"
@@ -535,6 +535,69 @@
   },
   "contextMenu_watchLater": {
     "message": "後で見る"
+  },
+  "bg_err_account_save": {
+    "message": "YouTubeタブの認証アカウントを確認できないため、保存せず中止しました"
+  },
+  "bg_err_tab_save": {
+    "message": "開始時のYouTubeタブが閉じたか応答しないため、別タブへ切り替えず保存を中止しました"
+  },
+  "bg_err_account_changed_save": {
+    "message": "開始時からYouTubeの認証アカウントが変わったため、DBへ保存せず中止しました"
+  },
+  "bg_warn_owner_unknown": {
+    "message": "このデータの持ち主アカウントが不明です。今のアカウントで同期すると別アカウントのデータと混ざる可能性があります。"
+  },
+  "bg_err_session_changed_save": {
+    "message": "開始時からYouTubeのタブまたは認証アカウントが変わったため、DBへ保存せず中止しました"
+  },
+  "bg_err_account": {
+    "message": "YouTubeタブの認証アカウントを確認できないため、中止しました"
+  },
+  "bg_err_tab": {
+    "message": "開始時のYouTubeタブが閉じたか応答しないため、中止しました"
+  },
+  "bg_err_account_changed": {
+    "message": "開始時からYouTubeの認証アカウントが変わったため、中止しました"
+  },
+  "bg_err_session_changed_discard": {
+    "message": "取得中にYouTubeのタブまたは認証アカウントが変わったため、結果を破棄しました"
+  },
+  "bg_err_owner_check": {
+    "message": "保存済み高評価データの持ち主を確認できないため、DBへ保存せず中止しました: $1"
+  },
+  "bg_err_db_check": {
+    "message": "視聴済みデータベースを確認できないため、対象件数を出さずに中止しました: $1"
+  },
+  "bg_wl_no_targets": {
+    "message": "削除できる対象がありませんでした"
+  },
+  "bg_wl_aborted": {
+    "message": "中止しました（後で見るから$1件を削除・処理 $1/$2 件）"
+  },
+  "bg_wl_removed": {
+    "message": "後で見るから$1件を削除しました"
+  },
+  "bg_job_failed": {
+    "message": "$1に失敗しました: $2"
+  },
+  "bg_recheck_label": {
+    "message": "保存済みクレジットを再点検"
+  },
+  "bg_recheck_done": {
+    "message": "クレジット再点検: $1/$2件（取得失敗$3件）。作曲・作詞・編曲は変更していません。参加を$4件保存しました。"
+  },
+  "bg_credits_counts": {
+    "message": "更新$1 / 情報なし$2 / 取得失敗$3 / 処理$4/$5"
+  },
+  "bg_durations_counts": {
+    "message": "更新$1 / ライブ$2 / 取得失敗$3 / 処理$4/$5"
+  },
+  "bg_channels_counts": {
+    "message": "更新$1件 / 失敗$2件 / 処理$3/$4件"
+  },
+  "bg_job_interrupted": {
+    "message": "中断されました（処理 $1/$2 件）"
   },
   "popup_rate": {
     "message": "ストアで評価する"

@@ -272,11 +272,13 @@ function renderRelease(entry, compact) {
   }
   box.appendChild(head);
   // Older releases show one line even when the changelog has only bullets.
-  const summary = entry.summary || (compact ? entry.points[0] : '');
+  const english = isEnglish() && entry.en;
+  const points = english || entry.points;
+  const summary = (!english && entry.summary) || (compact ? points[0] : '');
   if (summary) box.appendChild(el('p', 'summary', summary));
-  if (!compact && entry.points.length) {
+  if (!compact && points.length) {
     const list = el('ul');
-    for (const point of entry.points) list.appendChild(el('li', '', point));
+    for (const point of points) list.appendChild(el('li', '', point));
     box.appendChild(list);
   }
   return box;
@@ -285,7 +287,9 @@ function renderRelease(entry, compact) {
 function main() {
   applyStaticWhatsnewI18n();
   document.getElementById('releaseLanguageNote').hidden = !isEnglish();
-  const releases = Array.isArray(globalThis.YWH_WHATSNEW) ? globalThis.YWH_WHATSNEW : [];
+  const allReleases = Array.isArray(globalThis.YWH_WHATSNEW) ? globalThis.YWH_WHATSNEW : [];
+  // The English page lists only releases that have English notes.
+  const releases = isEnglish() ? allReleases.filter(entry => entry.en) : allReleases;
   const recent = document.getElementById('recent');
   const olderWrap = document.getElementById('olderWrap');
   const older = document.getElementById('older');

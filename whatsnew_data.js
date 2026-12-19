@@ -1,5 +1,5 @@
 // 自動生成ファイル。手で編集しないこと。
-// 正本は CHANGELOG.md。更新したら `python3 tools/build_whatsnew.py` を実行する。
+// 正本は CHANGELOG.md と CHANGELOG.en.md。更新したら `python3 tools/build_whatsnew.py` を実行する。
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
@@ -9,8 +9,16 @@ globalThis.YWH_WHATSNEW = [
     "points": [
       "ストアとChromeの拡張機能ページに出る名前を「YouTube Watched Hider - 視聴済みを非表示」に変えました。検索で見つけやすくするためです。",
       "設定画面とアイコンから開く窓に、ストアの評価ページを開く「ストアで評価する」を付けました。",
-      "英語表示のとき、動画リンクの右クリックメニューも英語で出るようにしました。",
-      "YouTubeを開いていないだけのときに、設定画面の状態表示に「error」と出ていたのを直しました。"
+      "英語表示に日本語が残っていた所（動画リンクの右クリックメニュー、一括処理の進み具合とエラー、更新履歴）を英語で出るようにしました。",
+      "YouTubeを開いていないだけのときに、設定画面の状態表示に「error」と出ていたのを直しました。",
+      "ブラウザの起動直後や入れた直後に、問題がないのに「DB エラー」と出ることがあるのを直しました。"
+    ],
+    "en": [
+      "Changed the name shown in the store and on Chrome's extensions page to \"YouTube Watched Hider - Hide Watched Videos\" so it is easier to find in search.",
+      "Added \"Rate on the Chrome Web Store\" to the settings page and the toolbar popup. It opens the store's reviews page.",
+      "Translated the remaining Japanese text in the English interface: the right-click menu, bulk action progress and errors, and these release notes.",
+      "The status line in settings no longer shows \"error\" when YouTube simply is not open.",
+      "Fixed \"DB error\" sometimes appearing right after installation or browser startup when nothing was wrong."
     ]
   },
   {
@@ -19,6 +27,9 @@ globalThis.YWH_WHATSNEW = [
     "summary": "",
     "points": [
       "履歴の取り込みや削除、動画の切り替えの後に、古い視聴記録や非表示の状態が残ることがあるのを直しました。再生バーが遅れて表示されたときや、動画の長さや曲数が全角で表示されたときの判定も直しました。"
+    ],
+    "en": [
+      "Fixed old watch records or hidden states sometimes remaining after importing history, deleting records, or switching videos. Also fixed detection when the progress bar appears late, or when video lengths and track counts use full-width characters."
     ]
   },
   {
@@ -27,6 +38,9 @@ globalThis.YWH_WHATSNEW = [
     "summary": "",
     "points": [
       "「チャンネル名を補完」でも、削除済み・非公開の動画を対象から外しました。チャンネル名の補完と概要欄からのクレジット補完では、外した件数と理由を、実行前の確認・結果・「対象なし」の表示に出します（例: 「削除済み・非公開の5件は対象外」）。「チェック済みスキップ」を外すと、これらの動画もまた試します。"
+    ],
+    "en": [
+      "\"Fill in channel names\" now also skips deleted and private videos. Filling in channel names or credits shows how many videos were excluded and why, before you start and in the results. Clear \"Skip checked videos\" to try them again."
     ]
   },
   {
@@ -35,6 +49,9 @@ globalThis.YWH_WHATSNEW = [
     "summary": "",
     "points": [
       "概要欄からのクレジット補完で、削除済み・非公開の動画を対象から外しました。これまでは取得に失敗しても毎回また対象に入り、「取得失敗」の件数が増えていました。「チェック済みスキップ」を外して実行すると、これらの動画もまた試します。"
+    ],
+    "en": [
+      "Filling in credits from descriptions now skips deleted and private videos. They used to be retried every time, which increased the number of failed fetches. Clear \"Skip checked videos\" to try them again."
     ]
   },
   {
@@ -43,6 +60,9 @@ globalThis.YWH_WHATSNEW = [
     "summary": "",
     "points": [
       "アイコンから開く窓で全部の設定を出しているとき、「設定・データ管理」の横に「ページで開く」ボタンを置きました。折りたたみを開かなくても、設定のページへ移れます。"
+    ],
+    "en": [
+      "When the toolbar popup shows all settings, an \"Open page\" button now appears next to \"Settings and data\", so you can go to the settings page without expanding the section."
     ]
   },
   {
@@ -53,6 +73,11 @@ globalThis.YWH_WHATSNEW = [
       "設定のページの2列表示をやめ、左の一覧と同じ順に1列で並べるようにしました。",
       "左上の入切のスイッチを中央にそろえました。",
       "「視聴済みを半透明で表示する」と「ショート動画を隠す」の説明文が、名前から離れて表示されていたのを直しました。"
+    ],
+    "en": [
+      "The settings page now uses one column, in the same order as the list on the left.",
+      "Centered the on/off switch at the top left.",
+      "Fixed the descriptions of \"Dim watched videos instead of hiding\" and \"Hide Shorts\" appearing too far from their names."
     ]
   },
   {
@@ -61,6 +86,9 @@ globalThis.YWH_WHATSNEW = [
     "summary": "",
     "points": [
       "設定のページで、各項目を「名前と説明を左、スイッチを右」の1行にそろえ、項目の間に区切り線を入れました。横幅の広い画面では項目のまとまりを2列に並べます。左の一覧では、いま見ている項目に色が付きます。"
+    ],
+    "en": [
+      "Each setting on the settings page now sits on one row, with its name and description on the left and the switch on the right, separated by lines. The list on the left highlights the section you are viewing."
     ]
   },
   {
@@ -71,6 +99,11 @@ globalThis.YWH_WHATSNEW = [
       "「ホームと関連動画でも見終えた再生リストを隠す（試験中）」を追加しました。既定はオフです。オンにすると、再生リスト一覧だけでなくホームと再生ページの関連動画でも、全部見終えた再生リストを隠します。",
       "「14 曲」のように曲数で表示されるアルバムの再生リストも、見終えたかどうか確かめられるようにしました。",
       "アイコンから開く窓で全部の設定を出しているときも、設定のページを別のタブで開けるボタンを置きました。"
+    ],
+    "en": [
+      "Added \"Also hide completed playlists on Home and related videos (experimental)\". It is off by default. When on, playlists you have finished are hidden on Home and in related videos as well as in playlist lists.",
+      "Album playlists that show a track count, such as \"14 songs\", can now be checked for completion.",
+      "Added a button that opens the settings page in a new tab when the toolbar popup shows all settings."
     ]
   },
   {

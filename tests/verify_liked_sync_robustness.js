@@ -670,7 +670,7 @@ async function runLateLikedViewTests() {
 // Injects sendToYouTubeTab / sendToOffscreenDb / chrome / parse+ytcfg mocks and
 // the real extractItemsAndContinuation so scoping is exercised end-to-end.
 function makeSync(deps) {
-  const body = extractBracedFn('syncLikedPlaylist');
+  const body = extractBracedFn('backgroundMessage') + '\n' + extractBracedFn('syncLikedPlaylist');
   const sessionAwareSend = async (message, fixedTabId) => {
     if (message.type === 'GET_YOUTUBE_SYNC_CONTEXT') {
       if (deps.getSyncContext) return deps.getSyncContext(message, fixedTabId);

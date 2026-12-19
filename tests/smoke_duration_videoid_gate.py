@@ -157,7 +157,7 @@ def run_case(pw, vid, trap_id, headless):
     return {stored, b_real, setup}."""
     ud = tempfile.mkdtemp(prefix="yt_smoke_")
     ctx = pw.chromium.launch_persistent_context(
-        ud, headless=headless,
+        ud, headless=headless, channel="chromium" if headless else None,
         args=[f"--disable-extensions-except={EXT}", f"--load-extension={EXT}", "--no-first-run", "--mute-audio"],
     )
     try:
@@ -183,7 +183,7 @@ def launch_ok(pw, headless):
     """Quick probe: can the extension load in the requested headless mode?"""
     ud = tempfile.mkdtemp(prefix="yt_probe_")
     ctx = pw.chromium.launch_persistent_context(
-        ud, headless=headless,
+        ud, headless=headless, channel="chromium" if headless else None,
         args=[f"--disable-extensions-except={EXT}", f"--load-extension={EXT}", "--no-first-run"],
     )
     try:

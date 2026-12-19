@@ -64,19 +64,15 @@ function parse(markup) {
   };
 }
 
-function textOf(node, { includeHidden = false, omitReleaseBodies = false } = {}) {
+function textOf(node, { includeHidden = false } = {}) {
   if (typeof node === 'string') return node;
   if ((!includeHidden && node.hidden) || ['style', 'script'].includes(node.tag)) return '';
-  if (omitReleaseBodies && ['release', 'older'].includes(node.className)) {
-    // Only release prose is exempt. Still scan its version/date heading.
-    return textOf(node.children[0], { includeHidden, omitReleaseBodies });
-  }
-  return node.children.map(c => textOf(c, { includeHidden, omitReleaseBodies })).join('');
+  return node.children.map(c => textOf(c, { includeHidden })).join('');
 }
 
 const releases = Array.from({ length: 10 }, (_, i) => ({
   version: `1.0.${9 - i}`, date: '2026-09-27',
-  summary: `更新内容${i}`, points: [`変更点${i}`],
+  summary: `更新内容${i}`, points: [`変更点${i}`], en: [`Change ${i}`],
 }));
 
 function runPage(language, count, markup = html, script = source, messages) {
@@ -173,11 +169,11 @@ function verify() {
     for (const count of [0, 1, 8, 9, 10]) {
       const doc = runPage(language, count);
       assert.strictEqual(doc.documentElement.lang, 'en');
-      assert(!japanese.test(textOf(doc.root, { includeHidden: true, omitReleaseBodies: true })),
+      assert(!japanese.test(textOf(doc.root, { includeHidden: true })),
         `${language}/${count}: untranslated page text`);
       const note = doc.getElementById('releaseLanguageNote');
       assert.strictEqual(note.hidden, false);
-      assert.strictEqual(note.textContent, 'Release notes are available in Japanese only.');
+      assert.strictEqual(note.textContent, 'Older release notes are in Japanese only (GitHub)');
       for (const element of doc.elements) {
         for (const attr of ['title', 'placeholder', 'aria-label']) {
           assert(!japanese.test(element.attrs[attr] || ''), `untranslated ${attr}`);
@@ -191,17 +187,22 @@ function verify() {
         const date = new Date('2026-09-27T00:00:00Z').toLocaleDateString(language,
           { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
         assert.strictEqual(recent.children[0].children[0].children[1].textContent, date);
-        assert.strictEqual(recent.children[0].children[1].textContent, releases[0].summary);
-        assert.strictEqual(recent.children[0].children[2].children[0].textContent, releases[0].points[0]);
+        assert.strictEqual(recent.children[0].children[1].children[0].textContent, releases[0].en[0]);
       }
       if (count > 8) {
         assert.strictEqual(doc.getElementById('olderSummary').textContent,
           `Show ${count - 8} older release${count === 9 ? '' : 's'}`);
-        assert.strictEqual(doc.getElementById('older').children[0].children[1].textContent, releases[8].summary);
+        assert.strictEqual(doc.getElementById('older').children[0].children[1].textContent, releases[8].en[0]);
       }
       assert.strictEqual(doc.getElementById('olderWrap').hidden, count <= 8);
     }
   }
+  // A release without English notes must not put Japanese on the English page.
+  const last = releases[9];
+  releases[9] = { ...last, en: undefined };
+  assert.strictEqual(runPage('en', 10).getElementById('older').children.length, 1);
+  assert.strictEqual(runPage('ja', 10).getElementById('older').children.length, 2);
+  releases[9] = last;
   console.log('PASS whatsnew i18n: static coverage, English GUIDE, ja snapshots, fallbacks, locale keys, release prose, dates, pluralization (35 render scenarios)');
 }
 

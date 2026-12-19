@@ -65,17 +65,19 @@ function makeStorage(initial = {}, options = {}) {
 const registryFactory = new Function(
   'const JOB_CURRENT_KEY = "ytwh.job.current";\n'
   + 'const JOB_RECENT_KEY = "ytwh.job.recent";\n'
+  + fn('backgroundMessage', background) + '\n'
   + fn('createJobRegistry', background)
   + '\nreturn createJobRegistry;'
 )();
 
 const describeStop = new Function(
-  fn('describeWatchLaterJobStop', background)
+  fn('backgroundMessage', background) + '\n'
+  + fn('describeWatchLaterJobStop', background)
   + '\nreturn describeWatchLaterJobStop;'
 )();
 const finishWatchLaterJob = new Function(
   'describeWatchLaterJobStop',
-  fn('finishWatchLaterJob', background) + '\nreturn finishWatchLaterJob;'
+  fn('backgroundMessage', background) + '\n' + fn('finishWatchLaterJob', background) + '\nreturn finishWatchLaterJob;'
 )(describeStop);
 
 const batchSource = fn('runWatchLaterBatch', background);

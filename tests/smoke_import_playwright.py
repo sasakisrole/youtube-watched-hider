@@ -131,7 +131,9 @@ def main():
         with sync_playwright() as pw:
             context = pw.chromium.launch_persistent_context(
                 profile,
-                headless=False,
+                headless=True,
+                # The default headless shell cannot load extensions; full Chromium can.
+                channel="chromium",
                 args=[
                     f"--disable-extensions-except={EXT}",
                     f"--load-extension={EXT}",
@@ -147,7 +149,7 @@ def main():
             extension_id = worker.url.split("/")[2]
             popup = context.new_page()
             popup.goto(
-                f"chrome-extension://{extension_id}/popup.html",
+                f"chrome-extension://{extension_id}/options.html",
                 wait_until="domcontentloaded",
                 timeout=TIMEOUT_MS,
             )

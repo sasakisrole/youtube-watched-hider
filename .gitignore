@@ -66,6 +66,7 @@ backup_diff_metrics.json
 /*.md
 !/README.md
 !/CHANGELOG.md
+!/CHANGELOG.en.md
 
 # docs/ は GitHub Pages の配信元。公開するページだけ通す
 # （privacy.html は Chrome ウェブストアのプライバシーポリシー要件で必須）

@@ -768,8 +768,9 @@ const scanWatchLaterBtn = document.getElementById('scanWatchLater');
 
 function describeWatchLaterFailure(res) {
   if (res && Array.isArray(res.errors) && res.errors.length) {
-    const jp = res.errors.find(e => /[^\x00-\x7F]/.test(e));
-    if (jp) return jp;
+    // Sentences start with a capital (English) or contain Japanese; diagnostic codes do neither.
+    const sentence = res.errors.find(e => /^[A-Z]|[^\x00-\x7F]/.test(e));
+    if (sentence) return sentence;
   }
   const reason = (res && (res.reason || res.error)) || 'unknown';
   const known = {

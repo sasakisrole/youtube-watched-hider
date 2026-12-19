@@ -75,6 +75,8 @@ def browser_session(pw, headless):
         try:
             ctx = pw.chromium.launch_persistent_context(
                 str(profile), headless=headless,
+                # The default headless shell cannot load extensions; full Chromium can.
+                channel="chromium" if headless else None,
                 args=[f"--disable-extensions-except={EXT}", f"--load-extension={EXT}",
                       "--no-first-run", "--mute-audio"],
                 accept_downloads=True,

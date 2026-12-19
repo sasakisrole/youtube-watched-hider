@@ -59,6 +59,7 @@
       border-bottom: 1px solid var(--border);
     }
     .section-note { color: var(--text-faint); font-size: 12px; margin: 0 0 14px; }
+    .section-note a { color: var(--accent); }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -124,7 +125,7 @@
 
     <h2 data-i18n="whatsnew_releases_heading">更新履歴</h2>
     <p class="section-note" data-i18n="whatsnew_releases_note">CHANGELOG.md から自動生成しています。</p>
-    <p id="releaseLanguageNote" class="section-note" data-i18n="whatsnew_japanese_only" hidden>更新履歴は日本語のみです。</p>
+    <p id="releaseLanguageNote" class="section-note" hidden><a href="https://github.com/sasakisrole/youtube-watched-hider/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" data-i18n="whatsnew_japanese_only">これより古い更新履歴は日本語のみです（GitHub）</a></p>
     <div id="recent" class="empty" data-i18n="whatsnew_loading">読み込み中です…</div>
     <details id="olderWrap" hidden>
       <summary id="olderSummary" data-i18n="whatsnew_older">それより前の更新を表示</summary>

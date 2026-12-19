@@ -1,0 +1,41 @@
+# Changelog (English)
+
+## v1.73.7 (2026-12-20)
+
+- Changed the name shown in the store and on Chrome's extensions page to "YouTube Watched Hider - Hide Watched Videos" so it is easier to find in search.
+- Added "Rate on the Chrome Web Store" to the settings page and the toolbar popup. It opens the store's reviews page.
+- Translated the remaining Japanese text in the English interface: the right-click menu, bulk action progress and errors, and these release notes.
+- The status line in settings no longer shows "error" when YouTube simply is not open.
+- Fixed "DB error" sometimes appearing right after installation or browser startup when nothing was wrong.
+
+## v1.73.6 (2026-12-12)
+
+- Fixed old watch records or hidden states sometimes remaining after importing history, deleting records, or switching videos. Also fixed detection when the progress bar appears late, or when video lengths and track counts use full-width characters.
+
+## v1.73.5 (2026-12-11)
+
+- "Fill in channel names" now also skips deleted and private videos. Filling in channel names or credits shows how many videos were excluded and why, before you start and in the results. Clear "Skip checked videos" to try them again.
+
+## v1.73.4 (2026-12-11)
+
+- Filling in credits from descriptions now skips deleted and private videos. They used to be retried every time, which increased the number of failed fetches. Clear "Skip checked videos" to try them again.
+
+## v1.73.3 (2026-12-10)
+
+- When the toolbar popup shows all settings, an "Open page" button now appears next to "Settings and data", so you can go to the settings page without expanding the section.
+
+## v1.73.2 (2026-12-10)
+
+- The settings page now uses one column, in the same order as the list on the left.
+- Centered the on/off switch at the top left.
+- Fixed the descriptions of "Dim watched videos instead of hiding" and "Hide Shorts" appearing too far from their names.
+
+## v1.73.1 (2026-12-10)
+
+- Each setting on the settings page now sits on one row, with its name and description on the left and the switch on the right, separated by lines. The list on the left highlights the section you are viewing.
+
+## v1.73.0 (2026-12-10)
+
+- Added "Also hide completed playlists on Home and related videos (experimental)". It is off by default. When on, playlists you have finished are hidden on Home and in related videos as well as in playlist lists.
+- Album playlists that show a track count, such as "14 songs", can now be checked for completion.
+- Added a button that opens the settings page in a new tab when the toolbar popup shows all settings.

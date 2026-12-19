@@ -6,6 +6,11 @@ importScripts('credit_corrections.js');
 importScripts('official_search_filter_core.js');
 importScripts('watch_later_core.js');
 
+// User-facing text only. Reason codes and diagnostic codes stay untranslated.
+function backgroundMessage(key, fallback, substitutions = []) {
+  return globalThis.chrome?.i18n?.getMessage?.(key, substitutions.map(String)) || fallback;
+}
+
 function createPlaylistCompletionCache(storageArea) {
   let pending = Promise.resolve();
   const maxEntries = 200, ttl = 7 * 24 * 60 * 60 * 1000;
@@ -117,7 +122,7 @@ function createJobRegistry({
         state: 'interrupted',
         updatedAt: timestamp,
         endedAt: timestamp,
-        message: `中断されました（処理 ${Number(current.processed) || 0}/${Number(current.total) || 0} 件）`,
+        message: backgroundMessage('bg_job_interrupted', `中断されました（処理 ${Number(current.processed) || 0}/${Number(current.total) || 0} 件）`, [Number(current.processed) || 0, Number(current.total) || 0]),
         error: null,
       };
       const recent = Array.isArray(stored[JOB_RECENT_KEY]) ? stored[JOB_RECENT_KEY] : [];
@@ -290,7 +295,7 @@ function createContextMenus() {
     chrome.contextMenus.create({
       id: 'yt-queue',
       parentId: 'yt-root',
-      title: chrome.i18n.getMessage('contextMenu_queue') || 'キューに追加',
+      title: backgroundMessage('contextMenu_queue', 'キューに追加'),
       contexts: ['link'],
       documentUrlPatterns: ['*://*.youtube.com/*'],
       targetUrlPatterns: ['*://*.youtube.com/watch?*'],
@@ -298,7 +303,7 @@ function createContextMenus() {
     chrome.contextMenus.create({
       id: 'yt-watch-later',
       parentId: 'yt-root',
-      title: chrome.i18n.getMessage('contextMenu_watchLater') || '後で見る',
+      title: backgroundMessage('contextMenu_watchLater', '後で見る'),
       contexts: ['link'],
       documentUrlPatterns: ['*://*.youtube.com/*'],
       targetUrlPatterns: ['*://*.youtube.com/watch?*'],
@@ -510,7 +515,8 @@ async function ensureOffscreenDocument() {
     contextTypes: ['OFFSCREEN_DOCUMENT'],
     documentUrls: [offscreenUrl],
   });
-  if (contexts.length > 0) return;
+  // The document is listed while its scripts are still loading, so wait for creation.
+  if (contexts.length > 0 && !creatingOffscreenDocument) return;
 
   if (!creatingOffscreenDocument) {
     creatingOffscreenDocument = chrome.offscreen.createDocument({
@@ -2767,7 +2773,7 @@ function registerJobPort({ portName, createJob, run, progressPatch, finishPatch 
       } catch (error) {
         if (job) {
           jobRegistry.finishJob(job, 'error', {
-            message: `${job.label}に失敗しました: ${error.message || String(error)}`,
+            message: backgroundMessage('bg_job_failed', `${job.label}に失敗しました: ${error.message || String(error)}`, [job.label, error.message || String(error)]),
             error: error.message || String(error),
           });
         }
@@ -2780,7 +2786,7 @@ function registerJobPort({ portName, createJob, run, progressPatch, finishPatch 
 
 registerJobPort({
   portName: 'recheck-credits',
-  createJob: (msg) => ({ kind: 'recheckCredits', label: '保存済みクレジットを再点検', total: Math.min(500, (msg.videoIds || []).length), abortable: true }),
+  createJob: (msg) => ({ kind: 'recheckCredits', label: backgroundMessage('bg_recheck_label', '保存済みクレジットを再点検'), total: Math.min(500, (msg.videoIds || []).length), abortable: true }),
   // The recheck already reads every description, so it also stores participants
   // (part arrangers). Composer, lyricist and arranger are never written here.
   run: async (msg, onProgress, signal) => {
@@ -2800,17 +2806,17 @@ registerJobPort({
   },
   progressPatch: (progress) => ({ processed: progress.processed, total: progress.total, counters: { failed: progress.failed } }),
   finishPatch: (result) => ({ processed: result.processed, total: result.total, counters: { failed: result.failed },
-    message: `クレジット再点検: ${result.processed}/${result.total}件（取得失敗${result.failed}件）。作曲・作詞・編曲は変更していません。参加を${result.participantsSaved || 0}件保存しました。` }),
+    message: backgroundMessage('bg_recheck_done', `クレジット再点検: ${result.processed}/${result.total}件（取得失敗${result.failed}件）。作曲・作詞・編曲は変更していません。参加を${result.participantsSaved || 0}件保存しました。`, [result.processed, result.total, result.failed, result.participantsSaved || 0]) }),
 });
 
 registerJobPort({
   portName: 'fix-credits',
   createJob: (msg) => ({
     kind: 'fixCredits',
-    label: '概要欄からクレジット補完',
+    label: backgroundMessage('history_enrich_credits_label', '概要欄からクレジット補完'),
     total: (msg.videoIds || []).length,
     counters: { updated: 0, noCredits: 0, fetchFailed: 0 },
-    message: `処理中... 残り${(msg.videoIds || []).length}/${(msg.videoIds || []).length}（更新0 / 情報なし0 / 取得失敗0）`,
+    message: backgroundMessage('history_enrich_credits_progress', `処理中... 残り${(msg.videoIds || []).length}/${(msg.videoIds || []).length}（更新0 / 情報なし0 / 取得失敗0）`, [(msg.videoIds || []).length, (msg.videoIds || []).length, 0, 0, 0]),
     abortable: true,
   }),
   run: (msg, onProgress, abortSignal) => fixCreditsBatch(
@@ -2824,7 +2830,7 @@ registerJobPort({
       fetchFailed: progress.fetchFailed,
       failReasons: progress.failReasons,
     },
-    message: `処理中... 残り${progress.total - progress.processed}/${progress.total}（更新${progress.updated} / 情報なし${progress.noCredits} / 取得失敗${progress.fetchFailed}）`,
+    message: backgroundMessage('history_enrich_credits_progress', `処理中... 残り${progress.total - progress.processed}/${progress.total}（更新${progress.updated} / 情報なし${progress.noCredits} / 取得失敗${progress.fetchFailed}）`, [progress.total - progress.processed, progress.total, progress.updated, progress.noCredits, progress.fetchFailed]),
   }),
   finishPatch: (result, state) => ({
     total: result.total || 0,
@@ -2835,7 +2841,8 @@ registerJobPort({
       fetchFailed: result.fetchFailed || 0,
       failReasons: result.failReasons || {},
     },
-    message: `${state === 'aborted' ? '概要欄からのクレジット補完を中止しました' : (result.autoStopped ? '概要欄からのクレジット補完を自動停止しました' : '概要欄からクレジットを補完しました')}: 更新${result.updated || 0} / 情報なし${result.noCredits || 0} / 取得失敗${result.fetchFailed || 0} / 処理${result.processed || 0}/${result.total || 0}`,
+    message: (state === 'aborted' ? backgroundMessage('history_enrich_credits_aborted', '概要欄からのクレジット補完を中止しました') : (result.autoStopped ? backgroundMessage('history_enrich_credits_stopped', '概要欄からのクレジット補完を自動停止しました（Googleのbot検知 / 時間を空けて再実行）') : backgroundMessage('history_enrich_credits_done', '概要欄からクレジットを補完しました')))
+      + ': ' + backgroundMessage('bg_credits_counts', `更新${result.updated || 0} / 情報なし${result.noCredits || 0} / 取得失敗${result.fetchFailed || 0} / 処理${result.processed || 0}/${result.total || 0}`, [result.updated || 0, result.noCredits || 0, result.fetchFailed || 0, result.processed || 0, result.total || 0]),
     error: state === 'error' ? (result.reason || 'unknown') : null,
   }),
 });
@@ -2844,10 +2851,10 @@ registerJobPort({
   portName: 'fix-durations',
   createJob: (msg) => ({
     kind: 'fixDurations',
-    label: '動画の長さを補完',
+    label: backgroundMessage('history_duration_label', '動画の長さを補完'),
     total: (msg.videoIds || []).length,
     counters: { updated: 0, live: 0, fetchFailed: 0 },
-    message: `処理中... 残り${(msg.videoIds || []).length}/${(msg.videoIds || []).length}（更新0 / ライブ0 / 取得失敗0）`,
+    message: backgroundMessage('history_duration_progress', `処理中... 残り${(msg.videoIds || []).length}/${(msg.videoIds || []).length}（更新0 / ライブ0 / 取得失敗0）`, [(msg.videoIds || []).length, (msg.videoIds || []).length, 0, 0, 0]),
     abortable: true,
   }),
   run: (msg, onProgress, abortSignal) => fixDurationsBatch(msg.videoIds || [], onProgress, abortSignal),
@@ -2860,7 +2867,7 @@ registerJobPort({
       fetchFailed: progress.fetchFailed,
       failReasons: progress.failReasons,
     },
-    message: `処理中... 残り${progress.total - progress.processed}/${progress.total}（更新${progress.updated} / ライブ${progress.live} / 取得失敗${progress.fetchFailed}）`,
+    message: backgroundMessage('history_duration_progress', `処理中... 残り${progress.total - progress.processed}/${progress.total}（更新${progress.updated} / ライブ${progress.live} / 取得失敗${progress.fetchFailed}）`, [progress.total - progress.processed, progress.total, progress.updated, progress.live, progress.fetchFailed]),
   }),
   finishPatch: (result, state) => ({
     total: result.total || 0,
@@ -2871,7 +2878,8 @@ registerJobPort({
       fetchFailed: result.fetchFailed || 0,
       failReasons: result.failReasons || {},
     },
-    message: `${state === 'aborted' ? '動画の長さの補完を中止しました' : (result.autoStopped ? '動画の長さの補完を自動停止しました' : '動画の長さを補完しました')}: 更新${result.updated || 0} / ライブ${result.live || 0} / 取得失敗${result.fetchFailed || 0} / 処理${result.processed || 0}/${result.total || 0}`,
+    message: (state === 'aborted' ? backgroundMessage('history_duration_aborted', '動画の長さの補完を中止しました') : (result.autoStopped ? backgroundMessage('history_duration_stopped', '動画の長さの補完を自動停止しました（Googleのbot検知 / 時間を空けて再実行）') : backgroundMessage('history_duration_done', '動画の長さを補完しました')))
+      + ': ' + backgroundMessage('bg_durations_counts', `更新${result.updated || 0} / ライブ${result.live || 0} / 取得失敗${result.fetchFailed || 0} / 処理${result.processed || 0}/${result.total || 0}`, [result.updated || 0, result.live || 0, result.fetchFailed || 0, result.processed || 0, result.total || 0]),
     error: state === 'error' ? (result.reason || 'unknown') : null,
   }),
 });
@@ -3309,7 +3317,7 @@ async function syncLikedPlaylist({ confirmAccountChange, confirmUnknownAccount, 
   if (!sessionStart || !sessionStart.success || !Number.isInteger(sessionStart.tabId)
       || !/^\d+$/.test(String(sessionStart.authUser == null ? '' : sessionStart.authUser))) {
     return { success: false, reason: 'sync-account-unavailable', syncSessionId,
-      errors: ['YouTubeタブの認証アカウントを確認できないため、保存せず中止しました'] };
+      errors: [backgroundMessage('bg_err_account_save', 'YouTubeタブの認証アカウントを確認できないため、保存せず中止しました')] };
   }
 
   const syncSession = {
@@ -3341,7 +3349,7 @@ async function syncLikedPlaylist({ confirmAccountChange, confirmUnknownAccount, 
     resp = await sendInSyncSession({ type: 'FETCH_PLAYLIST_HTML', listId: 'LL' });
   } catch (_e) {
     return { success: false, reason: 'sync-tab-unavailable', syncSessionId,
-      errors: ['開始時のYouTubeタブが閉じたか応答しないため、別タブへ切り替えず保存を中止しました'] };
+      errors: [backgroundMessage('bg_err_tab_save', '開始時のYouTubeタブが閉じたか応答しないため、別タブへ切り替えず保存を中止しました')] };
   }
   if (!resp || !resp.success) {
     return { success: false, reason: (resp && resp.reason) || 'fetch-failed' };
@@ -3351,7 +3359,7 @@ async function syncLikedPlaylist({ confirmAccountChange, confirmUnknownAccount, 
   const ytcfg = extractYtcfg(html);
   if (ytcfg.authUser && String(ytcfg.authUser) !== syncSession.authUser) {
     return { success: false, reason: 'sync-session-changed', syncSessionId, dbWriteSkipped: true,
-      errors: ['開始時からYouTubeの認証アカウントが変わったため、DBへ保存せず中止しました'] };
+      errors: [backgroundMessage('bg_err_account_changed_save', '開始時からYouTubeの認証アカウントが変わったため、DBへ保存せず中止しました')] };
   }
   const errors = [];
 
@@ -3559,7 +3567,7 @@ async function syncLikedPlaylist({ confirmAccountChange, confirmUnknownAccount, 
 
   if (syncTabFailed) {
     return { success: false, reason: 'sync-tab-unavailable', syncSessionId,
-      errors: ['開始時のYouTubeタブが閉じたか応答しないため、別タブへ切り替えず保存を中止しました'] };
+      errors: [backgroundMessage('bg_err_tab_save', '開始時のYouTubeタブが閉じたか応答しないため、別タブへ切り替えず保存を中止しました')] };
   }
 
   const uniqueItems = [];
@@ -3635,13 +3643,13 @@ async function syncLikedPlaylist({ confirmAccountChange, confirmUnknownAccount, 
           success: false,
           reason: 'stored-owner-check-failed',
           dbWriteSkipped: true,
-          errors: ['保存済み高評価データの持ち主を確認できないため、DBへ保存せず中止しました: ' + e.message],
+          errors: [backgroundMessage('bg_err_owner_check', '保存済み高評価データの持ち主を確認できないため、DBへ保存せず中止しました: ' + e.message, [e.message])],
         };
       }
     }
   }
   if (storedLikedCount > 0 && !confirmAccountChange) {
-    const warning = 'このデータの持ち主アカウントが不明です。今のアカウントで同期すると別アカウントのデータと混ざる可能性があります。';
+    const warning = backgroundMessage('bg_warn_owner_unknown', 'このデータの持ち主アカウントが不明です。今のアカウントで同期すると別アカウントのデータと混ざる可能性があります。');
     return {
       success: false,
       reason: 'account-changed',
@@ -3669,7 +3677,7 @@ async function syncLikedPlaylist({ confirmAccountChange, confirmUnknownAccount, 
     sessionEnd = await sendInSyncSession({ type: 'GET_YOUTUBE_SYNC_CONTEXT' });
   } catch (_e) {
     return { success: false, reason: 'sync-tab-unavailable', syncSessionId, fetched: uniqueItems.length,
-      errors: ['開始時のYouTubeタブが閉じたか応答しないため、別タブへ切り替えず保存を中止しました'] };
+      errors: [backgroundMessage('bg_err_tab_save', '開始時のYouTubeタブが閉じたか応答しないため、別タブへ切り替えず保存を中止しました')] };
   }
   const endAuthUser = String(sessionEnd && sessionEnd.authUser == null ? '' : sessionEnd.authUser);
   const endAccountKey = String((sessionEnd && sessionEnd.accountId) || '');
@@ -3682,7 +3690,7 @@ async function syncLikedPlaylist({ confirmAccountChange, confirmUnknownAccount, 
       syncSessionId,
       fetched: uniqueItems.length,
       dbWriteSkipped: true,
-      errors: [...errors, '開始時からYouTubeのタブまたは認証アカウントが変わったため、DBへ保存せず中止しました'],
+      errors: [...errors, backgroundMessage('bg_err_session_changed_save', '開始時からYouTubeのタブまたは認証アカウントが変わったため、DBへ保存せず中止しました')],
       expected: { tabId: syncSession.tabId, authUser: syncSession.authUser, accountId: syncSession.accountKey },
       current: { tabId: syncSession.tabId, authUser: endAuthUser, accountId: endAccountKey },
     };
@@ -3828,7 +3836,7 @@ async function readWatchLaterRows({ maxPages, badgeTabId, badgeDocumentId, badge
   if (!sessionStart || !sessionStart.success || !Number.isInteger(sessionStart.tabId)
       || !/^\d+$/.test(String(sessionStart.authUser == null ? '' : sessionStart.authUser))) {
     return { success: false, reason: 'sync-account-unavailable', syncSessionId,
-      errors: ['YouTubeタブの認証アカウントを確認できないため、中止しました'] };
+      errors: [backgroundMessage('bg_err_account', 'YouTubeタブの認証アカウントを確認できないため、中止しました')] };
   }
 
   const syncSession = {
@@ -3866,7 +3874,7 @@ async function readWatchLaterRows({ maxPages, badgeTabId, badgeDocumentId, badge
     resp = await sendInSyncSession({ type: 'FETCH_PLAYLIST_HTML', listId: Core.WL_PLAYLIST_ID });
   } catch (_e) {
     return { success: false, reason: 'sync-tab-unavailable', syncSessionId,
-      errors: ['開始時のYouTubeタブが閉じたか応答しないため、中止しました'] };
+      errors: [backgroundMessage('bg_err_tab', '開始時のYouTubeタブが閉じたか応答しないため、中止しました')] };
   }
   if (!resp || !resp.success) {
     return { success: false, reason: (resp && resp.reason) || 'fetch-failed', syncSessionId };
@@ -3876,7 +3884,7 @@ async function readWatchLaterRows({ maxPages, badgeTabId, badgeDocumentId, badge
   const ytcfg = extractYtcfg(html);
   if (ytcfg.authUser && String(ytcfg.authUser) !== syncSession.authUser) {
     return { success: false, reason: 'sync-session-changed', syncSessionId,
-      errors: ['開始時からYouTubeの認証アカウントが変わったため、中止しました'] };
+      errors: [backgroundMessage('bg_err_account_changed', '開始時からYouTubeの認証アカウントが変わったため、中止しました')] };
   }
 
   const errors = [];
@@ -3988,7 +3996,7 @@ async function readWatchLaterRows({ maxPages, badgeTabId, badgeDocumentId, badge
 
   if (syncTabFailed && !forBadges) {
     return { success: false, reason: 'sync-tab-unavailable', syncSessionId,
-      errors: ['開始時のYouTubeタブが閉じたか応答しないため、中止しました'] };
+      errors: [backgroundMessage('bg_err_tab', '開始時のYouTubeタブが閉じたか応答しないため、中止しました')] };
   }
 
   const hasMore = !!continuation;
@@ -4006,7 +4014,7 @@ async function readWatchLaterRows({ maxPages, badgeTabId, badgeDocumentId, badge
     sessionEnd = await sendInSyncSession({ type: contextType });
   } catch (_e) {
     return { success: false, reason: 'sync-tab-unavailable', syncSessionId, fetched: rows.length,
-      errors: ['開始時のYouTubeタブが閉じたか応答しないため、中止しました'] };
+      errors: [backgroundMessage('bg_err_tab', '開始時のYouTubeタブが閉じたか応答しないため、中止しました')] };
   }
   const endAuthUser = String(sessionEnd && sessionEnd.authUser == null ? '' : sessionEnd.authUser);
   const endAccountKey = String((sessionEnd && sessionEnd.accountId) || '');
@@ -4017,7 +4025,7 @@ async function readWatchLaterRows({ maxPages, badgeTabId, badgeDocumentId, badge
       reason: 'sync-session-changed',
       syncSessionId,
       fetched: rows.length,
-      errors: [...errors, '取得中にYouTubeのタブまたは認証アカウントが変わったため、結果を破棄しました'],
+      errors: [...errors, backgroundMessage('bg_err_session_changed_discard', '取得中にYouTubeのタブまたは認証アカウントが変わったため、結果を破棄しました')],
     };
   }
 
@@ -4039,7 +4047,7 @@ async function scanWatchLater({ maxPages } = {}) {
     watchedMap = await sendToOffscreenDb('DB_CHECK_MULTIPLE', { videoIds: rows.map((r) => r.videoId) });
   } catch (e) {
     return { success: false, reason: 'db-check-failed', syncSessionId, fetched: rows.length,
-      errors: [...errors, '視聴済みデータベースを確認できないため、対象件数を出さずに中止しました: ' + e.message] };
+      errors: [...errors, backgroundMessage('bg_err_db_check', '視聴済みデータベースを確認できないため、対象件数を出さずに中止しました: ' + e.message, [e.message])] };
   }
 
   const plan = Core.buildRemovalPlan(rows, watchedMap || {});
@@ -4355,22 +4363,22 @@ async function runWatchLaterBatch({ syncSessionId, videoIds, limit } = {}, onPro
 // turns a page disconnect into the same abort signal used by the other long jobs.
 function describeWatchLaterJobStop(stopped) {
   const known = {
-    'setvideoid-reassigned': '削除IDが振り直されたため中止しました',
-    'rescan-failed': '途中の再照合に失敗したため中止しました',
-    'scan-expired': '照合から時間が経ったため中止しました',
-    'sync-session-changed': 'YouTubeのタブまたはアカウントが変わったため中止しました',
-    'sync-tab-unavailable': 'YouTubeのタブが閉じたか応答しないため中止しました',
-    'edit-not-confirmed': 'YouTubeが成功を返さなかったため中止しました',
-    'no-targets': '削除できる対象がありませんでした',
-    'no-scan': '照合結果が失われたため中止しました',
+    'setvideoid-reassigned': backgroundMessage('history_wl_reassigned', '削除IDが振り直されたため中止しました（想定外の変化です）'),
+    'rescan-failed': backgroundMessage('history_wl_rescan_failed', '途中の再照合に失敗したため中止しました'),
+    'scan-expired': backgroundMessage('history_wl_batch_expired', '照合から時間が経ったため中止しました'),
+    'sync-session-changed': backgroundMessage('history_wl_session_changed', 'YouTubeのタブまたはアカウントが変わったため中止しました'),
+    'sync-tab-unavailable': backgroundMessage('history_wl_batch_tab', 'YouTubeのタブが閉じたか応答しないため中止しました'),
+    'edit-not-confirmed': backgroundMessage('history_wl_batch_unconfirmed', 'YouTubeが成功を返さなかったため中止しました。照合し直して確認してください'),
+    'no-targets': backgroundMessage('bg_wl_no_targets', '削除できる対象がありませんでした'),
+    'no-scan': backgroundMessage('history_wl_scan_lost', '照合結果が失われたため中止しました'),
   };
-  return known[stopped] || (stopped ? `中止: ${stopped}` : '');
+  return known[stopped] || (stopped ? backgroundMessage('history_wl_stopped', `中止: ${stopped}`, [stopped]) : '');
 }
 
 function finishWatchLaterJob(result, state) {
   const removed = Array.isArray(result.removed) ? result.removed.length : 0;
   const stop = state === 'aborted'
-    ? `中止しました（後で見るから${removed}件を削除・処理 ${removed}/${result.total || 0} 件）`
+    ? backgroundMessage('bg_wl_aborted', `中止しました（後で見るから${removed}件を削除・処理 ${removed}/${result.total || 0} 件）`, [removed, result.total || 0])
     : describeWatchLaterJobStop(result.stopped);
   return {
     total: result.total || 0,
@@ -4378,7 +4386,7 @@ function finishWatchLaterJob(result, state) {
     counters: { removed },
     message: state === 'aborted'
       ? stop
-      : `後で見るから${removed}件を削除しました${stop ? ` / ${stop}` : ''}`,
+      : backgroundMessage('bg_wl_removed', `後で見るから${removed}件を削除しました`, [removed]) + (stop ? ` / ${stop}` : ''),
     error: state === 'error' ? (result.reason || 'unknown') : null,
   };
 }
@@ -4390,10 +4398,10 @@ registerJobPort({
     const total = Number.isInteger(msg.limit) && msg.limit > 0 ? Math.min(msg.limit, approved.length) : approved.length;
     return {
       kind: 'bulkRemoveWatchLater',
-      label: 'まとめて削除',
+      label: backgroundMessage('history_wl_batch_label', 'まとめて削除'),
       total,
       counters: { removed: 0 },
-      message: `削除中... 0/${total}件（削除0件）`,
+      message: backgroundMessage('history_wl_progress_many', `削除中... 0/${total}件（削除0件）`, [0, total]),
       abortable: true,
     };
   },
@@ -4403,7 +4411,7 @@ registerJobPort({
     total: progress.total,
     processed: progress.done,
     counters: { removed: progress.done },
-    message: `削除中... ${progress.done}/${progress.total}件（削除${progress.done}件）`,
+    message: backgroundMessage(progress.done === 1 ? 'history_wl_progress_one' : 'history_wl_progress_many', `削除中... ${progress.done}/${progress.total}件（削除${progress.done}件）`, [progress.done, progress.total]),
   }),
   finishPatch: finishWatchLaterJob,
 });
@@ -4412,10 +4420,10 @@ registerJobPort({
   portName: 'fix-channels',
   createJob: (msg) => ({
     kind: msg.force ? 'fixChannelsForce' : 'fixChannels',
-    label: msg.force ? 'チャンネル名を再取得' : 'チャンネル名を補完',
+    label: msg.force ? backgroundMessage('history_enrich_refetch_label', 'チャンネル名を再取得') : backgroundMessage('history_enrich_channels_label', 'チャンネル名を補完'),
     total: (msg.videoIds || []).length,
     counters: { updated: 0, failed: 0 },
-    message: `処理中... 残り${(msg.videoIds || []).length}/${(msg.videoIds || []).length}（更新0 / 失敗0）`,
+    message: backgroundMessage('history_enrich_channels_progress', `処理中... 残り${(msg.videoIds || []).length}/${(msg.videoIds || []).length}（更新0 / 失敗0）`, [(msg.videoIds || []).length, (msg.videoIds || []).length, 0, 0]),
     abortable: true,
   }),
   run: (msg, onProgress, abortSignal) => fixChannelsBatch(
@@ -4424,15 +4432,16 @@ registerJobPort({
     total: progress.total,
     processed: progress.processed,
     counters: { updated: progress.updated, failed: progress.failed },
-    message: `処理中... 残り${progress.total - progress.processed}/${progress.total}（更新${progress.updated} / 失敗${progress.failed}）`,
+    message: backgroundMessage('history_enrich_channels_progress', `処理中... 残り${progress.total - progress.processed}/${progress.total}（更新${progress.updated} / 失敗${progress.failed}）`, [progress.total - progress.processed, progress.total, progress.updated, progress.failed]),
   }),
   finishPatch: (result, state, msg) => ({
     total: result.total || 0,
     processed: result.processed || 0,
     counters: { updated: result.updated || 0, failed: result.failed || 0 },
-    message: state === 'aborted'
-      ? `${msg.force ? 'チャンネル名の再取得' : 'チャンネル名の補完'}を中止しました: 更新${result.updated || 0}件 / 失敗${result.failed || 0}件 / 処理${result.processed || 0}/${result.total || 0}件`
-      : `${msg.force ? 'チャンネル名を再取得しました' : 'チャンネル名を補完しました'}: 更新${result.updated || 0}件 / 失敗${result.failed || 0}件 / 処理${result.processed || 0}/${result.total || 0}件`,
+    message: (state === 'aborted'
+      ? (msg.force ? backgroundMessage('history_enrich_refetch_aborted', 'チャンネル名の再取得を中止しました') : backgroundMessage('history_enrich_channels_aborted', 'チャンネル名の補完を中止しました'))
+      : (msg.force ? backgroundMessage('history_enrich_refetch_done', 'チャンネル名を再取得しました') : backgroundMessage('history_enrich_channels_done', 'チャンネル名を補完しました')))
+      + ': ' + backgroundMessage('bg_channels_counts', `更新${result.updated || 0}件 / 失敗${result.failed || 0}件 / 処理${result.processed || 0}/${result.total || 0}件`, [result.updated || 0, result.failed || 0, result.processed || 0, result.total || 0]),
     error: state === 'error' ? (result.reason || 'unknown') : null,
   }),
 });

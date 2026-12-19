@@ -89,7 +89,7 @@ function sync(deps) {
     ? { total: 0, accounts: [] } : deps.db(op, payload);
   return new Function('sendToYouTubeTab', 'sendToOffscreenDb', 'chrome',
     'parseLikedPlaylistHtml', 'extractYtcfg', 'extractItemsAndContinuation',
-    'extractOwnerIdentity', fn('syncLikedPlaylist', bg) + '\nreturn syncLikedPlaylist;')(
+    'extractOwnerIdentity', fn('backgroundMessage', bg) + '\n' + fn('syncLikedPlaylist', bg) + '\nreturn syncLikedPlaylist;')(
       tab, db, deps.chrome, deps.parse, deps.ytcfg, itemExtractor, ownerExtractor);
 }
 function page(id, token = '') {

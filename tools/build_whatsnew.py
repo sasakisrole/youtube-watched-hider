@@ -36,6 +36,8 @@ if hasattr(sys.stdout, "reconfigure"):
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CHANGELOG = REPO_ROOT / "CHANGELOG.md"
+# 英語表示で出す更新情報。載っている版だけ英語画面に出る（古い版は遡って訳さない）。
+CHANGELOG_EN = REPO_ROOT / "CHANGELOG.en.md"
 OUTPUT = REPO_ROOT / "whatsnew_data.js"
 
 VERSION_RE = re.compile(r"^## v(?P<version>\d+\.\d+\.\d+)\s*(?:\((?P<date>[^)]*)\))?\s*$")
@@ -116,11 +118,19 @@ def parse_changelog(markdown: str) -> list[dict]:
     return entries
 
 
+def add_english(entries: list[dict], english: list[dict]) -> None:
+    by_version = {entry["version"]: entry for entry in entries}
+    for item in english:
+        if item["version"] not in by_version:
+            raise ValueError(f"CHANGELOG.en.md の v{item['version']} が CHANGELOG.md にありません")
+        by_version[item["version"]]["en"] = item["points"]
+
+
 def render(entries: list[dict]) -> str:
     payload = json.dumps(entries, ensure_ascii=False, indent=2)
     return (
         "// 自動生成ファイル。手で編集しないこと。\n"
-        "// 正本は CHANGELOG.md。更新したら `python3 tools/build_whatsnew.py` を実行する。\n"
+        "// 正本は CHANGELOG.md と CHANGELOG.en.md。更新したら `python3 tools/build_whatsnew.py` を実行する。\n"
         "// 生成物が古いままだと tests/verify_whatsnew.js が落ちる。\n"
         "globalThis.YWH_WHATSNEW = " + payload + ";\n"
     )
@@ -153,6 +163,11 @@ def main() -> int:
     entries = parse_changelog(CHANGELOG.read_text(encoding="utf-8"))
     if not entries:
         print("[build_whatsnew] CHANGELOG.md からバージョン見出しを1件も読めませんでした", file=sys.stderr)
+        return 2
+    try:
+        add_english(entries, parse_changelog(CHANGELOG_EN.read_text(encoding="utf-8")))
+    except (OSError, ValueError) as error:
+        print(f"[build_whatsnew] {error}", file=sys.stderr)
         return 2
     expected = render(entries)
 

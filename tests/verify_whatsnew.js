@@ -184,9 +184,12 @@ check('compact release prefers an explicit summary',
 check('the newest release note matches the shipped manifest version',
   releases[0] && releases[0].version === manifestVersion,
   `manifest=${manifestVersion} newest=${releases[0] && releases[0].version}`);
+check('the newest release has English notes, and no English note contains Japanese',
+  releases[0].en?.length > 0 && releases.every((entry) =>
+    !/[\u3040-\u30ff\u3400-\u9fff]/.test((entry.en || []).join(''))));
 check('release notes carry no emoji (house rule: no emoji in UI)',
   !releases.some((entry) =>
-    [entry.summary, ...entry.points].some((text) => /[⚠✅⭐❌]/.test(text))));
+    [entry.summary, ...entry.points, ...(entry.en || [])].some((text) => /[⚠✅⭐❌]/.test(text))));
 
 // CHANGELOG は開発の記録も兼ねているが、この画面は利用者が読む面。テスト本数・感応性・
 // 実機スモークの確認観点は、読んでも利用者の行動が変わらない（しかも「未検証です」だけ

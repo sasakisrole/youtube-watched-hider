@@ -148,7 +148,7 @@
     "message": "Generated from CHANGELOG.md."
   },
   "whatsnew_japanese_only": {
-    "message": "Release notes are available in Japanese only."
+    "message": "Older release notes are in Japanese only (GitHub)"
   },
   "whatsnew_loading": {
     "message": "Loading…"
@@ -535,6 +535,69 @@
   },
   "contextMenu_watchLater": {
     "message": "Save to Watch later"
+  },
+  "bg_err_account_save": {
+    "message": "Stopped without saving because the signed-in account of the YouTube tab could not be checked"
+  },
+  "bg_err_tab_save": {
+    "message": "Stopped without saving because the original YouTube tab was closed or is not responding"
+  },
+  "bg_err_account_changed_save": {
+    "message": "Stopped without saving because the signed-in YouTube account changed"
+  },
+  "bg_warn_owner_unknown": {
+    "message": "The account that owns this data is unknown. Syncing with the current account may mix data from different accounts."
+  },
+  "bg_err_session_changed_save": {
+    "message": "Stopped without saving because the YouTube tab or signed-in account changed"
+  },
+  "bg_err_account": {
+    "message": "Stopped because the signed-in account of the YouTube tab could not be checked"
+  },
+  "bg_err_tab": {
+    "message": "Stopped because the original YouTube tab was closed or is not responding"
+  },
+  "bg_err_account_changed": {
+    "message": "Stopped because the signed-in YouTube account changed"
+  },
+  "bg_err_session_changed_discard": {
+    "message": "The results were discarded because the YouTube tab or signed-in account changed during retrieval"
+  },
+  "bg_err_owner_check": {
+    "message": "Stopped without saving because the owner of the saved liked videos could not be checked: $1"
+  },
+  "bg_err_db_check": {
+    "message": "Stopped without showing a count because the watched database could not be checked: $1"
+  },
+  "bg_wl_no_targets": {
+    "message": "There were no videos to remove"
+  },
+  "bg_wl_aborted": {
+    "message": "Canceled (removed from Watch Later: $1; processed: $1/$2)"
+  },
+  "bg_wl_removed": {
+    "message": "Removed from Watch Later: $1"
+  },
+  "bg_job_failed": {
+    "message": "$1 failed: $2"
+  },
+  "bg_recheck_label": {
+    "message": "Recheck saved credits"
+  },
+  "bg_recheck_done": {
+    "message": "Credit recheck: $1/$2 (fetch failed: $3). Composer, lyricist, and arranger credits were not changed. Participant credits saved: $4."
+  },
+  "bg_credits_counts": {
+    "message": "updated: $1 / no information: $2 / fetch failed: $3 / processed: $4/$5"
+  },
+  "bg_durations_counts": {
+    "message": "updated: $1 / live: $2 / fetch failed: $3 / processed: $4/$5"
+  },
+  "bg_channels_counts": {
+    "message": "updated: $1 / failed: $2 / processed: $3/$4"
+  },
+  "bg_job_interrupted": {
+    "message": "Interrupted (processed: $1/$2)"
   },
   "popup_rate": {
     "message": "Rate on the Chrome Web Store"

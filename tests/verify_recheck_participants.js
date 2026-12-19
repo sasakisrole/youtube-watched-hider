@@ -5,7 +5,9 @@ const fs = require('fs');
 const CM = require('../credit_corrections.js');
 const source = fs.readFileSync(require.resolve('../background.js'), 'utf8');
 const start = source.indexOf("registerJobPort({\n  portName: 'recheck-credits',");
-const block = source.slice(start, source.indexOf('\n});', start) + 4);
+const helperStart = source.indexOf('function backgroundMessage(');
+const helper = source.slice(helperStart, source.indexOf('\n}\n', helperStart) + 3);
+const block = helper + source.slice(start, source.indexOf('\n});', start) + 4);
 let passed = 0;
 async function check(name, fn) { await fn(); passed++; console.log('PASS ' + name); }
 
