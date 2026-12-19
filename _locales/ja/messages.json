@@ -530,6 +530,9 @@
   "popup_aboutSyncStep3": {
     "message": "すると差分だけ取り込めます。"
   },
+  "popup_rate": {
+    "message": "ストアで評価する"
+  },
   "popup_support": {
     "message": "開発を支援する（Ko-fi）"
   },

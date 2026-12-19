@@ -530,6 +530,9 @@
   "popup_aboutSyncStep3": {
     "message": "on another PC to import only the differences."
   },
+  "popup_rate": {
+    "message": "Rate on the Chrome Web Store"
+  },
   "popup_support": {
     "message": "Support development (Ko-fi)"
   },
