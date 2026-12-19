@@ -530,6 +530,12 @@
   "popup_aboutSyncStep3": {
     "message": "on another PC to import only the differences."
   },
+  "contextMenu_queue": {
+    "message": "Add to queue"
+  },
+  "contextMenu_watchLater": {
+    "message": "Save to Watch later"
+  },
   "popup_rate": {
     "message": "Rate on the Chrome Web Store"
   },
@@ -554,11 +560,11 @@
   "popupDynamicWorkerUnavailable": {
     "message": "Cannot connect to the service worker"
   },
-  "popupDynamicDbReadyOffscreen": {
-    "message": "DB ready (offscreen; cached: $1; $2)"
-  },
   "popupDynamicDbReady": {
-    "message": "DB ready (cached: $1; $2 ms)"
+    "message": "DB ready"
+  },
+  "popupDynamicCacheIdle": {
+    "message": "Idle"
   },
   "popupDynamicDbLoading": {
     "message": "DB loading..."

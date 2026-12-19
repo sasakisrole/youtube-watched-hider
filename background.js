@@ -290,7 +290,7 @@ function createContextMenus() {
     chrome.contextMenus.create({
       id: 'yt-queue',
       parentId: 'yt-root',
-      title: 'キューに追加',
+      title: chrome.i18n.getMessage('contextMenu_queue') || 'キューに追加',
       contexts: ['link'],
       documentUrlPatterns: ['*://*.youtube.com/*'],
       targetUrlPatterns: ['*://*.youtube.com/watch?*'],
@@ -298,7 +298,7 @@ function createContextMenus() {
     chrome.contextMenus.create({
       id: 'yt-watch-later',
       parentId: 'yt-root',
-      title: '後で見る',
+      title: chrome.i18n.getMessage('contextMenu_watchLater') || '後で見る',
       contexts: ['link'],
       documentUrlPatterns: ['*://*.youtube.com/*'],
       targetUrlPatterns: ['*://*.youtube.com/watch?*'],

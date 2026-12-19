@@ -251,15 +251,16 @@ function renderCacheStats(response) {
   const loadMs = response && typeof response.cacheLoadTime === 'number' ? response.cacheLoadTime : 0;
 
   if (cacheModeBadge) {
-    cacheModeBadge.textContent = mode;
-    cacheModeBadge.className = `cache-mode-badge cache-${mode}`;
+    // No open YouTube tab is a normal state, not a cache failure.
+    const idle = !!(response && response.cacheUnavailable);
+    cacheModeBadge.textContent = idle ? popupMessage('popupDynamicCacheIdle', '待機中') : mode;
+    cacheModeBadge.className = `cache-mode-badge cache-${idle ? 'idle' : mode}`;
   }
   if (cacheDetail) {
     cacheDetail.textContent = response && response.cacheUnavailable
       ? popupMessage('popupDynamicCacheUnavailable', 'YouTubeタブ未接続。DB件数は表示中、content cacheは次回YouTube表示時に取得します。')
       : popupMessage('popupDynamicCacheDetail', `キャッシュ: 視聴済み ${positive.toLocaleString(popupUILanguage())} / 直近 ${recent.toLocaleString(popupUILanguage())} / ページ ${pages.toLocaleString(popupUILanguage())} / 読込 ${loadMs.toLocaleString(popupUILanguage())}ms`, [positive.toLocaleString(popupUILanguage()), recent.toLocaleString(popupUILanguage()), pages.toLocaleString(popupUILanguage()), loadMs.toLocaleString(popupUILanguage())]);
   }
-  return { mode, positive, recent, pages, loadMs };
 }
 
 function unwrapWatchedRecords(data) {
@@ -303,12 +304,10 @@ function loadStats(retries = 3) {
     if (response && typeof response.count === 'number') {
       countEl.textContent = response.count.toLocaleString(popupUILanguage());
       countEl.title = '';
-      const cache = renderCacheStats(response);
+      renderCacheStats(response);
       if (response.dbStatus) {
         const statusMap = {
-          ready: response.dbOwner === 'offscreen'
-            ? popupMessage('popupDynamicDbReadyOffscreen', `DB 正常（offscreen・キャッシュ ${cache.positive.toLocaleString(popupUILanguage())}件・${cache.mode}）`, [cache.positive.toLocaleString(popupUILanguage()), cache.mode])
-            : popupMessage('popupDynamicDbReady', `DB 正常（キャッシュ ${cache.positive.toLocaleString(popupUILanguage())}件・${cache.loadMs}ms）`, [cache.positive.toLocaleString(popupUILanguage()), cache.loadMs]),
+          ready: popupMessage('popupDynamicDbReady', 'DB 正常'),
           loading: popupMessage('popupDynamicDbLoading', 'DB 読み込み中...'),
           error: popupMessage('popupDynamicDbError', 'DB エラー'),
         };

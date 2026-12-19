@@ -582,6 +582,10 @@ body.popup-compact #settingsPanel {
   border-color: var(--success);
 }
 
+.cache-idle {
+  color: var(--text-faint);
+}
+
 .cache-partial {
   color: var(--warning);
   background: var(--warning-soft);
