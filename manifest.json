@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "default_locale": "en",
-  "name": "YouTube Watched Hider",
-  "version": "1.73.6",
+  "name": "__MSG_extensionName__",
+  "version": "1.73.7",
   "options_ui": {
     "page": "options.html",
     "open_in_tab": true
@@ -41,6 +41,7 @@
     }
   ],
   "action": {
+    "default_title": "YouTube Watched Hider",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",

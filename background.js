@@ -279,8 +279,17 @@ function scheduleDailyBackup() {
 
 function createContextMenus() {
   chrome.contextMenus.removeAll(() => {
+    // Chrome would otherwise group the two items under the long store name.
+    chrome.contextMenus.create({
+      id: 'yt-root',
+      title: 'YouTube Watched Hider',
+      contexts: ['link'],
+      documentUrlPatterns: ['*://*.youtube.com/*'],
+      targetUrlPatterns: ['*://*.youtube.com/watch?*'],
+    });
     chrome.contextMenus.create({
       id: 'yt-queue',
+      parentId: 'yt-root',
       title: 'キューに追加',
       contexts: ['link'],
       documentUrlPatterns: ['*://*.youtube.com/*'],
@@ -288,6 +297,7 @@ function createContextMenus() {
     });
     chrome.contextMenus.create({
       id: 'yt-watch-later',
+      parentId: 'yt-root',
       title: '後で見る',
       contexts: ['link'],
       documentUrlPatterns: ['*://*.youtube.com/*'],

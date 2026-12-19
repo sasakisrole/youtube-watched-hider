@@ -3,6 +3,14 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.73.7",
+    "date": "2026-12-20",
+    "summary": "",
+    "points": [
+      "ストアとChromeの拡張機能ページに出る名前を「YouTube Watched Hider - 視聴済みを非表示」に変えました。検索で見つけやすくするためで、機能は変わりません。"
+    ]
+  },
+  {
     "version": "1.73.6",
     "date": "2026-12-12",
     "summary": "",
