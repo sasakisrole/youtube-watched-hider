@@ -3,6 +3,17 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.74.0",
+    "date": "2026-12-21",
+    "summary": "",
+    "points": [
+      "再生リストやアルバムのページでも、「後で見る」に入っている動画に時計の印を表示します。「後で見る」のページ自体には表示しません。"
+    ],
+    "en": [
+      "Playlist and album pages now show the clock badge on videos that are in Watch Later. The Watch Later page itself does not show it."
+    ]
+  },
+  {
     "version": "1.73.7",
     "date": "2026-12-20",
     "summary": "",

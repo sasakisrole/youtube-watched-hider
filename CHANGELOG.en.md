@@ -1,5 +1,9 @@
 # Changelog (English)
 
+## v1.74.0 (2026-12-21)
+
+- Playlist and album pages now show the clock badge on videos that are in Watch Later. The Watch Later page itself does not show it.
+
 ## v1.73.7 (2026-12-20)
 
 - Changed the name shown in the store and on Chrome's extensions page to "YouTube Watched Hider - Hide Watched Videos" so it is easier to find in search.

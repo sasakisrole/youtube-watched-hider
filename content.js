@@ -2384,7 +2384,7 @@ window._ytWatchedHider = (() => {
     if (watchHistoryLineEnabled && (location.pathname === '/watch' || watchHistoryRead)) updateWatchHistoryLine();
     if (watchLaterBadgeEnabled && watchLaterBadgeIds.size && isWatchLaterBadgePage() && mutations.some(mutation => {
       const cards = HOME_WATCH_LATER_CARD_SELECTOR + ', ' + SEARCH_WATCH_LATER_CARD_SELECTOR + ', ' +
-        RELATED_WATCH_LATER_CARD_SELECTOR;
+        RELATED_WATCH_LATER_CARD_SELECTOR + ', ' + PLAYLIST_ROW_SELECTOR;
       if (mutation.type === 'attributes') return !!mutation.target.closest?.(cards);
       const selector = cards + ', ' + SELECTORS.videoLink;
       return [...mutation.addedNodes, ...mutation.removedNodes].some(node =>
@@ -3347,7 +3347,13 @@ window._ytWatchedHider = (() => {
 
   function isWatchLaterBadgePage() {
     return location.pathname === '/' || location.pathname === '/results' ||
-      (location.pathname === '/watch' && watchLaterBadgeRelated);
+      (location.pathname === '/watch' && watchLaterBadgeRelated) || isWatchLaterBadgePlaylist();
+  }
+
+  // Every row of the Watch Later list itself would be marked, so leave it alone.
+  function isWatchLaterBadgePlaylist() {
+    const listId = location.pathname === '/playlist' ? getCurrentPlaylistId() : '';
+    return !!listId && listId !== 'WL';
   }
 
   function getRelatedWatchLaterCards() {
@@ -3365,6 +3371,8 @@ window._ytWatchedHider = (() => {
     const cards = !show || !watchLaterBadgeIds.size ? [] : location.pathname === '/results'
       ? getSearchWatchLaterCards()
       : location.pathname === '/watch' ? getRelatedWatchLaterCards()
+      : location.pathname === '/playlist' ? Array.from(document.querySelectorAll(PLAYLIST_ROW_SELECTOR))
+        .filter(card => !isPlaylistCard(card))
       : Array.from(home?.querySelectorAll(HOME_WATCH_LATER_CARD_SELECTOR) || [])
         .filter(card => !card.parentElement?.closest('ytd-rich-item-renderer') && !isPlaylistCard(card));
     const retained = new Set();
@@ -3389,7 +3397,8 @@ window._ytWatchedHider = (() => {
       // text so it never covers the image nor sits above the next row.
       const thumbnail = card.querySelector(WATCH_LATER_BADGE_THUMBNAIL);
       thumbnail?.classList.add(WATCH_LATER_FRAME_CLASS);
-      if (related) thumbnail?.classList.add(WATCH_LATER_FRAME_CLASS + '--related');
+      // Playlist rows sit as close together as related videos, so they share the thin frame.
+      if (related || location.pathname === '/playlist') thumbnail?.classList.add(WATCH_LATER_FRAME_CLASS + '--related');
       badge.ywhFrameHost = thumbnail;
       const rows = related ? Array.from(card.querySelectorAll(RELATED_WATCH_LATER_ROW)) : [];
       const metadata = rows[rows.length - 1] || card.querySelector(WATCH_LATER_BADGE_TEXT_HOST);

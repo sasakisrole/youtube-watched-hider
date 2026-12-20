@@ -44,10 +44,16 @@ if (mutate === 'REQ-5') {
   content = edit(content, 'if (enabled === watchLaterBadgeEnabled) return;', 'if (!enabled || enabled === watchLaterBadgeEnabled) return;');
 }
 if (mutate === 'REQ-8') {
-  background = edit(background, "&& ctx.path !== '/watch')", ')');
+  background = edit(background, "&& ctx.path !== '/watch' ", '');
 }
 if (mutate === 'REQ-8-toggle') {
   content = edit(content, "(location.pathname === '/watch' && watchLaterBadgeRelated)", "location.pathname === '/watch'");
+}
+if (mutate === 'REQ-9') {
+  background = edit(background, "&& ctx.path !== '/playlist')", ')');
+}
+if (mutate === 'REQ-9-own-list') {
+  content = edit(content, "return !!listId && listId !== 'WL';", 'return !!listId;');
 }
 if (mutate === 'REQ-5-worker') {
   background = edit(background, 'if (!Number.isInteger(tabId) || !await watchLaterBadgesEnabled())', 'if (!Number.isInteger(tabId))');
@@ -163,13 +169,13 @@ function setup(ja) {
     worker,
   );
 
-  function addTab(id, page, key, cards, items) {
+  function addTab(id, page, key, cards, items, search = '') {
     const tab = { id, page, key, items, authUser: '0', requests: [], menuClicks: 0 };
     Object.defineProperty(tab, 'config', { get: () => 'ytcfg.set(' + JSON.stringify({
       LOGGED_IN: true, SESSION_INDEX: tab.authUser, DATASYNC_ID: tab.key,
       INNERTUBE_CLIENT_VERSION: 'test',
     }) + ')' });
-    const location = { pathname: page, origin: 'https://www.youtube.com', href: 'https://www.youtube.com' + page };
+    const location = { pathname: page, search, origin: 'https://www.youtube.com', href: 'https://www.youtube.com' + page };
     const menu = { textContent: 'Save to Watch Later', querySelector: () => null, click() { tab.menuClicks++; } };
     const selectors = [];
     const document = {
@@ -190,13 +196,16 @@ function setup(ja) {
             return cards.filter(card => cardSelector.split(', ').includes(card.tag));
           } }];
         }
+        if (selector.startsWith('ytd-playlist-video-list-renderer ')) {
+          return cards.filter(card => selector.split(', ').some(part => part.endsWith(' ' + card.tag)));
+        }
         return tab.noMenu ? [] : [menu];
       },
       body: { click() {} },
       createElement: node,
     };
     const client = vm.createContext({
-      document, location, URL, contextInvalidated: false, DBClient: {},
+      document, location, URL, URLSearchParams, contextInvalidated: false, DBClient: {},
       SELECTORS: { videoLink: 'a[href*="/watch?v="]' },
       videoIdByHref: new Map(),
       isPlaylistCard: card => card.collection,
@@ -219,9 +228,10 @@ function setup(ja) {
     });
     vm.runInContext(
       section(content, '  // Page response lifecycle: begin', '  // Page response lifecycle: end') +
+      section(content, '  const PLAYLIST_ROW_SELECTOR =', '  let playlistRefreshRunning') +
       section(content, '  const SEARCH_WATCH_LATER_CARD_SELECTOR', '  function searchLoadAllLabel(') +
       ['contentMessage', 'getCardVideoId', 'getVideoIdFromHref', 'getYouTubeSyncContext', 'getWatchLaterBadgeContext',
-        'ensureSearchWatchLaterCardButtons', 'onMessage', 'watchLaterOneCard'].map(contentFunction).join('\n') +
+        'ensureSearchWatchLaterCardButtons', 'onMessage', 'watchLaterOneCard', 'getCurrentPlaylistId'].map(contentFunction).join('\n') +
       '\nlet queueInProgress = false, watchLaterInProgress = false;' +
       '\nfunction searchButtons() { ensureSearchWatchLaterCardButtons(getSearchWatchLaterCards()); return searchWatchLaterCardButtons; }',
       client,
@@ -432,6 +442,26 @@ const cases = {
     for (const [locale, catalog] of Object.entries({ ja, en })) {
       assert(catalog.popup_showWatchLaterBadgeRelated?.message.trim(), locale + ' missing related label');
     }
+  },
+  async 'REQ-9'() {
+    // Playlist and album pages, in both row layouts; not the Watch Later list itself.
+    const app = setup(ja);
+    const modern = makeCard('yt-lockup-view-model', A), classic = makeCard('ytd-playlist-video-renderer', A);
+    const other = makeCard('yt-lockup-view-model', B);
+    const collection = makeCard('yt-lockup-view-model', A, { collection: true });
+    const tab = app.addTab(1, '/playlist', 'Alice', [modern, classic, other, collection], [row(A)], '?list=PL1');
+    tab.toggle(true);
+    await drain();
+    assert(marked(modern) && marked(classic), 'both playlist row layouts are marked');
+    assert(!marked(other) && !marked(collection), 'other rows and collections are not marked');
+    modern.videoId = B;
+    tab.render();
+    assert(!marked(modern), 'a recycled row is cleared');
+    const ownRow = makeCard('yt-lockup-view-model', A);
+    const own = app.addTab(2, '/playlist', 'Alice', [ownRow], [row(A)], '?list=WL');
+    own.toggle(true);
+    await drain();
+    assert(!marked(ownRow) && own.requests.length === 0, 'the Watch Later page stays unmarked');
   },
   async 'REQ-6'() {
     assert.match(read('popup.html'), /data-i18n="popup_showWatchLaterBadge"/);
