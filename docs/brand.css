@@ -58,6 +58,9 @@ p{ text-wrap:pretty }
 .limits li{padding-left:1rem;border-left:2px solid var(--border)}
 .limits strong,.steps h3{color:var(--text)}
 .limits strong{display:block;margin-bottom:.2rem}
+.faq{margin:0;display:grid;gap:1.5rem}
+.faq dt{font-weight:700;color:var(--text)}
+.faq dd{margin:.35rem 0 0;font-size:.9375rem;color:var(--muted)}
 .data-body{display:grid;gap:.85rem;align-content:start}
 .install-section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3rem;align-items:center;margin-block:1rem 3rem;padding:3rem;background:var(--quiet);border-radius:var(--radius)}
 .install-section h2{font-size:clamp(1.6rem,3vw,2.25rem);font-weight:750;margin-block:.75rem .6rem}
