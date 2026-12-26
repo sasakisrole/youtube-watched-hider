@@ -1111,18 +1111,23 @@ function artistNameKey(value) {
 
 // Returns the Japanese-script name MusicBrainz lists for a romanized artist, or
 // '' when an artist really uses the romanized spelling or several names fit.
+// Among several, one is taken only when MusicBrainz ranks it far above the rest.
 function pickMbNativeName(name, artists) {
   const key = artistNameKey(name);
-  const found = new Set();
+  const found = new Map();
   for (const artist of artists) {
     const sortName = String(artist['sort-name'] || '');
     const spellings = [artist.name, sortName, sortName.split(',').reverse().join(' '),
       ...(artist.aliases || []).map(alias => alias && alias.name)];
     if (!spellings.some(spelling => artistNameKey(spelling) === key)) continue;
     if (artistNameKey(artist.name) === key) return '';
-    if (JAPANESE_SCRIPT_RE.test(artist.name)) found.add(artist.name);
+    if (JAPANESE_SCRIPT_RE.test(artist.name)) {
+      found.set(artist.name, Math.max(found.get(artist.name) || 0, Number(artist.score) || 0));
+    }
   }
-  return found.size === 1 ? [...found][0] : '';
+  const [best, next] = [...found].sort((a, b) => b[1] - a[1]);
+  if (!best) return '';
+  return !next || (next[1] > 0 && best[1] >= next[1] * 1.5) ? best[0] : '';
 }
 
 // Several names share one request. Returns null when the result is too long to

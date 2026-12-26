@@ -57,6 +57,12 @@ function view({ rows, stored = {}, respond }) {
     assert.equal(pickMbNativeName('Nana Mizuki', [mizuki, { name: '水木ナナ', 'sort-name': 'Mizuki, Nana' }]), '');
     assert.equal(pickMbNativeName('Nana', [mizuki]), '');
   });
+  await check('among same-reading artists only a far higher ranked one is taken', () => {
+    const fukui = (first, second) => [{ name: '福井峻', 'sort-name': 'Fukui, Ryo', score: second }, { name: '福居良', 'sort-name': 'Fukui, Ryo', score: first }];
+    assert.equal(pickMbNativeName('Ryo Fukui', fukui(99, 65)), '福居良');
+    assert.equal(pickMbNativeName('Ryo Fukui', fukui(80, 65)), '');
+    assert.equal(pickMbNativeName('Ryo Fukui', [...fukui(99, 65), { name: 'Ryo Fukui', 'sort-name': 'Fukui, Ryo', score: 40 }]), '');
+  });
   await check('names share one request and a truncated result decides nothing', async () => {
     const queries = [];
     const full = backend(async (_path, params) => { queries.push(params.query); return { count: 2, artists: [mizuki, kanno] }; });

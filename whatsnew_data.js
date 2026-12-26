@@ -3,6 +3,17 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.75.1",
+    "date": "2026-12-26",
+    "summary": "",
+    "points": [
+      "同じ読みのアーティストが複数いても、MusicBrainzの検索順位で大きく差があるときは、上位の日本語名を表示します（Ryo Fukui → 福居良など）。"
+    ],
+    "en": [
+      "When several artists share a reading, the Japanese name is now shown if MusicBrainz ranks one of them far above the others (for example Ryo Fukui)."
+    ]
+  },
+  {
     "version": "1.75.0",
     "date": "2026-12-26",
     "summary": "",
