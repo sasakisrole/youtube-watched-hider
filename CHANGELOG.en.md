@@ -1,5 +1,10 @@
 # Changelog (English)
 
+## v1.75.0 (2026-12-26)
+
+- The artist list in the analysis view has a "Japanese name" column. Press "Find Japanese names" to look up romanized artist names on MusicBrainz, for example Nana Mizuki. The column stays blank when several artists share a name and none can be chosen.
+- The artist list can also be filtered by Japanese name.
+
 ## v1.74.0 (2026-12-21)
 
 - Playlist and album pages now show the clock badge on videos that are in Watch Later. The Watch Later page itself does not show it.

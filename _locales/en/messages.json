@@ -2235,6 +2235,33 @@
   "history_topicOnly": {
     "message": "Topic channels only"
   },
+  "history_nativeName": {
+    "message": "Japanese name"
+  },
+  "history_nativeNamesFind": {
+    "message": "Find Japanese names"
+  },
+  "history_nativeNamesHint": {
+    "message": "Sends romanized artist names to MusicBrainz to look up their Japanese names. Results are saved and shown from then on."
+  },
+  "history_nativeNamesStop": {
+    "message": "Stop"
+  },
+  "history_nativeNamesProgress": {
+    "message": "Looking up $1 / $2"
+  },
+  "history_nativeNamesStopped": {
+    "message": "Stopped ($1 / $2). Press again to continue."
+  },
+  "history_nativeNamesDone": {
+    "message": "Checked $1 artists and found $2 Japanese names"
+  },
+  "history_nativeNamesNothing": {
+    "message": "All listed artists have been checked"
+  },
+  "history_nativeNamesError": {
+    "message": "Lookup failed ($1). Press again to continue."
+  },
   "history_videoCountHint": {
     "message": "Number of videos. Each video counts once, regardless of how often you watch it (playCount is not included)."
   },

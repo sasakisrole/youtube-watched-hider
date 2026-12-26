@@ -3,6 +3,19 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.75.0",
+    "date": "2026-12-26",
+    "summary": "",
+    "points": [
+      "「傾向を分析」のアーティスト一覧に「日本語名」の列を付けました。「日本語名を調べる」を押すと、Nana Mizuki → 水樹奈々 のように、ローマ字のアーティスト名の日本語名をMusicBrainzで調べて表示します。同名のアーティストがいて決められないときは空欄のままです。",
+      "アーティスト一覧を日本語名でも絞り込めます。"
+    ],
+    "en": [
+      "The artist list in the analysis view has a \"Japanese name\" column. Press \"Find Japanese names\" to look up romanized artist names on MusicBrainz, for example Nana Mizuki. The column stays blank when several artists share a name and none can be chosen.",
+      "The artist list can also be filtered by Japanese name."
+    ]
+  },
+  {
     "version": "1.74.0",
     "date": "2026-12-21",
     "summary": "",

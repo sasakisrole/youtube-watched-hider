@@ -2235,6 +2235,33 @@
   "history_topicOnly": {
     "message": "-Topicのみ"
   },
+  "history_nativeName": {
+    "message": "日本語名"
+  },
+  "history_nativeNamesFind": {
+    "message": "日本語名を調べる"
+  },
+  "history_nativeNamesHint": {
+    "message": "ローマ字のアーティスト名をMusicBrainzに送り、日本語名を調べます。結果は保存され、次からは表示だけです。"
+  },
+  "history_nativeNamesStop": {
+    "message": "中止"
+  },
+  "history_nativeNamesProgress": {
+    "message": "照会中 $1 / $2"
+  },
+  "history_nativeNamesStopped": {
+    "message": "中止しました（$1 / $2）。もう一度押すと続きから調べます"
+  },
+  "history_nativeNamesDone": {
+    "message": "$1組を調べ、$2組の日本語名が見つかりました"
+  },
+  "history_nativeNamesNothing": {
+    "message": "表示中のアーティストは照会済みです"
+  },
+  "history_nativeNamesError": {
+    "message": "照会できませんでした（$1）。もう一度押すと続きから調べます"
+  },
   "history_videoCountHint": {
     "message": "動画の本数です。同じ動画を何回見ても1本と数えます（playCount＝再生回数は集計していません）。"
   },

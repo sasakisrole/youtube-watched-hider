@@ -121,25 +121,128 @@
     return m;
   }
 
-  function renderArtists(chCount) {
-    const tbody = document.querySelector('#azArtistsTable tbody');
+  const NATIVE_NAMES_KEY = 'artistNativeNamesV1';
+  const NATIVE_NAME_RETRY_MS = 90 * 24 * 60 * 60 * 1000;
+  const NATIVE_NAME_BATCH = 8;
+  const NATIVE_NAME_MAX_FAILURES = 5;
+  const ARTIST_ROW_LIMIT = 300;
+  // Artist name without " - Topic" -> { name, checkedAt }; name is '' when none was found.
+  let nativeNames = new Map();
+  let nativeNameRun = null;
+
+  function scriptMessage(key, fallback, substitutions) {
+    return typeof historyMessage === 'function' ? historyMessage(key, fallback, substitutions) : fallback;
+  }
+
+  function nativeNameOf(channel) {
+    return nativeNames.get(window.CreditTarget.stripTopicChannelSuffix(channel))?.name || '';
+  }
+
+  async function loadNativeNames() {
+    if (nativeNameRun || typeof chrome === 'undefined' || !chrome.storage) return;
+    try {
+      const stored = (await chrome.storage.local.get(NATIVE_NAMES_KEY))[NATIVE_NAMES_KEY];
+      if (stored && typeof stored === 'object') nativeNames = new Map(Object.entries(stored));
+    } catch (error) {
+      console.warn('[Native names] load failed:', error.message);
+    }
+  }
+
+  function pendingNativeNames(channels, now) {
+    const names = new Set(channels.map(channel => window.CreditTarget.stripTopicChannelSuffix(channel)));
+    return [...names].filter(name => {
+      if (!name || name.length > 300 || /[\u3040-\u30ff\u3400-\u9fff]/u.test(name)) return false;
+      const known = nativeNames.get(name);
+      return !known || (!known.name && now - known.checkedAt >= NATIVE_NAME_RETRY_MS);
+    });
+  }
+
+  function requestNativeNames(names) {
+    return new Promise((resolve, reject) => {
+      chrome.runtime.sendMessage({ type: 'lookupMbNativeNames', names }, response => {
+        const error = chrome.runtime.lastError;
+        if (error || !response?.success) reject(new Error(error?.message || response?.error || 'no response'));
+        else resolve(response.tooMany ? null : response.names);
+      });
+    });
+  }
+
+  async function toggleNativeNameLookup(chCount) {
+    if (nativeNameRun) { nativeNameRun.stopped = true; return; }
+    const run = nativeNameRun = { stopped: false };
+    const button = document.getElementById('azNativeNames');
+    const status = document.getElementById('azNativeNamesStatus');
+    const pending = pendingNativeNames(listArtists(chCount).slice(0, ARTIST_ROW_LIMIT).map(([name]) => name), Date.now());
+    button.textContent = scriptMessage('history_nativeNamesStop', '中止');
+    const queue = [];
+    for (let i = 0; i < pending.length; i += NATIVE_NAME_BATCH) queue.push(pending.slice(i, i + NATIVE_NAME_BATCH));
+    let done = 0, found = 0, failures = 0;
+    try {
+      while (queue.length && !run.stopped) {
+        status.textContent = scriptMessage('history_nativeNamesProgress', `照会中 ${done} / ${pending.length}`, [done, pending.length]);
+        const batch = queue.shift();
+        let names;
+        try {
+          names = await requestNativeNames(batch);
+          failures = 0;
+        } catch (error) {
+          // MusicBrainz often answers "busy"; try the other names before this batch again.
+          if (++failures >= NATIVE_NAME_MAX_FAILURES) throw error;
+          queue.push(batch);
+          continue;
+        }
+        if (!names) {
+          const half = Math.ceil(batch.length / 2);
+          queue.unshift(batch.slice(0, half), batch.slice(half));
+          continue;
+        }
+        for (const name of batch) {
+          nativeNames.set(name, { name: names[name] || '', checkedAt: Date.now() });
+          if (names[name]) found++;
+        }
+        await chrome.storage.local.set({ [NATIVE_NAMES_KEY]: Object.fromEntries(nativeNames) });
+        done += batch.length;
+        renderArtists(chCount);
+      }
+      status.textContent = run.stopped && done < pending.length
+        ? scriptMessage('history_nativeNamesStopped', `中止しました（${done} / ${pending.length}）。もう一度押すと続きから調べます`, [done, pending.length])
+        : pending.length
+          ? scriptMessage('history_nativeNamesDone', `${pending.length}組を調べ、${found}組の日本語名が見つかりました`, [pending.length, found])
+          : scriptMessage('history_nativeNamesNothing', '表示中のアーティストは照会済みです');
+    } catch (error) {
+      status.textContent = scriptMessage('history_nativeNamesError', `照会できませんでした（${error.message}）。もう一度押すと続きから調べます`, [error.message]);
+    } finally {
+      nativeNameRun = null;
+      button.textContent = scriptMessage('history_nativeNamesFind', '日本語名を調べる');
+    }
+  }
+
+  function listArtists(chCount) {
     const q = document.getElementById('azArtistFilter').value.trim().toLowerCase();
     const topicOnly = document.getElementById('azTopicOnly').checked;
     let list = [...chCount.entries()];
     if (topicOnly) list = list.filter(([k]) => window.CreditTarget.isTopicChannelName(k));
-    if (q) list = list.filter(([k]) => k.toLowerCase().includes(q));
-    list.sort(sortByCountThenName);
+    if (q) list = list.filter(([k]) => k.toLowerCase().includes(q) || nativeNameOf(k).toLowerCase().includes(q));
+    return list.sort(sortByCountThenName);
+  }
+
+  function renderArtists(chCount) {
+    const tbody = document.querySelector('#azArtistsTable tbody');
+    const list = listArtists(chCount);
+    document.getElementById('azArtistsTable').classList.toggle('no-native-names',
+      ![...nativeNames.values()].some(entry => entry.name));
 
     tbody.textContent = '';
     const frag = document.createDocumentFragment();
-    list.slice(0, 300).forEach(([name, stat], i) => {
+    list.slice(0, ARTIST_ROW_LIMIT).forEach(([name, stat], i) => {
       const clean = window.CreditTarget.stripTopicChannelSuffix(name);
       const qn = encodeURIComponent(clean);
       const qTopic = encodeURIComponent(clean + ' - Topic');
       const tr = document.createElement('tr');
       appendCell(tr, i + 1);
       appendCell(tr, name);
-      appendCell(tr, stat.count);
+      appendCell(tr, nativeNameOf(name)).className = 'az-native';
+      appendCell(tr, stat.count).className = 'az-count';
       const links = appendCell(tr, '');
       appendLink(links, `https://www.youtube.com/results?search_query=${qTopic}&sp=EgIQAQ==`, (typeof historyMessage === 'function' ? historyMessage : (_key, fallback) => fallback)('history_scripts_search_topic_channels_114', 'Topic検索'));
       appendLink(links, `https://www.youtube.com/results?search_query=${qn}`, 'YT');
@@ -998,7 +1101,7 @@
     // M2b: load meta alongside rows so renderPrompt() below sees the partial flag.
     // l1cm: both loaders get refreshLikedViews as their late callback so a slow
     // rows OR meta response re-renders the panel and prompt.
-    await Promise.all([loadLikedMeta(refreshLikedViews), loadLiked(refreshLikedViews)]);
+    await Promise.all([loadLikedMeta(refreshLikedViews), loadLiked(refreshLikedViews), loadNativeNames()]);
     const topicCh = [...chCount.entries()].filter(([k]) => window.CreditTarget.isTopicChannelName(k));
     const musicPlays = topicCh.reduce((s, [, v]) => s + v.count, 0);
 
@@ -1018,6 +1121,7 @@
     // Re-wire filters to current chCount
     document.getElementById('azArtistFilter').oninput = () => renderArtists(chCount);
     document.getElementById('azTopicOnly').onchange = () => renderArtists(chCount);
+    document.getElementById('azNativeNames').onclick = () => toggleNativeNameLookup(chCount);
     document.getElementById('azChannelFilter').oninput = () => renderChannels(chCount);
     document.getElementById('azCreditFilter').oninput = () => renderCredits(data);
     document.querySelectorAll('#azChannelsTable th[data-sort]').forEach(th => {

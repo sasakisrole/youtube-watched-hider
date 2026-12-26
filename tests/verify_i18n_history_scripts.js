@@ -1,5 +1,33 @@
 // Frozen original Japanese and reviewed English.
 const golden = {
+  "history_nativeNamesFind": [
+    "日本語名を調べる",
+    "Find Japanese names"
+  ],
+  "history_nativeNamesStop": [
+    "中止",
+    "Stop"
+  ],
+  "history_nativeNamesProgress": [
+    "照会中 $1 / $2",
+    "Looking up $1 / $2"
+  ],
+  "history_nativeNamesStopped": [
+    "中止しました（$1 / $2）。もう一度押すと続きから調べます",
+    "Stopped ($1 / $2). Press again to continue."
+  ],
+  "history_nativeNamesDone": [
+    "$1組を調べ、$2組の日本語名が見つかりました",
+    "Checked $1 artists and found $2 Japanese names"
+  ],
+  "history_nativeNamesNothing": [
+    "表示中のアーティストは照会済みです",
+    "All listed artists have been checked"
+  ],
+  "history_nativeNamesError": [
+    "照会できませんでした（$1）。もう一度押すと続きから調べます",
+    "Lookup failed ($1). Press again to continue."
+  ],
   "history_recheckChangeSource": ["名前は変えず、手動確定から再確認済みに変更します（今後の再確認で変更候補になります）", "Keeps the name and changes its source from manually confirmed to rechecked (future rechecks can propose changes)"],
   "history_nonroleError": [
     "指定を保存できませんでした。もう一度お試しください。",

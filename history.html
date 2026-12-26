@@ -1047,6 +1047,9 @@
     .az-table tr:last-child td { border-bottom: none; }
     .az-table td:first-child { color: var(--text-faint); font-variant-numeric: tabular-nums; }
     .az-table td:nth-child(3) { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+    #azArtistsTable td.az-native { color: var(--text); font-weight: 400; }
+    #azArtistsTable td.az-count { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+    #azArtistsTable.no-native-names .az-native { display: none; }
     .az-table a { color: var(--text-muted); text-decoration: none; margin-right: 10px; font-size: 12px; }
     .az-table a:hover { color: var(--accent); }
 
@@ -1453,8 +1456,10 @@
       <div class="az-filter">
         <input type="text" id="azArtistFilter" data-i18n-placeholder="history_artistFilterPlaceholder" placeholder="アーティスト名で絞り込み" class="search-box" style="max-width:260px;">
         <label class="chk"><input type="checkbox" id="azTopicOnly" checked><span data-i18n="history_topicOnly">-Topicのみ</span></label>
+        <button type="button" class="sort-btn" id="azNativeNames" data-i18n="history_nativeNamesFind" data-i18n-title="history_nativeNamesHint" title="ローマ字のアーティスト名をMusicBrainzに送り、日本語名を調べます。結果は保存され、次からは表示だけです。">日本語名を調べる</button>
+        <span id="azNativeNamesStatus" role="status" style="font-size:12px;color:var(--text-muted);"></span>
       </div>
-      <table class="az-table" id="azArtistsTable"><thead><tr><th style="width:40px;">#</th><th data-i18n="history_artists">アーティスト</th><th style="width:60px;" data-i18n-title="history_videoCountHint" title="動画の本数です。同じ動画を何回見ても1本と数えます（playCount＝再生回数は集計していません）。" data-i18n="history_videoCount">本数</th><th data-i18n="history_links">リンク</th></tr></thead><tbody></tbody></table>
+      <table class="az-table" id="azArtistsTable"><thead><tr><th style="width:40px;">#</th><th data-i18n="history_artists">アーティスト</th><th class="az-native" data-i18n="history_nativeName">日本語名</th><th style="width:60px;" data-i18n-title="history_videoCountHint" title="動画の本数です。同じ動画を何回見ても1本と数えます（playCount＝再生回数は集計していません）。" data-i18n="history_videoCount">本数</th><th data-i18n="history_links">リンク</th></tr></thead><tbody></tbody></table>
     </div>
     <div class="az-panel" id="azOfficialPanel" style="display:none;">
       <section class="az-official-box" aria-labelledby="azOfficialTitle">

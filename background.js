@@ -1101,6 +1101,48 @@ async function lookupMbArtistReading(name) {
   return { success: false, reason: 'incomplete' };
 }
 
+const JAPANESE_SCRIPT_RE = /[\u3040-\u30ff\u3400-\u9fff]/u;
+
+function artistNameKey(value) {
+  return String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u2018\u2019]/g, "'").replace(/[\u2010-\u2015]/g, '-')
+    .replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+// Returns the Japanese-script name MusicBrainz lists for a romanized artist, or
+// '' when an artist really uses the romanized spelling or several names fit.
+function pickMbNativeName(name, artists) {
+  const key = artistNameKey(name);
+  const found = new Set();
+  for (const artist of artists) {
+    const sortName = String(artist['sort-name'] || '');
+    const spellings = [artist.name, sortName, sortName.split(',').reverse().join(' '),
+      ...(artist.aliases || []).map(alias => alias && alias.name)];
+    if (!spellings.some(spelling => artistNameKey(spelling) === key)) continue;
+    if (artistNameKey(artist.name) === key) return '';
+    if (JAPANESE_SCRIPT_RE.test(artist.name)) found.add(artist.name);
+  }
+  return found.size === 1 ? [...found][0] : '';
+}
+
+// Several names share one request. Returns null when the result is too long to
+// read in full, so the caller retries with fewer names instead of deciding from
+// a partial list.
+async function lookupMbNativeNames(names) {
+  const quote = value => '"' + value.replace(/[\\"]/g, '\\$&') + '"';
+  const clauses = names.flatMap(name => {
+    const words = name.split(/\s+/);
+    return [`artist:${quote(name)}`, `alias:${quote(name)}`,
+      ...(words.length === 2 ? [`sortname:${quote(words[1] + ' ' + words[0])}`] : [])];
+  });
+  const page = await mbGet('artist/', { query: clauses.join(' OR '), fmt: 'json', limit: '100' });
+  const artists = mbResponseArray(page, 'artists');
+  if (!Number.isInteger(page.count) || page.count < 0) throw new Error('Invalid MusicBrainz artist response');
+  if (page.count > artists.length && names.length > 1) return null;
+  const complete = page.count <= artists.length;
+  return Object.fromEntries(names.map(name => [name, complete ? pickMbNativeName(name, artists) : '']));
+}
+
 function collectMbRole(roles, rel, sortNames) {
   const type = rel && rel.type;
   if (!Object.prototype.hasOwnProperty.call(roles, type)) return;
@@ -1946,6 +1988,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   if (message.type === 'lookupMbArtistReading') {
     lookupMbArtistReading(message.name).then(sendResponse)
+      .catch((e) => sendResponse({ success: false, reason: 'fetch-error', error: e.message }));
+    return true;
+  }
+
+  if (message.type === 'lookupMbNativeNames') {
+    const names = (Array.isArray(message.names) ? message.names : [])
+      .filter(name => typeof name === 'string' && name.trim() && name.length <= 300).slice(0, 8);
+    (names.length ? lookupMbNativeNames(names) : Promise.resolve({}))
+      .then((found) => sendResponse(found ? { success: true, names: found } : { success: true, tooMany: true }))
       .catch((e) => sendResponse({ success: false, reason: 'fetch-error', error: e.message }));
     return true;
   }
