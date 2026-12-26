@@ -91,6 +91,11 @@ check('an all-caps name ending in .JP is saved while addresses are not', () => {
   assert.equal(parse('フリーBGM「Song」／作（編）曲 ： SAKURA BEATZ.JP', 'Song', 'OpenTracks').composer, 'SAKURA BEATZ.JP');
   for (const value of ['EXAMPLE.JP', 'example.jp', 'Alice example.jp', 'ALICE EXAMPLE.COM', 'ALICE WWW.EXAMPLE.JP']) assert.equal(CT.isValidCreditValue(value, ''), false, value);
 });
+check('a collaboration banner above the credit is not another song', () => {
+  const credit = 'フリーBGM「Song」／作（編）曲 ： Alice';
+  assert.equal(parse('**** Maker × OpenTracks Collaboration ****\n' + credit, 'Song｜OpenTracks', 'OpenTracks').composer, 'Alice');
+  assert.equal(parse('**** Another Song ****\n' + credit, 'Song｜OpenTracks', 'OpenTracks').composer, '');
+});
 check('only uncredited songs of music channels not read by this parser are read again', () => {
   const credited = Array.from({ length: 5 }, (_, i) => ({ videoId: 'c' + i, channel: 'Band', composer: 'A' }));
   const targets = CT.creditRereadTargets([...credited, { videoId: 'old', channel: 'Band', creditsParserRevision: 1 }, { videoId: 'never', channel: 'Band' },
