@@ -2238,6 +2238,15 @@
   "history_nativeName": {
     "message": "日本語名"
   },
+  "history_releaseSplit": {
+    "message": "Releaseの$1本を分ける"
+  },
+  "history_releaseSplitLabel": {
+    "message": "「Release - Topic」のアーティスト名"
+  },
+  "history_releaseSplitHint": {
+    "message": "YouTubeが「Release - Topic」にまとめている曲の概要欄を読み、本当のアーティストごとに数え直します。YouTubeのタブを開いたままにしてください。"
+  },
   "history_nativeNamesFind": {
     "message": "日本語名を調べる"
   },

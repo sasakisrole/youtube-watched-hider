@@ -2467,7 +2467,7 @@ function extractParticipantCredits(desc, videoTitle) {
   return self.CreditTarget.normalizeParticipants(participants);
 }
 
-function parseCreditsFromDescription(desc, videoTitle) {
+function parseCreditsFromDescription(desc, videoTitle, channel = '') {
   if (!desc) return { composer: '', lyricist: '', arranger: '', creditsRaw: '' };
 
   // Phase A: tokenize every recognized "<role>: <name>" segment. A value ends
@@ -2500,7 +2500,9 @@ function parseCreditsFromDescription(desc, videoTitle) {
   const topicLine = findTopicCreditsLine(desc);
   if (topicLine) {
     const fields = topicLine.split(/\s*·\s*/).map(s => s.trim()).filter(s => s && !/^[\-–—]+$/.test(s));
-    if (fields.length >= 3) {
+    // YouTube files songs of artists without their own Topic channel under
+    // "Release - Topic"; there the performer is named only on this line.
+    if (fields.length >= (self.CreditTarget.isReleaseChannel(channel) ? 2 : 3)) {
       // Include position 1 (artist) and onward as contributors. Some
       // distributors place the actual composer at position 1 and a publisher
       // at position 2 (e.g. NexTone "Yuki Matsumura · KOEI TECMO SOUND"), so
@@ -2523,7 +2525,7 @@ function parseCreditsFromDescription(desc, videoTitle) {
 }
 
 // Bump manually whenever description credit parsing is improved.
-const CREDITS_PARSER_REVISION = 1;
+const CREDITS_PARSER_REVISION = 2;
 
 async function fetchCreditsFromWatch(videoId, abortSignal, maintenance = false, fixedTabId) {
   try {
@@ -2555,7 +2557,7 @@ async function fetchCreditsFromWatch(videoId, abortSignal, maintenance = false, 
       return { videoId, ok: true, title, artist, participants: extractParticipantCredits(desc, title),
         maintenance: self.CreditMaintenance.analyze(desc, title, extractCreditSegments, cleanCreditLine, self.CreditTarget) };
     }
-    const credits = parseCreditsFromDescription(desc, title);
+    const credits = parseCreditsFromDescription(desc, title, artist);
     const hasAny = credits.composer || credits.lyricist || credits.arranger || credits.creditsRaw || credits.participants?.length;
     if (!hasAny) return { videoId, ok: true, credits, creditsParserRevision: CREDITS_PARSER_REVISION, hasAny: false, reason: 'no-credits', title, artist };
     return { videoId, ok: true, credits, creditsParserRevision: CREDITS_PARSER_REVISION, hasAny: true, title, artist };

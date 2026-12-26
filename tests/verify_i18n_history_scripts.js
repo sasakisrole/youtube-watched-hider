@@ -1,5 +1,13 @@
 // Frozen original Japanese and reviewed English.
 const golden = {
+  "history_releaseSplit": [
+    "Releaseの$1本を分ける",
+    "Split $1 Release songs by artist"
+  ],
+  "history_releaseSplitLabel": [
+    "「Release - Topic」のアーティスト名",
+    "Artist names for “Release - Topic”"
+  ],
   "history_nativeNamesFind": [
     "日本語名を調べる",
     "Find Japanese names"

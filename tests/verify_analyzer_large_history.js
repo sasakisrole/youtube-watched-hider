@@ -5,11 +5,12 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'analyzer.js'), 'utf8'
 const start = source.indexOf('    const tsList =');
 const end = source.indexOf('    // Composers / arrangers', start);
 assert.ok(start >= 0 && end > start);
-const recent = new Function('data', 'window', source.slice(start, end) + '\nreturn topicRecent;');
-const window = { CreditTarget: { isTopicChannelName: name => name.endsWith(' - Topic') } };
+const counting = source.slice(source.indexOf('  function buildChannelCount('), source.indexOf('  function renderReleaseSplit('));
+const recent = new Function('data', 'window', 'addDurationStat', counting + source.slice(start, end) + '\nreturn topicRecent;');
+const window = { CreditTarget: require('../credit_target.js') };
 const rows = Array.from({ length: 300000 }, (_, i) => ({ watchedAt: i + 1, channel: 'Artist - Topic' }));
-assert.deepEqual(recent(rows, window), [['Artist - Topic', 100000]]);
-assert.deepEqual(recent([], window), []);
-assert.deepEqual(recent([{ watchedAt: 0 }, { firstWatchedAt: 12, channel: 'Artist - Topic' }], window), [['Artist - Topic', 1]]);
-assert.deepEqual(recent([{ watchedAt: 12, channel: 'Artist - Topic' }, { watchedAt: 12, channel: 'Artist - Topic' }], window), [['Artist - Topic', 2]]);
+assert.deepEqual(recent(rows, window, () => {}), [['Artist - Topic', 100000]]);
+assert.deepEqual(recent([], window, () => {}), []);
+assert.deepEqual(recent([{ watchedAt: 0 }, { firstWatchedAt: 12, channel: 'Artist - Topic' }], window, () => {}), [['Artist - Topic', 1]]);
+assert.deepEqual(recent([{ watchedAt: 12, channel: 'Artist - Topic' }, { watchedAt: 12, channel: 'Artist - Topic' }], window, () => {}), [['Artist - Topic', 2]]);
 console.log('PASS 300000 timestamps, empty history, fallback timestamp, equal timestamps');

@@ -1916,6 +1916,7 @@ function loadData() {
         && enrichCreditsController.activeView === 'manual') {
         enrichCreditsController.renderManualView();
       }
+      if (typeof window.dispatchEvent === 'function') window.dispatchEvent(new Event('history-data-loaded'));
   };
   const requestMessage = () => {
     try {

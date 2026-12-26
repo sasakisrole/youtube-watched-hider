@@ -37,6 +37,9 @@
   var ENRICHMENT_RULE_VERSION = 2;
   var MB_LOOKUP_STATUSES = ['found', 'not-found', 'no-roles', 'error'];
 
+  var RAW_NAME_SEPARATOR = ' · ';
+  // First CREDITS_PARSER_REVISION that saves the performer of "Release - Topic" songs.
+  var RELEASE_ARTIST_REVISION = 2;
   var TOPIC_SUFFIX_RE = /\s*-\s*(?:topic|トピック)\s*$/i;
   var CREDIT_ROLE_TEXT_RE = /(?:作詞(?:家|者)?|作詩|作曲(?:家|者)?|編曲(?:家|者)?|作編曲|lyrics?(?:\s+by)?|lyricists?|written\s+by|songwriters?|words\s*(?:&|and)\s*music|compos(?:e|ed\s+by|er|ers|ition)|arrang(?:e|ed\s+by|er|ers|ement))/iu;
   var DOMAIN_LIKE_RE = /(?:^|[\s([{'"<>])(?:www\.)?(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:com|net|org|jp|co|io|ly|tv|me|info|biz|app|dev)(?=$|[\s/\\:?#)\]}'"<>])/iu;
@@ -96,6 +99,8 @@
     if (/[（(]\s*CV\b/iu.test(name) || (artist && creditNameKey(name) === creditNameKey(artist))) return 'performer';
     // An affiliation in brackets ("Name (Label Inc.)") belongs to a person.
     if (RAW_LABEL_RE.test(stripBracketedText(name, '(（', ')）'))) return 'label';
+    // A lone name on a "Release - Topic" song is its performer, not an unknown role.
+    if (isReleaseChannel(d && d.channel) && !String(d.creditsRaw || '').includes(RAW_NAME_SEPARATOR)) return 'performer';
     return 'unknown';
   }
 
@@ -412,6 +417,24 @@
     return normalizeSharedText(name).replace(TOPIC_SUFFIX_RE, '').trim();
   }
 
+  // "Release - Topic" is YouTube's shared shelf for artists without a Topic channel.
+  function isReleaseChannel(name) {
+    return isTopicChannelName(name) && stripTopicChannelSuffix(name) === 'Release';
+  }
+
+  // Channel to count a video under in artist rankings.
+  function artistChannelOf(record) {
+    var channel = (record && record.channel) || '';
+    if (!isReleaseChannel(channel)) return channel;
+    var artist = String(record.creditsRaw || '').split(RAW_NAME_SEPARATOR)[0].trim();
+    return artist ? artist + ' - Topic' : channel;
+  }
+
+  function needsReleaseArtist(record) {
+    return !!record && isReleaseChannel(record.channel) && artistChannelOf(record) === record.channel
+      && !(record.creditsParserRevision >= RELEASE_ARTIST_REVISION) && !isCreditsSourceUnavailable(record);
+  }
+
   function hasBalancedPairs(value, open, close) {
     var depth = 0;
     for (var i = 0; i < value.length; i++) {
@@ -647,6 +670,9 @@
     planCreditRepair: planCreditRepair,
     isTopicChannelName: isTopicChannelName,
     stripTopicChannelSuffix: stripTopicChannelSuffix,
+    isReleaseChannel: isReleaseChannel,
+    artistChannelOf: artistChannelOf,
+    needsReleaseArtist: needsReleaseArtist,
     hasMissingCreditRole: hasMissingCreditRole,
     creditsLookedEmptyCount: creditsLookedEmptyCount,
     creditRecheckWindowMs: creditRecheckWindowMs,

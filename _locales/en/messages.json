@@ -2238,6 +2238,15 @@
   "history_nativeName": {
     "message": "Japanese name"
   },
+  "history_releaseSplit": {
+    "message": "Split $1 Release songs by artist"
+  },
+  "history_releaseSplitLabel": {
+    "message": "Artist names for “Release - Topic”"
+  },
+  "history_releaseSplitHint": {
+    "message": "Reads the descriptions of songs that YouTube groups under “Release - Topic” and counts them under their actual artists. Keep a YouTube tab open."
+  },
   "history_nativeNamesFind": {
     "message": "Find Japanese names"
   },

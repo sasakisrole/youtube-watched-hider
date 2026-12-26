@@ -121,6 +121,33 @@
     return m;
   }
 
+  // Like buildChannelCount, but "Release - Topic" songs count under their performer.
+  function buildArtistCount(data) {
+    const target = window.CreditTarget;
+    // Fold width, case and spaces so "中河 健" and "中河健" share one row.
+    const keyOf = channel => target.creditNameKey(target.stripTopicChannelSuffix(channel)).replace(/\s+/gu, '');
+    const rows = new Map();
+    for (const d of data) {
+      if (target.isTopicChannelName(d.channel) && !target.isReleaseChannel(d.channel)) rows.set(keyOf(d.channel), d.channel);
+    }
+    return buildChannelCount(data.map(d => {
+      const artist = target.artistChannelOf(d);
+      if (artist === d.channel || !artist) return d;
+      const key = keyOf(artist);
+      if (!rows.has(key)) rows.set(key, artist);
+      return { ...d, channel: rows.get(key) };
+    }));
+  }
+
+  function renderReleaseSplit(data) {
+    const targets = data.filter(d => window.CreditTarget.needsReleaseArtist(d)).map(d => d.videoId);
+    const button = document.getElementById('azReleaseSplit');
+    button.hidden = !targets.length;
+    button.textContent = scriptMessage('history_releaseSplit', `Releaseの${targets.length}本を分ける`, [targets.length]);
+    button.onclick = () => runFixCredits(targets, Object.fromEntries(targets.map(id => [id, 'topic'])),
+      scriptMessage('history_releaseSplitLabel', '「Release - Topic」のアーティスト名'));
+  }
+
   const NATIVE_NAMES_KEY = 'artistNativeNamesV1';
   const NATIVE_NAME_RETRY_MS = 90 * 24 * 60 * 60 * 1000;
   const NATIVE_NAME_BATCH = 8;
@@ -226,13 +253,19 @@
     }
   }
 
+  // Songs whose performer is still unknown are not one artist, so they rank last.
+  function sortArtists(a, b) {
+    const release = window.CreditTarget.isReleaseChannel;
+    return release(a[0]) - release(b[0]) || sortByCountThenName(a, b);
+  }
+
   function listArtists(chCount) {
     const q = document.getElementById('azArtistFilter').value.trim().toLowerCase();
     const topicOnly = document.getElementById('azTopicOnly').checked;
     let list = [...chCount.entries()];
     if (topicOnly) list = list.filter(([k]) => window.CreditTarget.isTopicChannelName(k));
     if (q) list = list.filter(([k]) => k.toLowerCase().includes(q) || nativeNameOf(k).toLowerCase().includes(q));
-    return list.sort(sortByCountThenName);
+    return list.sort(sortArtists);
   }
 
   function renderArtists(chCount) {
@@ -706,9 +739,9 @@
     return { cancelled: false, resp };
   }
 
-  function renderPrompt(data, chCount) {
-    const topic = [...chCount.entries()]
-      .filter(([k]) => window.CreditTarget.isTopicChannelName(k))
+  function renderPrompt(data, artistCount) {
+    const topic = [...artistCount.entries()]
+      .filter(([k]) => window.CreditTarget.isTopicChannelName(k) && !window.CreditTarget.isReleaseChannel(k))
       .sort(sortByCountThenName)
       .slice(0, 40);
 
@@ -735,14 +768,10 @@
       }
       const span = maxTs - minTs;
       const cutoff = span > 0 ? maxTs - span / 3 : 0;
-      const recentCh = new Map();
-      for (const d of data) {
-        if (!d.channel || !window.CreditTarget.isTopicChannelName(d.channel)) continue;
-        const ts = d.watchedAt || d.firstWatchedAt || 0;
-        if (ts < cutoff) continue;
-        recentCh.set(d.channel, (recentCh.get(d.channel) || 0) + 1);
-      }
+      const recentCh = buildArtistCount(data.filter(d => (d.watchedAt || d.firstWatchedAt || 0) >= cutoff));
       topicRecent = [...recentCh.entries()]
+        .filter(([k]) => window.CreditTarget.isTopicChannelName(k) && !window.CreditTarget.isReleaseChannel(k))
+        .map(([k, v]) => [k, v.count])
         .sort((a, b) => b[1] - a[1])
         .slice(0, 15);
     }
@@ -1103,6 +1132,7 @@
   async function runAnalysis() {
     const data = (typeof allData !== 'undefined' && allData) ? allData : [];
     const chCount = buildChannelCount(data);
+    const artistCount = buildArtistCount(data);
     // L2: if the liked data arrives after the 3s timeout, re-render the liked
     // panel and the recommendation prompt so they reflect the full dataset.
     // Re-read allData at callback time (not the captured `data`) so a late
@@ -1111,7 +1141,7 @@
     // l1cm: both loaders get refreshLikedViews as their late callback so a slow
     // rows OR meta response re-renders the panel and prompt.
     await Promise.all([loadLikedMeta(refreshLikedViews), loadLiked(refreshLikedViews), loadNativeNames()]);
-    const topicCh = [...chCount.entries()].filter(([k]) => window.CreditTarget.isTopicChannelName(k));
+    const topicCh = [...artistCount.entries()].filter(([k]) => window.CreditTarget.isTopicChannelName(k));
     const musicPlays = topicCh.reduce((s, [, v]) => s + v.count, 0);
 
     document.getElementById('azTotal').textContent = data.length.toLocaleString(typeof historyUILanguage === 'function' ? historyUILanguage() : 'ja');
@@ -1120,17 +1150,18 @@
     document.getElementById('azMusic').textContent = musicPlays.toLocaleString(typeof historyUILanguage === 'function' ? historyUILanguage() : 'ja');
 
     renderOfficialProfileCandidates(data);
-    renderArtists(chCount);
+    renderReleaseSplit(data);
+    renderArtists(artistCount);
     renderChannels(chCount);
     renderKeywords(data, chCount);
     renderCredits(data);
     renderLikedPanel();
-    renderPrompt(data, chCount);
+    renderPrompt(data, artistCount);
 
     // Re-wire filters to current chCount
-    document.getElementById('azArtistFilter').oninput = () => renderArtists(chCount);
-    document.getElementById('azTopicOnly').onchange = () => renderArtists(chCount);
-    document.getElementById('azNativeNames').onclick = () => toggleNativeNameLookup(chCount);
+    document.getElementById('azArtistFilter').oninput = () => renderArtists(artistCount);
+    document.getElementById('azTopicOnly').onchange = () => renderArtists(artistCount);
+    document.getElementById('azNativeNames').onclick = () => toggleNativeNameLookup(artistCount);
     document.getElementById('azChannelFilter').oninput = () => renderChannels(chCount);
     document.getElementById('azCreditFilter').oninput = () => renderCredits(data);
     document.querySelectorAll('#azChannelsTable th[data-sort]').forEach(th => {
@@ -1261,6 +1292,7 @@
   const analyzeView = document.getElementById('analyzeView');
   let analyzeMode = false;
   window.addEventListener('nonrole-names-changed', () => { if (analyzeMode) runAnalysis(); });
+  window.addEventListener('history-data-loaded', () => { if (analyzeMode) runAnalysis(); });
 
   btn.addEventListener('click', () => {
     analyzeMode = !analyzeMode;
