@@ -1,5 +1,13 @@
 // Frozen original Japanese and reviewed English.
 const golden = {
+  "history_rereadCredits": [
+    "作曲者が空の曲を読み直す（$1本）",
+    "Read songs without credits again ($1)"
+  ],
+  "history_rereadCreditsLabel": [
+    "作曲者が空の曲の読み直し",
+    "Songs without credits"
+  ],
   "history_releaseSplit": [
     "Releaseの$1本を分ける",
     "Split $1 Release songs by artist"

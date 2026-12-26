@@ -4160,6 +4160,15 @@
   "history_creditsChannel": {
     "message": "Channel name"
   },
+  "history_rereadCredits": {
+    "message": "Read songs without credits again ($1)"
+  },
+  "history_rereadCreditsLabel": {
+    "message": "Songs without credits"
+  },
+  "history_rereadCreditsHint": {
+    "message": "Reads the descriptions of music-channel videos that have no composer, lyricist or arranger and have not been read with the current reader. Keep a YouTube tab open."
+  },
   "history_creditsChannelRun": {
     "message": "Refetch credits for this channel"
   },

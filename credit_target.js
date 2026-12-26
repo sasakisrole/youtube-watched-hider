@@ -43,6 +43,12 @@
   var TOPIC_SUFFIX_RE = /\s*-\s*(?:topic|トピック)\s*$/i;
   var CREDIT_ROLE_TEXT_RE = /(?:作詞(?:家|者)?|作詩|作曲(?:家|者)?|編曲(?:家|者)?|作編曲|lyrics?(?:\s+by)?|lyricists?|written\s+by|songwriters?|words\s*(?:&|and)\s*music|compos(?:e|ed\s+by|er|ers|ition)|arrang(?:e|ed\s+by|er|ers|ement))/iu;
   var DOMAIN_LIKE_RE = /(?:^|[\s([{'"<>])(?:www\.)?(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:com|net|org|jp|co|io|ly|tv|me|info|biz|app|dev)(?=$|[\s/\\:?#)\]}'"<>])/iu;
+  // An all-caps artist name such as "SAKURA BEATZ.JP", not an address.
+  var CAPS_NAME_JP_RE = /^[A-Z0-9]+(?: [A-Z0-9]+)* [A-Z0-9]+\.JP$/;
+  // Free BGM libraries that upload many composers' songs to one channel.
+  var COMPOSER_LIBRARY_RE = /^(?:OpenTracks|DOVA-SYNDROME)(?![a-z0-9])/i;
+  var MUSIC_MIN_CREDITED = 5;
+  var MUSIC_MIN_RATE = 0.3;
   // Exact whole-value placeholders only. Keep this deliberately narrow: a
   // broad vocabulary risks rejecting real artist names. A label that its
   // distributor writes into Composer/Lyricist rows is not a contributor.
@@ -435,6 +441,36 @@
       && !(record.creditsParserRevision >= RELEASE_ARTIST_REVISION) && !isCreditsSourceUnavailable(record);
   }
 
+  function isComposerLibrary(channel) {
+    return COMPOSER_LIBRARY_RE.test(channel);
+  }
+
+  // Non-Topic channels whose videos mostly carry song credits.
+  function musicChannels(records) {
+    var stats = new Map();
+    records.forEach(function (record) {
+      if (!record.channel || isTopicChannelName(record.channel)) return;
+      var stat = stats.get(record.channel) || { total: 0, credited: 0 };
+      stat.total++;
+      if (record.composer || record.lyricist || record.arranger) stat.credited++;
+      stats.set(record.channel, stat);
+    });
+    return new Set(Array.from(stats.keys()).filter(function (channel) {
+      var stat = stats.get(channel);
+      return isComposerLibrary(channel)
+        || (stat.credited >= MUSIC_MIN_CREDITED && stat.credited / stat.total >= MUSIC_MIN_RATE);
+    }));
+  }
+
+  // Songs without any credit that the current description parser has not read yet.
+  function creditRereadTargets(records, revision) {
+    var music = musicChannels(records);
+    return records.filter(function (record) {
+      return music.has(record.channel) && !record.composer && !record.lyricist && !record.arranger
+        && !(record.creditsParserRevision >= revision) && !isCreditsSourceUnavailable(record);
+    });
+  }
+
   function hasBalancedPairs(value, open, close) {
     var depth = 0;
     for (var i = 0; i < value.length; i++) {
@@ -470,7 +506,7 @@
     }
     if (/(?:https?:)?\/\//iu.test(normalized) || /(?:^|\s)www\./iu.test(normalized)) return false;
     if (/(?:^|[\s([{'"<>])(?:bit\.ly|t\.co|music\.apple\.com|youtube\.com)(?=$|[\s/\\:?#)\]}'"<>])/iu.test(normalized)) return false;
-    if (DOMAIN_LIKE_RE.test(normalized)) return false;
+    if (DOMAIN_LIKE_RE.test(normalized) && !CAPS_NAME_JP_RE.test(normalized)) return false;
     if (/^@[\p{L}\p{N}_.-]+$/u.test(normalized)) return false;
     if (/copyright\s+control|all\s+rights\s+reserved/iu.test(normalized)) return false;
     if (CREDIT_ROLE_TEXT_RE.test(normalized)) return false;
@@ -673,6 +709,9 @@
     isReleaseChannel: isReleaseChannel,
     artistChannelOf: artistChannelOf,
     needsReleaseArtist: needsReleaseArtist,
+    isComposerLibrary: isComposerLibrary,
+    musicChannels: musicChannels,
+    creditRereadTargets: creditRereadTargets,
     hasMissingCreditRole: hasMissingCreditRole,
     creditsLookedEmptyCount: creditsLookedEmptyCount,
     creditRecheckWindowMs: creditRecheckWindowMs,

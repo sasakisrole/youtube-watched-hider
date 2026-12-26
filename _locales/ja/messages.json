@@ -4160,6 +4160,15 @@
   "history_creditsChannel": {
     "message": "チャンネル名"
   },
+  "history_rereadCredits": {
+    "message": "作曲者が空の曲を読み直す（$1本）"
+  },
+  "history_rereadCreditsLabel": {
+    "message": "作曲者が空の曲の読み直し"
+  },
+  "history_rereadCreditsHint": {
+    "message": "音楽のチャンネルで作曲・作詞・編曲がどれも空の動画のうち、今の読み取り方でまだ読んでいないものの概要欄を読み直します。YouTubeのタブを開いたままにしてください。"
+  },
   "history_creditsChannelRun": {
     "message": "このチャンネルのクレジットを取り直す"
   },

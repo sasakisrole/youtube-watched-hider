@@ -2525,7 +2525,7 @@ function parseCreditsFromDescription(desc, videoTitle, channel = '') {
 }
 
 // Bump manually whenever description credit parsing is improved.
-const CREDITS_PARSER_REVISION = 3;
+const CREDITS_PARSER_REVISION = 4;
 
 async function fetchCreditsFromWatch(videoId, abortSignal, maintenance = false, fixedTabId, savedChannel = '') {
   try {

@@ -16,6 +16,7 @@ async function runCheck(name, fn) {
 }
 
 const bg = read('background.js');
+const REVISION = Number(/const CREDITS_PARSER_REVISION = (\d+);/.exec(bg)[1]);
 const parse = new Function('self', between(bg, 'function cleanCreditLine', '// Bump manually whenever') + '\nreturn parseCreditsFromDescription;')(
   { CreditTarget: CT, CreditMaintenance: require('../credit_corrections') });
 const describe = line => `Provided to YouTube by Label\n\n${line}\n\nAlbum`;
@@ -23,7 +24,6 @@ const analyzer = read('analyzer.js');
 const api = new Function('window', 'addDurationStat', 'document', 'scriptMessage', 'runFixCredits', 'sortByCountThenName',
   between(analyzer, '  function buildChannelCount(', '  const NATIVE_NAMES_KEY')
   + between(analyzer, '  // Songs whose performer', '  let artistView')
-  + between(analyzer, '  function buildChannelMusicScore', '  // Filter out junk credit names')
   + '\nfunction splitCreditField(s) { return window.CreditTarget.splitCreditField(s); }'
   + '\nreturn { buildArtistCount, buildMusicCount, renderReleaseSplit, sortArtists };');
 const run = (document, runFixCredits) => api({ CreditTarget: CT }, () => {}, document, (_key, fallback) => fallback, runFixCredits, (a, b) => b[1].count - a[1].count);
@@ -44,7 +44,7 @@ check('a song that has since moved to its own channel still gets its performer',
     { CreditTarget: CT, CreditMaintenance: require('../credit_corrections') }, async () => ({ ok: true, html }), text => JSON.parse('"' + text + '"'),
     async (op, message) => { saved.push([op, message.videoId, message.credits?.creditsRaw, message.creditsParserRevision]); return true; }, async () => {}, 1);
   await batch(['moved', 'own'], {}, false, null, null, false, ['moved']);
-  assert.deepEqual(saved, [['UPDATE_CREDITS', 'moved', 'Alice', 3], ['MARK_CREDITS_CHECKED', 'own', undefined, 3]]);
+  assert.deepEqual(saved, [['UPDATE_CREDITS', 'moved', 'Alice', REVISION], ['MARK_CREDITS_CHECKED', 'own', undefined, REVISION]]);
 });
 check('songs count under the performer, join an existing channel and fold spacing', () => {
   const count = run().buildArtistCount([
@@ -85,6 +85,39 @@ check('the button fetches only songs not read yet and hides when none remain', (
   button.onclick();
   assert.deepEqual(calls[0].slice(0, 2), [['new', 'credited'], { new: 'topic', credited: 'topic' }]);
   view.renderReleaseSplit([release('known', 'Alice')]);
+  assert.equal(button.hidden, true);
+});
+check('an all-caps name ending in .JP is saved while addresses are not', () => {
+  assert.equal(parse('フリーBGM「Song」／作（編）曲 ： SAKURA BEATZ.JP', 'Song', 'OpenTracks').composer, 'SAKURA BEATZ.JP');
+  for (const value of ['EXAMPLE.JP', 'example.jp', 'Alice example.jp', 'ALICE EXAMPLE.COM', 'ALICE WWW.EXAMPLE.JP']) assert.equal(CT.isValidCreditValue(value, ''), false, value);
+});
+check('only uncredited songs of music channels not read by this parser are read again', () => {
+  const credited = Array.from({ length: 5 }, (_, i) => ({ videoId: 'c' + i, channel: 'Band', composer: 'A' }));
+  const targets = CT.creditRereadTargets([...credited, { videoId: 'old', channel: 'Band', creditsParserRevision: 1 }, { videoId: 'never', channel: 'Band' },
+    { videoId: 'read', channel: 'Band', creditsParserRevision: 4 }, { videoId: 'gone', channel: 'Band', creditsFetchFailReason: 'no-videoDetails' },
+    { videoId: 'lyric', channel: 'Band', lyricist: 'A' }, { videoId: 'library', channel: 'OpenTracks (formerly DOVA-SYNDROME)' },
+    { videoId: 'talk', channel: 'Talk' }, { videoId: 'topic', channel: 'Band - Topic' }, { videoId: 'none' }], 4);
+  assert.deepEqual(targets.map(v => v.videoId), ['old', 'never', 'library']);
+});
+check('the reread button shows its count, starts the job and hides at zero', async () => {
+  const source = read('history.js').replace(/\r\n/g, '\n');
+  const button = { on: {}, addEventListener(type, fn) { this.on[type] = fn; } }, toggle = { on: {}, addEventListener(type, fn) { this.on[type] = fn; } };
+  const panel = { hidden: true }, jobs = [], listeners = {};
+  const allData = [{ videoId: 'x', channel: 'OpenTracks' }];
+  new Function('document', 'window', 'chrome', 'allData', 'repairPanel', 'repairToggle', 'runFixCredits', 'historyMessage',
+    between(source, 'function requestCreditsParserRevision', '// Refetch one channel') + between(source, '// Songs on music channels that', 'function sendHistoryDbRpc'))(
+    { getElementById: () => button }, { CreditTarget: CT, addEventListener: (type, fn) => { listeners[type] = fn; } },
+    { runtime: { sendMessage: (_message, reply) => reply({ success: true, revision: 4 }) } }, allData, panel, toggle, (...args) => jobs.push(args), (_key, fallback) => fallback);
+  await listeners['history-data-loaded']();
+  assert.equal(button.textContent, undefined);
+  panel.hidden = false;
+  await toggle.on.click();
+  assert.equal(button.hidden, false);
+  assert.match(button.textContent, /1本/);
+  button.on.click();
+  assert.deepEqual(jobs[0].slice(0, 2), [['x'], { x: 'general' }]);
+  allData[0].creditsParserRevision = 4;
+  await listeners['history-data-loaded']();
   assert.equal(button.hidden, true);
 });
 check('a lone performer is not offered as an unknown role', () => {

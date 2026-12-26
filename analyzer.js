@@ -144,19 +144,13 @@
     }));
   }
 
-  // Free BGM libraries that upload many composers' songs to one channel.
-  const COMPOSER_LIBRARY_RE = /^(?:OpenTracks|DOVA-SYNDROME)(?![a-z0-9])/i;
   const OFFICIAL_SUFFIX_RE = /\s+official(?:\s+youtube)?(?:\s+channel)?$/i;
-  const MUSIC_MIN_CREDITED = 5;
-  const MUSIC_MIN_RATE = 0.3;
 
   // Topic channels plus the other channels whose videos mostly carry song credits,
   // with an artist's own channel and Topic channel sharing one row.
   function buildMusicCount(data) {
     const target = window.CreditTarget;
-    const { total, credited } = buildChannelMusicScore(data);
-    const isMusic = channel => COMPOSER_LIBRARY_RE.test(channel)
-      || ((credited.get(channel) || 0) >= MUSIC_MIN_CREDITED && credited.get(channel) / total.get(channel) >= MUSIC_MIN_RATE);
+    const music = target.musicChannels(data);
     const topic = [], other = [];
     for (const d of data) {
       if (!d.channel) continue;
@@ -164,8 +158,8 @@
         const artist = target.artistChannelOf(d);
         // Unread "Release - Topic" songs keep the full name, which ranks them last.
         topic.push([d, target.isReleaseChannel(artist) ? artist : target.stripTopicChannelSuffix(artist)]);
-      } else if (isMusic(d.channel)) {
-        const composers = COMPOSER_LIBRARY_RE.test(d.channel) ? splitCreditField(d.composer) : [];
+      } else if (music.has(d.channel)) {
+        const composers = target.isComposerLibrary(d.channel) ? splitCreditField(d.composer) : [];
         const names = composers.length ? composers : [d.channel.replace(OFFICIAL_SUFFIX_RE, '')];
         for (const name of new Map(names.map(n => [artistKey(n), n])).values()) other.push([d, name]);
       }

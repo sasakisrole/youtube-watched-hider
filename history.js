@@ -1442,6 +1442,17 @@ if (fixCreditsBtn) {
   });
 }
 
+function requestCreditsParserRevision() {
+  return new Promise((resolve, reject) => {
+    chrome.runtime.sendMessage({ type: 'getCreditsParserRevision' }, response => {
+      const error = chrome.runtime.lastError;
+      if (error || !response?.success || !Number.isSafeInteger(response.revision) || response.revision < 1) {
+        reject(new Error(error?.message || 'Could not load credit parser revision'));
+      } else resolve(response.revision);
+    });
+  });
+}
+
 // Refetch one channel after a parser fix: the cool-down and the Topic/general gate do not apply.
 const fixCreditsChannelRun = document.getElementById('fixCreditsChannelRun');
 if (fixCreditsChannelRun) {
@@ -1457,14 +1468,7 @@ if (fixCreditsChannelRun) {
     }
     let revision;
     try {
-      revision = await new Promise((resolve, reject) => {
-        chrome.runtime.sendMessage({ type: 'getCreditsParserRevision' }, response => {
-          const error = chrome.runtime.lastError;
-          if (error || !response?.success || !Number.isSafeInteger(response.revision) || response.revision < 1) {
-            reject(new Error(error?.message || 'Could not load credit parser revision'));
-          } else resolve(response.revision);
-        });
-      });
+      revision = await requestCreditsParserRevision();
     } catch (error) {
       showJobMessage(historyMessage('history_creditsRevisionError', 'クレジットの読み取り版を確認できませんでした。もう一度お試しください。'), { state: 'error' });
       return;
@@ -1481,6 +1485,30 @@ if (fixCreditsChannelRun) {
     const label = `${historyMessage('history_enrich_credits_label', '概要欄からクレジット補完')} (${channelName})`;
     runFixCredits(targets, sources, label, 0, false);
   });
+}
+
+// Songs on music channels that an older description parser left without any credit.
+const rereadCreditsBtn = document.getElementById('rereadCredits');
+if (rereadCreditsBtn) {
+  let targets = [];
+  const refresh = async () => {
+    if (repairPanel.hidden) return;
+    try {
+      targets = window.CreditTarget.creditRereadTargets(allData, await requestCreditsParserRevision());
+    } catch (error) {
+      console.warn('[Credit reread] revision unavailable:', error.message);
+      targets = [];
+    }
+    rereadCreditsBtn.hidden = !targets.length;
+    rereadCreditsBtn.textContent = historyMessage('history_rereadCredits', `作曲者が空の曲を読み直す（${targets.length}本）`, [targets.length]);
+  };
+  rereadCreditsBtn.addEventListener('click', () => {
+    const ids = targets.map(v => v.videoId);
+    runFixCredits(ids, Object.fromEntries(ids.map(id => [id, 'general'])),
+      historyMessage('history_rereadCreditsLabel', '作曲者が空の曲の読み直し'));
+  });
+  window.addEventListener('history-data-loaded', refresh);
+  repairToggle.addEventListener('click', refresh);
 }
 
 function sendHistoryDbRpc(op, payload = {}) {

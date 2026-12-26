@@ -165,7 +165,8 @@ function boot(locale) {
     document: { getElementById(id) { return elements[id] ||= {
       dataset: {}, checked: false, listeners: {}, addEventListener(type, fn) { this.listeners[type] = fn; },
     }; } },
-    window: { CreditTarget: { isReleaseChannel: () => false,
+    repairPanel: { hidden: true }, repairToggle: { addEventListener() {} },
+    window: { addEventListener() {}, CreditTarget: { isReleaseChannel: () => false,
       isTopicChannelName: channel => channel.endsWith(' - Topic'),
       hasMissingCreditRole: row => !row.composer,
       isFixCreditsTarget: (row, options) => !row.composer && !(options.skipChecked && row.held),
