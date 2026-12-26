@@ -121,11 +121,16 @@
     return m;
   }
 
+  // Fold width, case and spaces so "中河 健" and "中河健" share one row.
+  function artistKey(channel) {
+    const target = window.CreditTarget;
+    return target.creditNameKey(target.stripTopicChannelSuffix(channel)).replace(/\s+/gu, '');
+  }
+
   // Like buildChannelCount, but "Release - Topic" songs count under their performer.
   function buildArtistCount(data) {
     const target = window.CreditTarget;
-    // Fold width, case and spaces so "中河 健" and "中河健" share one row.
-    const keyOf = channel => target.creditNameKey(target.stripTopicChannelSuffix(channel)).replace(/\s+/gu, '');
+    const keyOf = artistKey;
     const rows = new Map();
     for (const d of data) {
       if (target.isTopicChannelName(d.channel) && !target.isReleaseChannel(d.channel)) rows.set(keyOf(d.channel), d.channel);
@@ -135,6 +140,40 @@
       if (artist === d.channel || !artist) return d;
       const key = keyOf(artist);
       if (!rows.has(key)) rows.set(key, artist);
+      return { ...d, channel: rows.get(key) };
+    }));
+  }
+
+  // Free BGM libraries that upload many composers' songs to one channel.
+  const COMPOSER_LIBRARY_RE = /^(?:OpenTracks|DOVA-SYNDROME)(?![a-z0-9])/i;
+  const OFFICIAL_SUFFIX_RE = /\s+official(?:\s+youtube)?(?:\s+channel)?$/i;
+  const MUSIC_MIN_CREDITED = 5;
+  const MUSIC_MIN_RATE = 0.3;
+
+  // Topic channels plus the other channels whose videos mostly carry song credits,
+  // with an artist's own channel and Topic channel sharing one row.
+  function buildMusicCount(data) {
+    const target = window.CreditTarget;
+    const { total, credited } = buildChannelMusicScore(data);
+    const isMusic = channel => COMPOSER_LIBRARY_RE.test(channel)
+      || ((credited.get(channel) || 0) >= MUSIC_MIN_CREDITED && credited.get(channel) / total.get(channel) >= MUSIC_MIN_RATE);
+    const topic = [], other = [];
+    for (const d of data) {
+      if (!d.channel) continue;
+      if (target.isTopicChannelName(d.channel)) {
+        const artist = target.artistChannelOf(d);
+        // Unread "Release - Topic" songs keep the full name, which ranks them last.
+        topic.push([d, target.isReleaseChannel(artist) ? artist : target.stripTopicChannelSuffix(artist)]);
+      } else if (isMusic(d.channel)) {
+        const composers = COMPOSER_LIBRARY_RE.test(d.channel) ? splitCreditField(d.composer) : [];
+        const names = composers.length ? composers : [d.channel.replace(OFFICIAL_SUFFIX_RE, '')];
+        for (const name of new Map(names.map(n => [artistKey(n), n])).values()) other.push([d, name]);
+      }
+    }
+    const rows = new Map();
+    return buildChannelCount([...topic, ...other].map(([d, name]) => {
+      const key = target.isReleaseChannel(name) ? name : artistKey(name);
+      if (!rows.has(key)) rows.set(key, name);
       return { ...d, channel: rows.get(key) };
     }));
   }
@@ -200,12 +239,12 @@
     for (let i = 0; i < seconds && !run.stopped; i++) await new Promise(resolve => setTimeout(resolve, 1000));
   }
 
-  async function toggleNativeNameLookup(chCount) {
+  async function toggleNativeNameLookup(counts) {
     if (nativeNameRun) { nativeNameRun.stopped = true; return; }
     const run = nativeNameRun = { stopped: false };
     const button = document.getElementById('azNativeNames');
     const status = document.getElementById('azNativeNamesStatus');
-    const pending = pendingNativeNames(listArtists(chCount).slice(0, ARTIST_ROW_LIMIT).map(([name]) => name), Date.now());
+    const pending = pendingNativeNames(listArtists(counts).slice(0, ARTIST_ROW_LIMIT).map(([name]) => name), Date.now());
     button.textContent = scriptMessage('history_nativeNamesStop', '中止');
     const queue = [];
     for (let i = 0; i < pending.length; i += NATIVE_NAME_BATCH) queue.push(pending.slice(i, i + NATIVE_NAME_BATCH));
@@ -238,7 +277,7 @@
         }
         await chrome.storage.local.set({ [NATIVE_NAMES_KEY]: Object.fromEntries(nativeNames) });
         done += batch.length;
-        renderArtists(chCount);
+        renderArtists(counts);
       }
       status.textContent = run.stopped && done < pending.length
         ? scriptMessage('history_nativeNamesStopped', `中止しました（${done} / ${pending.length}）。もう一度押すと続きから調べます`, [done, pending.length])
@@ -259,18 +298,19 @@
     return release(a[0]) - release(b[0]) || sortByCountThenName(a, b);
   }
 
-  function listArtists(chCount) {
+  let artistView = 'topic';
+
+  function listArtists(counts) {
     const q = document.getElementById('azArtistFilter').value.trim().toLowerCase();
-    const topicOnly = document.getElementById('azTopicOnly').checked;
-    let list = [...chCount.entries()];
-    if (topicOnly) list = list.filter(([k]) => window.CreditTarget.isTopicChannelName(k));
+    let list = [...(artistView === 'music' ? counts.music : counts.all).entries()];
+    if (artistView === 'topic') list = list.filter(([k]) => window.CreditTarget.isTopicChannelName(k));
     if (q) list = list.filter(([k]) => k.toLowerCase().includes(q) || nativeNameOf(k).toLowerCase().includes(q));
     return list.sort(sortArtists);
   }
 
-  function renderArtists(chCount) {
+  function renderArtists(counts) {
     const tbody = document.querySelector('#azArtistsTable tbody');
-    const list = listArtists(chCount);
+    const list = listArtists(counts);
     document.getElementById('azArtistsTable').classList.toggle('no-native-names',
       ![...nativeNames.values()].some(entry => entry.name));
 
@@ -1151,7 +1191,8 @@
 
     renderOfficialProfileCandidates(data);
     renderReleaseSplit(data);
-    renderArtists(artistCount);
+    const artistCounts = { all: artistCount, music: buildMusicCount(data) };
+    renderArtists(artistCounts);
     renderChannels(chCount);
     renderKeywords(data, chCount);
     renderCredits(data);
@@ -1159,9 +1200,19 @@
     renderPrompt(data, artistCount);
 
     // Re-wire filters to current chCount
-    document.getElementById('azArtistFilter').oninput = () => renderArtists(artistCount);
-    document.getElementById('azTopicOnly').onchange = () => renderArtists(artistCount);
-    document.getElementById('azNativeNames').onclick = () => toggleNativeNameLookup(artistCount);
+    document.getElementById('azArtistFilter').oninput = () => renderArtists(artistCounts);
+    const viewButtons = document.querySelectorAll('#azArtistView [data-view]');
+    viewButtons.forEach(button => {
+      button.onclick = () => {
+        artistView = button.dataset.view;
+        viewButtons.forEach(b => {
+          b.classList.toggle('active', b === button);
+          b.setAttribute('aria-pressed', String(b === button));
+        });
+        renderArtists(artistCounts);
+      };
+    });
+    document.getElementById('azNativeNames').onclick = () => toggleNativeNameLookup(artistCounts);
     document.getElementById('azChannelFilter').oninput = () => renderChannels(chCount);
     document.getElementById('azCreditFilter').oninput = () => renderCredits(data);
     document.querySelectorAll('#azChannelsTable th[data-sort]').forEach(th => {

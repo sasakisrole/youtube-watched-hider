@@ -27,7 +27,7 @@ function view({ rows, stored = {}, respond, onWait }) {
   const source = read('analyzer.js');
   const block = between(source, '  const NATIVE_NAMES_KEY', '  let currentChannelSort');
   const el = () => ({ value: '', checked: true, textContent: '', rows: [], hidden: null });
-  const els = { azArtistFilter: el(), azTopicOnly: el(), azNativeNames: el(), azNativeNamesStatus: el(),
+  const els = { azArtistFilter: el(), azNativeNames: el(), azNativeNamesStatus: el(),
     azArtistsTable: { classList: { toggle: (_name, on) => { els.hidden = on; } } } };
   const sent = [];
   const chrome = {
@@ -42,7 +42,7 @@ function view({ rows, stored = {}, respond, onWait }) {
     { CreditTarget }, document, chrome, (tr, value) => { tr.cells.push(String(value)); return {}; }, () => {},
     (a, b) => b[1].count - a[1].count, (_key, fallback) => fallback,
     (fn, ms) => { waits.push(ms); statuses.push(els.azNativeNamesStatus.textContent); onWait?.(waits.length); setImmediate(fn); });
-  const count = new Map(rows.map(([name, n]) => [name, { count: n }]));
+  const count = { all: new Map(rows.map(([name, n]) => [name, { count: n }])) };
   return { api, els, sent, stored, count, waits, statuses, table: () => tbody.rows.map(cells => cells.slice(1, 4)) };
 }
 

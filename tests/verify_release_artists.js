@@ -22,8 +22,10 @@ const describe = line => `Provided to YouTube by Label\n\n${line}\n\nAlbum`;
 const analyzer = read('analyzer.js');
 const api = new Function('window', 'addDurationStat', 'document', 'scriptMessage', 'runFixCredits', 'sortByCountThenName',
   between(analyzer, '  function buildChannelCount(', '  const NATIVE_NAMES_KEY')
-  + between(analyzer, '  // Songs whose performer', '  function listArtists(')
-  + '\nreturn { buildArtistCount, renderReleaseSplit, sortArtists };');
+  + between(analyzer, '  // Songs whose performer', '  let artistView')
+  + between(analyzer, '  function buildChannelMusicScore', '  // Filter out junk credit names')
+  + '\nfunction splitCreditField(s) { return window.CreditTarget.splitCreditField(s); }'
+  + '\nreturn { buildArtistCount, buildMusicCount, renderReleaseSplit, sortArtists };');
 const run = (document, runFixCredits) => api({ CreditTarget: CT }, () => {}, document, (_key, fallback) => fallback, runFixCredits, (a, b) => b[1].count - a[1].count);
 const release = (videoId, creditsRaw, extra) => ({ videoId, channel: 'Release - Topic', creditsRaw, ...extra });
 
@@ -51,6 +53,22 @@ check('songs count under the performer, join an existing channel and fold spacin
   ]);
   assert.deepEqual([...count].map(([name, stat]) => [name, stat.count]), [
     ['MAYA AKAI - Topic', 2], ['中河 健 - Topic', 2], ['Release - Topic', 1], ['Release Party - Topic', 1], ['Some Vlog', 1]]);
+});
+check('the music view adds credited channels and merges them with Topic', () => {
+  const many = (n, row) => Array.from({ length: n }, () => row);
+  const count = run().buildMusicCount([
+    { channel: 'Toby Fox - Topic' }, ...many(5, { channel: 'Toby Fox', composer: 'Toby Fox' }),
+    ...many(6, { channel: 'Camellia Official', composer: 'Camellia' }), { channel: 'かめりあ - Topic' },
+    ...many(3, { channel: 'Trio', composer: 'A' }), ...many(2, { channel: 'Trio', arranger: 'B' }), ...many(10, { channel: 'Trio' }),
+    ...many(5, { channel: 'Talk', composer: 'A' }), ...many(12, { channel: 'Talk' }),
+    ...many(4, { channel: 'Few', composer: 'A' }),
+    release('a', 'Alice'), release('b', ''),
+    { channel: 'OpenTracks (formerly DOVA-SYNDROME)', composer: 'Alice' }, { channel: 'DOVA-SYNDROME YouTube Official', composer: '風可＆葉羽' },
+    { channel: 'OpenTracks (formerly DOVA-SYNDROME)' }, { channel: 'OpenTracksuit', composer: 'A' }, { title: 'no channel' },
+  ]);
+  assert.deepEqual(Object.fromEntries([...count].map(([name, stat]) => [name, stat.count])), {
+    'Toby Fox': 6, 'Camellia': 6, 'かめりあ': 1, 'Trio': 15, 'Alice': 2, 'Release - Topic': 1,
+    '風可': 1, '葉羽': 1, 'OpenTracks (formerly DOVA-SYNDROME)': 1 });
 });
 check('songs without a known performer rank last', () => {
   const rows = [['Release - Topic', { count: 900 }], ['A - Topic', { count: 1 }], ['B - Topic', { count: 2 }]];
