@@ -3,6 +3,25 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.76.0",
+    "date": "2026-12-26",
+    "summary": "",
+    "points": [
+      "「傾向を分析」のアーティスト一覧を「Topic」「音楽」「すべて」で切り替えられます。「音楽」では、作曲者などの情報が付いた動画が多いチャンネルも数え、同じ名前の公式チャンネルとTopicを1行にまとめます。OpenTracks（旧DOVA-SYNDROME）の曲は作曲者ごとに数えます。",
+      "YouTubeが「Release - Topic」にまとめている曲を、本当のアーティストごとに数えられます。一覧の「Releaseの◯本を分ける」を押すと、概要欄からアーティスト名を読みます。",
+      "「データ修復」に「作曲者が空の曲を読み直す」を付けました。音楽のチャンネルで作曲・作詞・編曲がどれも空の動画だけを読み直します。",
+      "「SAKURA BEATZ.JP」のように「.JP」で終わる名前と、コラボのお知らせの下に書かれた作曲者を読み取れるようにしました。",
+      "「日本語名を調べる」は、「すべて」を表示しているときも音楽の名前だけを調べます。"
+    ],
+    "en": [
+      "The artist list in the analysis view switches between Topic, Music and All. Music also counts channels whose videos mostly carry song credits, puts an official channel and a Topic channel with the same name on one row, and counts OpenTracks (formerly DOVA-SYNDROME) songs under their composers.",
+      "Songs that YouTube files under \"Release - Topic\" can be counted under their actual artists. Press \"Split Release songs by artist\" in the list to read the artist names from the descriptions.",
+      "Data repair has a new button that reads songs without credits again. It covers only music-channel videos with no composer, lyricist or arranger.",
+      "Names ending in \".JP\", such as SAKURA BEATZ.JP, and composers listed below a collaboration notice are now read.",
+      "\"Find Japanese names\" looks up music names only, even while All is shown."
+    ]
+  },
+  {
     "version": "1.75.2",
     "date": "2026-12-26",
     "summary": "",

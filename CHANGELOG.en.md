@@ -1,5 +1,13 @@
 # Changelog (English)
 
+## v1.76.0 (2026-12-26)
+
+- The artist list in the analysis view switches between Topic, Music and All. Music also counts channels whose videos mostly carry song credits, puts an official channel and a Topic channel with the same name on one row, and counts OpenTracks (formerly DOVA-SYNDROME) songs under their composers.
+- Songs that YouTube files under "Release - Topic" can be counted under their actual artists. Press "Split Release songs by artist" in the list to read the artist names from the descriptions.
+- Data repair has a new button that reads songs without credits again. It covers only music-channel videos with no composer, lyricist or arranger.
+- Names ending in ".JP", such as SAKURA BEATZ.JP, and composers listed below a collaboration notice are now read.
+- "Find Japanese names" looks up music names only, even while All is shown.
+
 ## v1.75.2 (2026-12-26)
 
 - "Find Japanese names" no longer stops with "Failed to fetch" when MusicBrainz is busy. It waits and continues by itself, and you can press Stop while it waits.
