@@ -124,7 +124,8 @@
   const NATIVE_NAMES_KEY = 'artistNativeNamesV1';
   const NATIVE_NAME_RETRY_MS = 90 * 24 * 60 * 60 * 1000;
   const NATIVE_NAME_BATCH = 8;
-  const NATIVE_NAME_MAX_FAILURES = 5;
+  const NATIVE_NAME_MAX_FAILURES = 12;
+  const NATIVE_NAME_MAX_WAIT_SEC = 180;
   const ARTIST_ROW_LIMIT = 300;
   // Artist name without " - Topic" -> { name, checkedAt }; name is '' when none was found.
   let nativeNames = new Map();
@@ -167,6 +168,11 @@
     });
   }
 
+  async function waitNativeNameRetry(run, failures) {
+    const seconds = Math.min(NATIVE_NAME_MAX_WAIT_SEC, 5 * Math.pow(2, failures - 1));
+    for (let i = 0; i < seconds && !run.stopped; i++) await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+
   async function toggleNativeNameLookup(chCount) {
     if (nativeNameRun) { nativeNameRun.stopped = true; return; }
     const run = nativeNameRun = { stopped: false };
@@ -186,9 +192,12 @@
           names = await requestNativeNames(batch);
           failures = 0;
         } catch (error) {
-          // MusicBrainz often answers "busy"; try the other names before this batch again.
+          // MusicBrainz often answers "busy", and after several such replies Chrome itself
+          // blocks the extension's requests ("Failed to fetch") for a while; only waiting helps.
           if (++failures >= NATIVE_NAME_MAX_FAILURES) throw error;
           queue.push(batch);
+          status.textContent = scriptMessage('history_nativeNamesWaiting', `混雑のため待機中（${done} / ${pending.length}）。開いたままにすると自動で続きます`, [done, pending.length]);
+          await waitNativeNameRetry(run, failures);
           continue;
         }
         if (!names) {

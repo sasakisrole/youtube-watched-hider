@@ -2250,6 +2250,9 @@
   "history_nativeNamesProgress": {
     "message": "Looking up $1 / $2"
   },
+  "history_nativeNamesWaiting": {
+    "message": "MusicBrainz is busy; waiting ($1 / $2). Keep this page open and it continues automatically."
+  },
   "history_nativeNamesStopped": {
     "message": "Stopped ($1 / $2). Press again to continue."
   },

@@ -1,5 +1,9 @@
 # Changelog (English)
 
+## v1.75.2 (2026-12-26)
+
+- "Find Japanese names" no longer stops with "Failed to fetch" when MusicBrainz is busy. It waits and continues by itself, and you can press Stop while it waits.
+
 ## v1.75.1 (2026-12-26)
 
 - When several artists share a reading, the Japanese name is now shown if MusicBrainz ranks one of them far above the others (for example Ryo Fukui).

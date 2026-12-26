@@ -2250,6 +2250,9 @@
   "history_nativeNamesProgress": {
     "message": "照会中 $1 / $2"
   },
+  "history_nativeNamesWaiting": {
+    "message": "混雑のため待機中（$1 / $2）。開いたままにすると自動で続きます"
+  },
   "history_nativeNamesStopped": {
     "message": "中止しました（$1 / $2）。もう一度押すと続きから調べます"
   },

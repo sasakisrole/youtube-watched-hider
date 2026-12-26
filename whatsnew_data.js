@@ -3,6 +3,17 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.75.2",
+    "date": "2026-12-26",
+    "summary": "",
+    "points": [
+      "「日本語名を調べる」が、MusicBrainzの混雑時に「Failed to fetch」で止まっていたのを直しました。間を空けて自動で続きを調べます。待っている間も「中止」を押せます。"
+    ],
+    "en": [
+      "\"Find Japanese names\" no longer stops with \"Failed to fetch\" when MusicBrainz is busy. It waits and continues by itself, and you can press Stop while it waits."
+    ]
+  },
+  {
     "version": "1.75.1",
     "date": "2026-12-26",
     "summary": "",

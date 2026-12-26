@@ -22,7 +22,8 @@ function backend(mbGet) {
 const mizuki = { id: '1', name: '水樹奈々', 'sort-name': 'Mizuki, Nana' };
 const kanno = { id: '2', name: '菅野よう子', 'sort-name': 'Kanno, Yōko' };
 
-function view({ rows, stored = {}, respond }) {
+function view({ rows, stored = {}, respond, onWait }) {
+  const waits = [], statuses = [];
   const source = read('analyzer.js');
   const block = between(source, '  const NATIVE_NAMES_KEY', '  let currentChannelSort');
   const el = () => ({ value: '', checked: true, textContent: '', rows: [], hidden: null });
@@ -36,12 +37,13 @@ function view({ rows, stored = {}, respond }) {
   const tbody = { set textContent(_v) { this.rows = []; }, rows: [], appendChild(frag) { this.rows = frag.rows; } };
   const document = { getElementById: id => els[id], querySelector: () => tbody,
     createDocumentFragment: () => ({ rows: [], appendChild(tr) { this.rows.push(tr.cells); } }), createElement: () => ({ cells: [] }) };
-  const api = new Function('window', 'document', 'chrome', 'appendCell', 'appendLink', 'sortByCountThenName', 'historyMessage',
+  const api = new Function('window', 'document', 'chrome', 'appendCell', 'appendLink', 'sortByCountThenName', 'historyMessage', 'setTimeout',
     block + '\nreturn { renderArtists, loadNativeNames, toggleNativeNameLookup };')(
     { CreditTarget }, document, chrome, (tr, value) => { tr.cells.push(String(value)); return {}; }, () => {},
-    (a, b) => b[1].count - a[1].count, (_key, fallback) => fallback);
+    (a, b) => b[1].count - a[1].count, (_key, fallback) => fallback,
+    (fn, ms) => { waits.push(ms); statuses.push(els.azNativeNamesStatus.textContent); onWait?.(waits.length); setImmediate(fn); });
   const count = new Map(rows.map(([name, n]) => [name, { count: n }]));
-  return { api, els, sent, stored, count, table: () => tbody.rows.map(cells => cells.slice(1, 4)) };
+  return { api, els, sent, stored, count, waits, statuses, table: () => tbody.rows.map(cells => cells.slice(1, 4)) };
 }
 
 (async () => {
@@ -97,9 +99,19 @@ function view({ rows, stored = {}, respond }) {
     await v.api.toggleNativeNameLookup(v.count);
     assert.deepEqual(v.sent.slice(2), [['Nana Mizuki'], ['Toby Fox']]);
     assert.equal(v.table()[0][1], '水樹奈々');
+    assert.equal(v.waits.length, 5, 'waits 5 seconds after the first failure');
+    assert.match(v.statuses[0], /待機中/);
+    const recovers = view({ rows, respond: (names, n) => n <= 8 ? { success: false, error: 'Failed to fetch' } : answer(names) });
+    await recovers.api.toggleNativeNameLookup(recovers.count);
+    assert.equal(recovers.table()[0][1], '水樹奈々', 'continues by itself after Chrome lifts its block');
+    assert.equal(recovers.waits.length, 5 + 10 + 20 + 40 + 80 + 160 + 180 + 180);
+    const stopping = view({ rows, respond: () => ({ success: false, error: 'HTTP 503' }), onWait: n => { if (n === 2) stopping.api.toggleNativeNameLookup(stopping.count); } });
+    await stopping.api.toggleNativeNameLookup(stopping.count);
+    assert.equal(stopping.waits.length, 2, 'stop works while waiting');
+    assert.match(stopping.els.azNativeNamesStatus.textContent, /中止しました/);
     const down = view({ rows, respond: () => ({ success: false, error: 'HTTP 503' }) });
     await down.api.toggleNativeNameLookup(down.count);
-    assert.equal(down.sent.length, 5);
+    assert.equal(down.sent.length, 12);
     assert.deepEqual(down.stored, {}, 'a failure is not saved as "none found"');
     assert.match(down.els.azNativeNamesStatus.textContent, /503/);
   });

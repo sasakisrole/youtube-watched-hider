@@ -12,6 +12,10 @@ const golden = {
     "照会中 $1 / $2",
     "Looking up $1 / $2"
   ],
+  "history_nativeNamesWaiting": [
+    "混雑のため待機中（$1 / $2）。開いたままにすると自動で続きます",
+    "MusicBrainz is busy; waiting ($1 / $2). Keep this page open and it continues automatically."
+  ],
   "history_nativeNamesStopped": [
     "中止しました（$1 / $2）。もう一度押すと続きから調べます",
     "Stopped ($1 / $2). Press again to continue."
