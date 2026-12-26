@@ -9,8 +9,10 @@ const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
 const between = (source, from, to) => source.slice(source.indexOf(from), source.indexOf(to));
 
 let passed = 0, failed = 0;
-function check(name, fn) {
-  try { fn(); passed++; console.log('PASS ' + name); } catch (error) { failed++; console.error('FAIL ' + name + '\n' + error.stack); }
+const checks = [];
+function check(name, fn) { checks.push([name, fn]); }
+async function runCheck(name, fn) {
+  try { await fn(); passed++; console.log('PASS ' + name); } catch (error) { failed++; console.error('FAIL ' + name + '\n' + error.stack); }
 }
 
 const bg = read('background.js');
@@ -31,6 +33,17 @@ check('a lone performer is saved for Release songs only', () => {
   assert.equal(parse(describe('Song · Alice · Bob'), 'Song', 'Release - Topic').creditsRaw, 'Alice · Bob');
   assert.equal(parse('no such line', 'Song', 'Release - Topic').creditsRaw, '');
 });
+check('a song that has since moved to its own channel still gets its performer', async () => {
+  const html = 'ytInitialPlayerResponse "videoDetails":' + JSON.stringify({ videoId: 'v', title: 'Song', shortDescription: describe('Song · Alice'), author: 'Alice - Topic' });
+  const load = between(bg, 'function cleanCreditLine', '// One-time pass to clean URL/Twitter pollution') + between(bg, 'async function fixCreditsBatch', 'function registerJobPort').replace(/\/\/[^\n]*$/u, '');
+  const saved = [];
+  const batch = new Function('self', 'fetchWatchHtmlQueued', 'decodeJsonStringLiteral', 'sendToOffscreenDb', 'runCreditsCleanupOnce', 'WATCH_HTML_CONCURRENCY',
+    load.slice(0, load.indexOf('\n}\n', load.indexOf('async function fixCreditsBatch')) + 3) + '\nreturn fixCreditsBatch;')(
+    { CreditTarget: CT, CreditMaintenance: require('../credit_corrections') }, async () => ({ ok: true, html }), text => JSON.parse('"' + text + '"'),
+    async (op, message) => { saved.push([op, message.videoId, message.credits?.creditsRaw, message.creditsParserRevision]); return true; }, async () => {}, 1);
+  await batch(['moved', 'own'], {}, false, null, null, false, ['moved']);
+  assert.deepEqual(saved, [['UPDATE_CREDITS', 'moved', 'Alice', 3], ['MARK_CREDITS_CHECKED', 'own', undefined, 3]]);
+});
 check('songs count under the performer, join an existing channel and fold spacing', () => {
   const count = run().buildArtistCount([
     { channel: 'MAYA AKAI - Topic' }, release('a', 'Maya Akai'), release('b', '中河 健 · Label'), release('c', '中河健'),
@@ -47,7 +60,7 @@ check('the button fetches only songs not read yet and hides when none remain', (
   const button = {}, calls = [];
   const view = run({ getElementById: () => button }, (...args) => calls.push(args));
   view.renderReleaseSplit([release('new', ''), release('credited', '', { composer: 'X', lyricist: 'X', arranger: 'X', creditsParserRevision: 1 }),
-    release('known', 'Alice'), release('read', '', { creditsParserRevision: 2 }), release('gone', '', { creditsFetchFailReason: 'no-videoDetails' }),
+    release('known', 'Alice'), release('read', '', { creditsParserRevision: 3 }), release('gone', '', { creditsFetchFailReason: 'no-videoDetails' }),
     { videoId: 'other', channel: 'A - Topic' }]);
   assert.equal(button.hidden, false);
   assert.match(button.textContent, /2本/);
@@ -60,5 +73,8 @@ check('a lone performer is not offered as an unknown role', () => {
   assert.equal(CT.rawCreditKind('Alice', release('a', 'Alice')), 'performer');
   assert.equal(CT.rawCreditKind('Alice', release('a', 'Alice · Bob')), 'unknown');
 });
-console.log(`RESULT: ${passed} passed / ${failed} failed / 0 skipped`);
-process.exitCode = failed ? 1 : 0;
+(async () => {
+  for (const [name, fn] of checks) await runCheck(name, fn);
+  console.log(`RESULT: ${passed} passed / ${failed} failed / 0 skipped`);
+  process.exitCode = failed ? 1 : 0;
+})();

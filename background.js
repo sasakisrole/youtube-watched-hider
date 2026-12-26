@@ -2525,9 +2525,9 @@ function parseCreditsFromDescription(desc, videoTitle, channel = '') {
 }
 
 // Bump manually whenever description credit parsing is improved.
-const CREDITS_PARSER_REVISION = 2;
+const CREDITS_PARSER_REVISION = 3;
 
-async function fetchCreditsFromWatch(videoId, abortSignal, maintenance = false, fixedTabId) {
+async function fetchCreditsFromWatch(videoId, abortSignal, maintenance = false, fixedTabId, savedChannel = '') {
   try {
     // Route through a YouTube tab so the request carries user cookies and
     // avoids the google.com/sorry bot challenge.
@@ -2557,7 +2557,8 @@ async function fetchCreditsFromWatch(videoId, abortSignal, maintenance = false, 
       return { videoId, ok: true, title, artist, participants: extractParticipantCredits(desc, title),
         maintenance: self.CreditMaintenance.analyze(desc, title, extractCreditSegments, cleanCreditLine, self.CreditTarget) };
     }
-    const credits = parseCreditsFromDescription(desc, title, artist);
+    // A song saved under "Release - Topic" may since have moved to its artist's own channel.
+    const credits = parseCreditsFromDescription(desc, title, savedChannel || artist);
     const hasAny = credits.composer || credits.lyricist || credits.arranger || credits.creditsRaw || credits.participants?.length;
     if (!hasAny) return { videoId, ok: true, credits, creditsParserRevision: CREDITS_PARSER_REVISION, hasAny: false, reason: 'no-credits', title, artist };
     return { videoId, ok: true, credits, creditsParserRevision: CREDITS_PARSER_REVISION, hasAny: true, title, artist };
@@ -2693,7 +2694,8 @@ async function fixDurationsBatch(videoIds, onProgress, abortSignal) {
   return { success: true, updated, live, fetchFailed, failReasons, total: videoIds.length, processed, aborted, autoStopped };
 }
 
-async function fixCreditsBatch(videoIds, sources, force, onProgress, abortSignal, participantsOnly = false) {
+async function fixCreditsBatch(videoIds, sources, force, onProgress, abortSignal, participantsOnly = false, releaseIds = []) {
+  const savedAsRelease = new Set(releaseIds);
   if (!videoIds.length) return { success: true, updated: 0, noCredits: 0, fetchFailed: 0, total: 0 };
 
   // Best-effort: clean polluted records once before this batch starts.
@@ -2717,7 +2719,7 @@ async function fixCreditsBatch(videoIds, sources, force, onProgress, abortSignal
       if (abortSignal && abortSignal.aborted) return;
       if (autoStopped) return;
       const vid = videoIds[idx++];
-      const result = await fetchCreditsFromWatch(vid, abortSignal);
+      const result = await fetchCreditsFromWatch(vid, abortSignal, false, undefined, savedAsRelease.has(vid) ? 'Release - Topic' : '');
       if (participantsOnly && result.ok) {
         result.credits = { participants: result.credits?.participants || [] };
         result.hasAny = result.credits.participants.length > 0;
@@ -2878,7 +2880,7 @@ registerJobPort({
     abortable: true,
   }),
   run: (msg, onProgress, abortSignal) => fixCreditsBatch(
-    msg.videoIds || [], msg.sources || {}, !!msg.force, onProgress, abortSignal, !!msg.participantsOnly),
+    msg.videoIds || [], msg.sources || {}, !!msg.force, onProgress, abortSignal, !!msg.participantsOnly, msg.releaseIds || []),
   progressPatch: (progress) => ({
     total: progress.total,
     processed: progress.processed,

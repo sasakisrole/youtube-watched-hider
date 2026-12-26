@@ -1364,7 +1364,9 @@ function runFixCredits(videoIds, sources, label, heldBack, participantsOnly = fa
       finish();
     }
   });
-  port.postMessage({ type: 'START', videoIds, sources, force: false, participantsOnly });
+  const ids = new Set(videoIds);
+  const releaseIds = allData.filter(v => ids.has(v.videoId) && window.CreditTarget.isReleaseChannel(v.channel)).map(v => v.videoId);
+  port.postMessage({ type: 'START', videoIds, sources, force: false, participantsOnly, releaseIds });
 }
 
 // Refresh suggestions on focus so imports and reloads are reflected.
