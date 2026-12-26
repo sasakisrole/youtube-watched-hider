@@ -22,7 +22,7 @@ function backend(mbGet) {
 const mizuki = { id: '1', name: '水樹奈々', 'sort-name': 'Mizuki, Nana' };
 const kanno = { id: '2', name: '菅野よう子', 'sort-name': 'Kanno, Yōko' };
 
-function view({ rows, stored = {}, respond, onWait }) {
+function view({ rows, music = [], show = 'topic', stored = {}, respond, onWait }) {
   const waits = [], statuses = [];
   const source = read('analyzer.js');
   const block = between(source, '  const NATIVE_NAMES_KEY', '  let currentChannelSort');
@@ -38,11 +38,12 @@ function view({ rows, stored = {}, respond, onWait }) {
   const document = { getElementById: id => els[id], querySelector: () => tbody,
     createDocumentFragment: () => ({ rows: [], appendChild(tr) { this.rows.push(tr.cells); } }), createElement: () => ({ cells: [] }) };
   const api = new Function('window', 'document', 'chrome', 'appendCell', 'appendLink', 'sortByCountThenName', 'historyMessage', 'setTimeout',
-    block + '\nreturn { renderArtists, loadNativeNames, toggleNativeNameLookup };')(
+    block + `\nartistView = '${show}';` + '\nreturn { renderArtists, loadNativeNames, toggleNativeNameLookup };')(
     { CreditTarget }, document, chrome, (tr, value) => { tr.cells.push(String(value)); return {}; }, () => {},
     (a, b) => b[1].count - a[1].count, (_key, fallback) => fallback,
     (fn, ms) => { waits.push(ms); statuses.push(els.azNativeNamesStatus.textContent); onWait?.(waits.length); setImmediate(fn); });
-  const count = { all: new Map(rows.map(([name, n]) => [name, { count: n }])) };
+  const toMap = list => new Map(list.map(([name, n]) => [name, { count: n }]));
+  const count = { all: toMap(rows), music: toMap(music) };
   return { api, els, sent, stored, count, waits, statuses, table: () => tbody.rows.map(cells => cells.slice(1, 4)) };
 }
 
@@ -64,6 +65,13 @@ function view({ rows, stored = {}, respond, onWait }) {
     assert.equal(pickMbNativeName('Ryo Fukui', fukui(99, 65)), '福居良');
     assert.equal(pickMbNativeName('Ryo Fukui', fukui(80, 65)), '');
     assert.equal(pickMbNativeName('Ryo Fukui', [...fukui(99, 65), { name: 'Ryo Fukui', 'sort-name': 'Fukui, Ryo', score: 40 }]), '');
+  });
+  await check('the All view looks up music names only', async () => {
+    const rows = [['78 moco', 9], ['Nana Mizuki - Topic', 5], ['Toby Fox', 3]], music = [['Nana Mizuki', 5], ['Toby Fox', 3]];
+    const v = view({ rows, music, show: 'all', respond: names => ({ success: true, names: Object.fromEntries(names.map(n => [n, n === 'Nana Mizuki' ? '水樹奈々' : ''])) }) });
+    await v.api.toggleNativeNameLookup(v.count);
+    assert.deepEqual(v.sent, [['Nana Mizuki', 'Toby Fox']]);
+    assert.deepEqual(v.table().map(row => row.slice(0, 2)), [['78 moco', ''], ['Nana Mizuki - Topic', '水樹奈々'], ['Toby Fox', '']]);
   });
   await check('names share one request and a truncated result decides nothing', async () => {
     const queries = [];

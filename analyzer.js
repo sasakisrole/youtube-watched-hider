@@ -238,7 +238,8 @@
     const run = nativeNameRun = { stopped: false };
     const button = document.getElementById('azNativeNames');
     const status = document.getElementById('azNativeNamesStatus');
-    const pending = pendingNativeNames(listArtists(counts).slice(0, ARTIST_ROW_LIMIT).map(([name]) => name), Date.now());
+    // Talk and gaming channels in the All view have no artist name to look up.
+    const pending = pendingNativeNames(listArtists(counts, artistView === 'all' ? 'music' : artistView).slice(0, ARTIST_ROW_LIMIT).map(([name]) => name), Date.now());
     button.textContent = scriptMessage('history_nativeNamesStop', '中止');
     const queue = [];
     for (let i = 0; i < pending.length; i += NATIVE_NAME_BATCH) queue.push(pending.slice(i, i + NATIVE_NAME_BATCH));
@@ -294,10 +295,10 @@
 
   let artistView = 'topic';
 
-  function listArtists(counts) {
+  function listArtists(counts, view = artistView) {
     const q = document.getElementById('azArtistFilter').value.trim().toLowerCase();
-    let list = [...(artistView === 'music' ? counts.music : counts.all).entries()];
-    if (artistView === 'topic') list = list.filter(([k]) => window.CreditTarget.isTopicChannelName(k));
+    let list = [...(view === 'music' ? counts.music : counts.all).entries()];
+    if (view === 'topic') list = list.filter(([k]) => window.CreditTarget.isTopicChannelName(k));
     if (q) list = list.filter(([k]) => k.toLowerCase().includes(q) || nativeNameOf(k).toLowerCase().includes(q));
     return list.sort(sortArtists);
   }
