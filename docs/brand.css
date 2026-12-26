@@ -62,6 +62,7 @@ p{ text-wrap:pretty }
 .faq,.data-list{margin:0}
 .faq>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:.35rem 3rem;padding-block:1.35rem;border-top:1px solid var(--border)}
 .faq>div:last-child{padding-bottom:0}
+.faq-body{display:grid;gap:1.25rem;justify-items:start}.faq-body .faq{width:100%}
 .faq dt,.data-list dt{font-weight:700;color:var(--text)}
 .faq dd,.data-list dd{margin:0;max-width:42em;color:var(--muted)}
 .data-list{display:grid;gap:1.5rem}

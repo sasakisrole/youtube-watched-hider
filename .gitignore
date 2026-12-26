@@ -74,6 +74,7 @@ backup_diff_metrics.json
 !/docs/index.html
 !/docs/privacy.html
 !/docs/guide.html
+!/docs/faq.html
 !/docs/site.css
 !/docs/icon128.png
 !/docs/brand.css
@@ -113,4 +114,5 @@ yt-recommend-*.html
 !/docs/en/assets/guide-popup.webp
 !/docs/en/assets/popup.png
 !/docs/en/guide.html
+!/docs/en/faq.html
 !/docs/en/index.html

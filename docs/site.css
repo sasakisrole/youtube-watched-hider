@@ -272,3 +272,18 @@ html:lang(en) .hero h1{font-size:clamp(2.2rem,4.1vw,3.65rem);line-height:1.18;le
 .privacy-main a{color:var(--accent);overflow-wrap:anywhere}
 .privacy-main nav a{display:inline-flex;align-items:center;min-height:44px}
 @media(max-width:700px){.brand-wrap{width:calc(100% - 2.25rem)}.brand-header{padding-block:1rem;gap:.75rem}.brand-header .brand-long{display:none}.brand-header .wordmark{font-size:1.6rem}.brand-header .brand img{width:1.875rem;height:1.875rem}.brand-header .brand{gap:.4rem}.brand-header nav{gap:1rem}.brand-header nav a{font-size:.8125rem}.brand-header .header-install{display:none}.brand-footer .footer-top{flex-direction:column;align-items:flex-start}}
+/* FAQ pages */
+.faq-toc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem 2.5rem;padding-block:1.5rem;border-block:1px solid var(--border)}
+.faq-toc ul{list-style:none;margin:0;padding:0}
+.faq-toc a{display:flex;align-items:center;min-height:44px;padding-block:.35rem;font-size:.9375rem;line-height:1.55;text-decoration:none}
+.faq-toc a:hover{text-decoration:underline}
+.faq-toc .faq-toc-title{font-size:1rem;font-weight:700;color:var(--text)}
+.faq-section article{padding-block:1.5rem;border-top:1px solid var(--border)}
+.faq-section h2+article{margin-top:1.25rem}
+.faq-section article h3{margin:0 0 .5rem;font-size:1.125rem}
+.faq-toc a,.faq-section h3{word-break:auto-phrase}
+.faq-main .guide-section.faq-section p>a{display:inline;min-height:0;padding:0}
+.faq-section article:target h3{color:var(--accent)}
+.faq-actions{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 1.5rem;margin-top:2rem}
+.faq-actions>a:not(.button){display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:700px){.faq-toc{grid-template-columns:minmax(0,1fr);gap:1rem}}
