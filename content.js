@@ -492,7 +492,6 @@ window._ytWatchedHider = (() => {
 
   let recordWhileOff = false;
   let harvestMode = false;
-  const harvest = { running: false, added: 0, scanned: 0, noNewStreak: 0, timer: null, ui: null, styleEl: null };
 
   // Extension context lifecycle (also extracted by the regression harness).
   // Display messages only: never translate YouTube selectors or detection text.
@@ -649,7 +648,6 @@ window._ytWatchedHider = (() => {
   let processQueued = false;
   let processRunning = false;
   let currentVideoElement = null;
-  let endedHandler = null;
 
   // Page response lifecycle: begin
   let pageGeneration = 0;
@@ -673,6 +671,13 @@ window._ytWatchedHider = (() => {
   function invalidatePageState(navigating = false) {
     pageGeneration++;
     pageNavigating = navigating;
+  }
+  // The player can start before navigation finishes, or keep playing
+  // through a URL change. Bind to the primary video when playback starts.
+  function onVideoPlaying(event) {
+    if (!pageDisposed && location.pathname === '/watch' && event.target === document.querySelector('video')) {
+      attachVideoEndedListener(false, event.target);
+    }
   }
   // Page response lifecycle: end
 
@@ -728,7 +733,7 @@ window._ytWatchedHider = (() => {
       dbRpc('DB_ADD_WATCHED', { videoId, title, source, channel, durationSec, category }),
     updateTitleAndChannel: (videoId, title, channel, force = false) =>
       dbRpc('UPDATE_TITLE_CHANNEL', { videoId, title, channel, force }),
-    importData: (data) => dbRpc('IMPORT_DATA', { data }),
+    importData: (data) => dbRpc('IMPORT_DATA', { data, onlyNew: true }),
   };
 
   function trimRecentLookup() {
@@ -1566,19 +1571,39 @@ window._ytWatchedHider = (() => {
   const VIDEO_RETRY_MAX = 10;
 
   let videoRetryTimer = null;
-  function attachVideoEndedListener(retry = false) {
+  let videoMetadataTimer = null;
+  const playbackByVideo = new Map();
+
+  function detachPlayer(video) {
+    video.removeEventListener('ended', onVideoEnded);
+    playbackByVideo.delete(video);
+  }
+
+  function detachPlayers() {
+    for (const video of playbackByVideo.keys()) detachPlayer(video);
+    currentVideoElement = null;
+  }
+
+  function isPlayerAd(video) {
+    return !!video.closest?.('.ad-showing, .ad-interrupting');
+  }
+
+  function onVideoEnded(event) {
+    const video = event?.currentTarget || currentVideoElement;
+    const finish = playbackByVideo.get(video);
+    if (video !== currentVideoElement) detachPlayer(video);
+    if (finish && !isPlayerAd(video)) finish();
+  }
+
+  function attachVideoEndedListener(retry = false, playingVideo = null) {
     clearTimeout(videoRetryTimer);
     videoRetryTimer = null;
     if (!retry) videoRetryCount = 0;
-    // Release the old player even when the new page has no player.
-    if (currentVideoElement && endedHandler) {
-      currentVideoElement.removeEventListener('ended', endedHandler);
-      currentVideoElement = null;
-      endedHandler = null;
+    if (DBClient.contextInvalidated || location.pathname !== '/watch') {
+      detachPlayers();
+      return;
     }
-    if (DBClient.contextInvalidated || location.pathname !== '/watch') return;
-
-    const video = document.querySelector('video');
+    const video = playingVideo || document.querySelector('video');
     if (!video) {
       if (videoRetryCount < VIDEO_RETRY_MAX) {
         videoRetryCount++;
@@ -1592,25 +1617,33 @@ window._ytWatchedHider = (() => {
     }
     videoRetryCount = 0;
 
-    currentVideoElement = video;
-    // §8.4 (H1): bind the videoId NOW (at listener-attach / playback-start time),
-    // not when 'ended' fires. On a fast SPA autoplay transition, the URL can
-    // already point at the NEXT video by the time 'ended' fires for this one —
-    // reading getCurrentVideoId() inside the handler would then record the wrong
-    // video. The bound id is passed through so recordCurrentVideo always records
-    // the video this listener was actually attached to.
+    const reused = video === currentVideoElement;
+    if (!reused) {
+      // Keep the immediately preceding player until its queued end arrives.
+      for (const previous of playbackByVideo.keys()) {
+        if (previous !== currentVideoElement) detachPlayer(previous);
+      }
+      currentVideoElement = video;
+      video.addEventListener('ended', onVideoEnded);
+    }
+
+    // Navigation can precede the old video's end. Rebind a reused element
+    // only when playback starts. Ad styling can disappear before 'ended'.
     const boundVideoId = getCurrentVideoId();
-    endedHandler = () => {
-      recordCurrentVideo(boundVideoId);
-    };
+    if (!reused || playingVideo) {
+      const endedHandler = () => {
+        recordCurrentVideo(boundVideoId);
+      };
+      playbackByVideo.set(video, boundVideoId && !isPlayerAd(video) ? endedHandler : null);
+    }
 
-    video.addEventListener('ended', endedHandler);
-
-    // Also update title/channel in DB if we already have the record (from seekbar detection).
-    // Use the robust polling backfill (handles slow DOM + oEmbed fallback).
-    const handler = endedHandler;
-    setTimeout(() => {
-      if (endedHandler === handler && boundVideoId && boundVideoId === getCurrentVideoId()) {
+    // Metadata follows the page even while the old playback is finishing.
+    // Buffering and resuming on the same player need no extra lookup.
+    if (reused && playingVideo) return;
+    clearTimeout(videoMetadataTimer);
+    videoMetadataTimer = setTimeout(() => {
+      videoMetadataTimer = null;
+      if (currentVideoElement === video && boundVideoId && boundVideoId === getCurrentVideoId()) {
         backfillTitleChannel(boundVideoId);
       }
     }, 1500);
@@ -1966,6 +1999,8 @@ window._ytWatchedHider = (() => {
     return { retries, exhausted: retries >= HISTORY_RETRY_LIMIT };
   }
 
+  const harvest = { running: false, seen: null, added: 0, scanned: 0, noNewStreak: 0, timer: null, ui: null, styleEl: null };
+
   function getHistoryTitle(card) {
     const el = card.querySelector('h3, #video-title, yt-formatted-string#video-title');
     return el ? el.textContent.trim() : getTitleFromCard(card);
@@ -1996,35 +2031,42 @@ window._ytWatchedHider = (() => {
     // "今日" / "Today"
     if (/^今日$/i.test(text) || /^today$/i.test(text)) return today.getTime();
     // "昨日" / "Yesterday"
-    if (/^昨日$/i.test(text) || /^yesterday$/i.test(text)) return today.getTime() - 86400000;
-
-    // "4月14日" pattern (Japanese)
-    const jaMatch = text.match(/(\d{1,2})月(\d{1,2})日/);
-    if (jaMatch) {
-      const m = parseInt(jaMatch[1], 10) - 1;
-      const d = parseInt(jaMatch[2], 10);
-      let year = now.getFullYear();
-      const candidate = new Date(year, m, d);
-      if (candidate > now) year--;
-      return new Date(year, m, d).getTime();
+    if (/^(昨日|yesterday)$/i.test(text)) {
+      today.setDate(today.getDate() - 1);
+      return today.getTime();
     }
 
-    // "Apr 14" / "April 14" pattern (English)
-    const enMatch = text.match(/^([A-Za-z]+)\s+(\d{1,2})$/);
-    if (enMatch) {
-      const months = { jan:0, feb:1, mar:2, apr:3, may:4, jun:5, jul:6, aug:7, sep:8, oct:9, nov:10, dec:11 };
-      const mKey = enMatch[1].slice(0, 3).toLowerCase();
-      if (mKey in months) {
-        const m = months[mKey];
-        const d = parseInt(enMatch[2], 10);
-        let year = now.getFullYear();
-        const candidate = new Date(year, m, d);
-        if (candidate > now) year--;
-        return new Date(year, m, d).getTime();
-      }
+    // Headings within the last week name only the weekday.
+    const jaDay = text.match(/^([日月火水木金土])曜日?$/);
+    const weekday = jaDay ? '日月火水木金土'.indexOf(jaDay[1])
+      : ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'].indexOf(text.toLowerCase());
+    if (weekday >= 0) {
+      today.setDate(today.getDate() - ((today.getDay() - weekday + 7) % 7 || 7));
+      return today.getTime();
     }
 
-    return null;
+    function sectionDate(yearText, month, day) {
+      let year = yearText ? Number(yearText) : now.getFullYear();
+      if (!yearText && new Date(year, month, day) > now) year--;
+      const date = new Date(year, month, day);
+      // Date rolls invalid days into the next month.
+      if (date.getFullYear() !== year || date.getMonth() !== month || date.getDate() !== day) return null;
+      return date.getTime();
+    }
+
+    const ja = text.match(/^(?:(\d{4})年\s*)?(\d{1,2})月\s*(\d{1,2})日(?:\s*[（(][日月火水木金土](?:曜日)?[）)])?$/);
+    if (ja) return sectionDate(ja[1], Number(ja[2]) - 1, Number(ja[3]));
+
+    // Apr 14, 2024 / April 14 / 14 April 2024
+    const en = text.match(/^([a-z]+)\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?$/i);
+    const dayFirst = text.match(/^(\d{1,2})\s+([a-z]+)\.?(?:,?\s+(\d{4}))?$/i);
+    if (!en && !dayFirst) return null;
+    const name = (en ? en[1] : dayFirst[2]).toLowerCase();
+    const months = ['january', 'february', 'march', 'april', 'may', 'june',
+      'july', 'august', 'september', 'october', 'november', 'december'];
+    const month = months.findIndex(m => name === m || name === m.slice(0, 3) || (m === 'september' && name === 'sept'));
+    if (month < 0) return null;
+    return sectionDate((en || dayFirst)[3], month, Number(en ? en[2] : dayFirst[1]));
   }
 
   function getHistoryVideoLink(card) {
@@ -2046,8 +2088,12 @@ window._ytWatchedHider = (() => {
   }
 
   async function scrapeHistoryPage(options = {}) {
-    // Only the explicitly started harvest may bypass automatic recording settings.
-    const canRecord = () => enabled || recordWhileOff || (options.manualHarvest === true && harvest.running);
+    // During a harvest, let its tick own the scan, including any observer
+    // callbacks already scheduled before the user pressed Start.
+    const seen = harvest.seen;
+    const canRecord = () => options.manualHarvest === true
+      ? harvest.running && harvest.seen === seen
+      : !harvest.seen && (enabled || recordWhileOff);
     if (!canRecord()) return { added: 0, scanned: 0 };
     const page = capturePageState();
     if (!isPageStateCurrent(page) || !isHistoryPage()) return { added: 0, scanned: 0 };
@@ -2077,14 +2123,18 @@ window._ytWatchedHider = (() => {
       card.dataset.historyVideoId = videoId;
       examined.set(card, videoId);
       const state = card.dataset.historyState;
+      // A card processed before Start is still new to this run. Count
+      // retries only once, and count a recycled card again when its ID changes.
+      if (seen ? seen.get(card) !== videoId : !state) {
+        newlySeen++;
+        seen?.set(card, videoId);
+      }
       // COMPLETED: resolved, nothing left to do. EXHAUSTED (§8.5 🟡1): gave up
       // after HISTORY_RETRY_LIMIT retries — never implies watched, just stops
       // re-examining a card that has had ample chances to resolve.
       if (state === HISTORY_STATE.COMPLETED) completedThisPass.push(card);
       if (state === HISTORY_STATE.EXHAUSTED) exhaustedThisPass.push(card);
       if (state === HISTORY_STATE.COMPLETED || state === HISTORY_STATE.EXHAUSTED) continue;
-
-      if (!state) newlySeen++;
 
       if (!link) {
         // Link not rendered yet — leave UNKNOWN so a later pass re-checks it,
@@ -2108,7 +2158,7 @@ window._ytWatchedHider = (() => {
       }
 
       // A recycled card can describe another video by the time the DB responds.
-      const sectionDate = getHistorySectionDate(card) || Date.now();
+      const sectionDate = getHistorySectionDate(card) ?? 0;
       candidates.push({ card, videoId, record: { videoId, title: getHistoryTitle(card),
         channel: getHistoryChannel(card) || '', watchedAt: sectionDate,
         firstWatchedAt: sectionDate, playCount: 0, source: 'history' } });
@@ -2148,15 +2198,15 @@ window._ytWatchedHider = (() => {
 
         if (newEntries.length > 0) {
           try {
-            await DBClient.importData(newEntries.map((e) => e.record));
+            const result = await DBClient.importData(newEntries.map((e) => e.record));
             for (const { card, videoId } of newEntries) {
               rememberWatched(videoId);
               if (!current(card, videoId)) continue;
               card.dataset.historyState = HISTORY_STATE.COMPLETED;
               completedThisPass.push(card);
             }
-            if (isPageStateCurrent(page)) showImportToast(newEntries.length);
-            added = newEntries.length;
+            added = result?.count ?? 0;
+            if (added && isPageStateCurrent(page)) showImportToast(added);
             console.log(`[YT-Watched-Hider] Imported ${added} new videos from history`);
           } catch (e) {
             if (e.contextInvalidated || !isPageStateCurrent(page)) return { added: 0, scanned: newlySeen };
@@ -2301,6 +2351,7 @@ window._ytWatchedHider = (() => {
     if (contextInvalidated) return;
     if (harvest.running || !isHistoryPage()) return;
     harvest.running = true;
+    harvest.seen = new WeakMap();
     harvest.added = 0;
     harvest.scanned = 0;
     harvest.noNewStreak = 0;
@@ -2318,6 +2369,7 @@ window._ytWatchedHider = (() => {
       return;
     }
     harvest.running = false;
+    harvest.seen = null;
     harvest.endReason = reason;
     if (harvest.timer) { clearTimeout(harvest.timer); harvest.timer = null; }
     removeHarvestStyle();
@@ -2326,6 +2378,7 @@ window._ytWatchedHider = (() => {
 
   async function harvestTick() {
     const page = capturePageState();
+    const seen = harvest.seen;
     if (!harvest.running || !isPageStateCurrent(page)) return;
 
     // Scroll to bottom to trigger YouTube's infinite scroll
@@ -2333,10 +2386,10 @@ window._ytWatchedHider = (() => {
 
     // Wait for new cards to render
     await new Promise(r => setTimeout(r, 900));
-    if (!harvest.running || !isPageStateCurrent(page)) return;
+    if (!harvest.running || harvest.seen !== seen || !isPageStateCurrent(page)) return;
 
     const { added, scanned } = await scrapeHistoryPage({ removeProcessed: true, manualHarvest: true });
-    if (!harvest.running || !isPageStateCurrent(page)) return;
+    if (!harvest.running || harvest.seen !== seen || !isPageStateCurrent(page)) return;
     harvest.added += added;
     harvest.scanned += scanned;
     if (scanned === 0) {
@@ -2515,6 +2568,7 @@ window._ytWatchedHider = (() => {
 
   document.addEventListener('yt-navigate-start', onNavigateStart);
   document.addEventListener('yt-navigate-finish', onNavigateFinish);
+  document.addEventListener('playing', onVideoPlaying, true);
 
   // Bulk buttons skip work in hidden tabs, and channel/playlist pages have no
   // polling, so catch up as soon as the tab is shown.
@@ -4429,9 +4483,8 @@ window._ytWatchedHider = (() => {
     if (!keepReloadNotice) document.getElementById(reloadNoticeId)?.remove();
     observer.disconnect();
     if (recoInterval) clearInterval(recoInterval);
-    if (currentVideoElement && endedHandler) {
-      currentVideoElement.removeEventListener('ended', endedHandler);
-    }
+    if (currentVideoElement) detachPlayers();
+    document.removeEventListener('playing', onVideoPlaying, true);
     document.removeEventListener('yt-navigate-start', onNavigateStart);
     document.removeEventListener('yt-navigate-finish', onNavigateFinish);
     removeHarvestUI();

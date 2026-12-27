@@ -3,6 +3,25 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.76.1",
+    "date": "2026-12-27",
+    "summary": "",
+    "points": [
+      "履歴の一括取り込みが、まだ続きがあるのに「履歴末尾」と表示して止まることがあるのを直しました。追加件数には、新しく保存した動画だけを数えます。",
+      "自動再生で次の動画に切り替わっても、見終えた動画に再生回数を付けます。広告が終わっても本編の再生回数は増えません。",
+      "履歴の取り込み中に別のタブで見終えた動画の再生回数・視聴日時・長さが、古い履歴で上書きされるのを直しました。",
+      "日本語と英語の履歴で、見出しに書かれた年を正しく読み取ります。日付を読み取れないときは「日時不明」と表示します。",
+      "履歴を再生回数の多い順に並べると、0回の動画は1回の動画の後に並びます。"
+    ],
+    "en": [
+      "Bulk history import no longer stops early when the page has already checked newly loaded videos. The added count includes only newly saved videos.",
+      "When autoplay moves to the next video, the play counts toward the video you finished. Ads no longer add plays.",
+      "Importing history no longer overwrites the play count, watch date or duration of a video you just finished in another tab.",
+      "History import now reads the year in Japanese and English date headings. Unreadable dates appear as \"Unknown date\".",
+      "Sorting history by play count now puts videos with zero plays after videos with one play."
+    ]
+  },
+  {
     "version": "1.76.0",
     "date": "2026-12-26",
     "summary": "",

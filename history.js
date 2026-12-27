@@ -46,17 +46,20 @@ function formatHistoryDate(d, separator) {
 }
 
 function formatDateGroup(ts) {
+  if (!ts) return historyMessage('history_unknown_date', '日時不明');
   const d = new Date(ts);
   const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   return `${formatHistoryDate(d, '/')} (${days[d.getDay()]})`;
 }
 
 function formatTime(ts) {
+  if (!ts) return '—';
   const d = new Date(ts);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
 function dateKey(ts) {
+  if (!ts) return 'unknown';
   const d = new Date(ts);
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
@@ -88,7 +91,7 @@ function sortData(data, mode) {
       sorted.sort((a, b) => a.watchedAt - b.watchedAt);
       break;
     case 'count-desc':
-      sorted.sort((a, b) => (b.playCount || 1) - (a.playCount || 1) || b.watchedAt - a.watchedAt);
+      sorted.sort((a, b) => (b.playCount ?? 1) - (a.playCount ?? 1) || b.watchedAt - a.watchedAt);
       break;
     case 'channel':
       sorted.sort((a, b) => compare(a.channel || '', b.channel || '') || b.watchedAt - a.watchedAt);

@@ -100,7 +100,7 @@ async function importPayload(message, merge) {
     .filter((videoId) => typeof videoId === 'string' && videoId);
   const watched = merge
     ? await WatchedDB.mergeImport(parsed.watchedVideos)
-    : { count: await WatchedDB.importData(parsed.watchedVideos) };
+    : { count: await WatchedDB.importData(parsed.watchedVideos, { onlyNew: message.onlyNew === true }) };
   // u1ps §7.3 (Codex B2 VERIFY blocker 1): "安全に統合" (merge) must keep current
   // liked records (add-only); "backup優先で統合" (non-merge) overwrites (put).
   let likedCount = 0;

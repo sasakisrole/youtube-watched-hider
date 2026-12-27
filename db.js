@@ -1329,14 +1329,16 @@ if (typeof WatchedDB === 'undefined') {
     }
 
     function normalizeRecord(record) {
+      // Zero marks a history card whose section date was unavailable.
+      const watchedAt = Number.isFinite(record.watchedAt) && record.watchedAt >= 0
+        ? record.watchedAt : Date.now();
       const normalized = {
         videoId: String(record.videoId),
         title: typeof record.title === 'string' ? record.title : '',
         channel: typeof record.channel === 'string' ? record.channel : '',
-        watchedAt: typeof record.watchedAt === 'number' && Number.isFinite(record.watchedAt) && record.watchedAt > 0 ? record.watchedAt : Date.now(),
-        firstWatchedAt: typeof record.firstWatchedAt === 'number' && Number.isFinite(record.firstWatchedAt) && record.firstWatchedAt > 0
-          ? record.firstWatchedAt
-          : (typeof record.watchedAt === 'number' && Number.isFinite(record.watchedAt) && record.watchedAt > 0 ? record.watchedAt : Date.now()),
+        watchedAt,
+        firstWatchedAt: Number.isFinite(record.firstWatchedAt) && record.firstWatchedAt >= 0
+          ? record.firstWatchedAt : watchedAt,
         playCount: typeof record.playCount === 'number' && Number.isFinite(record.playCount) && record.playCount >= 0 ? record.playCount : 0,
         source: typeof record.source === 'string' ? record.source : 'unknown',
         durationSec: typeof record.durationSec === 'number' && Number.isFinite(record.durationSec)
@@ -1369,7 +1371,7 @@ if (typeof WatchedDB === 'undefined') {
       return normalized;
     }
 
-    async function importData(records) {
+    async function importData(records, { onlyNew = false } = {}) {
       // Tolerant (M3): only a non-array is unrecoverable; individual invalid
       // records are dropped so the rest still import.
       if (!Array.isArray(records)) {
@@ -1380,10 +1382,25 @@ if (typeof WatchedDB === 'undefined') {
       return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, 'readwrite');
         const store = tx.objectStore(STORE_NAME);
+        // History cards may repeat, and another tab may have finished the
+        // video since the page checked it. Read and insert in this same tx.
+        const seen = new Set();
+        let added = 0;
         for (const record of normalized) {
-          store.put(record);
+          if (!onlyNew) {
+            store.put(record);
+            continue;
+          }
+          if (seen.has(record.videoId)) continue;
+          seen.add(record.videoId);
+          const request = store.get(record.videoId);
+          request.onsuccess = () => {
+            if (request.result) return;
+            store.put(record);
+            added++;
+          };
         }
-        tx.oncomplete = () => resolve(normalized.length);
+        tx.oncomplete = () => resolve(onlyNew ? added : normalized.length);
         tx.onerror = (event) => reject(event.target.error);
         tx.onabort = (event) => reject(event.target.error);
       });

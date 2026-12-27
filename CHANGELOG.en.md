@@ -1,5 +1,13 @@
 # Changelog (English)
 
+## v1.76.1 (2026-12-27)
+
+- Bulk history import no longer stops early when the page has already checked newly loaded videos. The added count includes only newly saved videos.
+- When autoplay moves to the next video, the play counts toward the video you finished. Ads no longer add plays.
+- Importing history no longer overwrites the play count, watch date or duration of a video you just finished in another tab.
+- History import now reads the year in Japanese and English date headings. Unreadable dates appear as "Unknown date".
+- Sorting history by play count now puts videos with zero plays after videos with one play.
+
 ## v1.76.0 (2026-12-26)
 
 - The artist list in the analysis view switches between Topic, Music and All. Music also counts channels whose videos mostly carry song credits, puts an official channel and a Topic channel with the same name on one row, and counts OpenTracks (formerly DOVA-SYNDROME) songs under their composers.

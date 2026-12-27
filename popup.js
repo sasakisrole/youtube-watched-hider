@@ -327,6 +327,7 @@ function loadStats(retries = 3) {
 
 // Format date for group headers (YYYY/MM/DD with day of week)
 function formatDateGroup(timestamp) {
+  if (timestamp === 0) return popupMessage('history_unknown_date', '日時不明');
   const d = new Date(timestamp);
   if (!Number.isFinite(d.getTime())) return '—';
   if (!/^ja(?:-|$)/i.test(popupUILanguage())) {
@@ -341,6 +342,7 @@ function formatDateGroup(timestamp) {
 
 // Format time (HH:MM)
 function formatTime(timestamp) {
+  if (!timestamp) return '—';
   const d = new Date(timestamp);
   if (!Number.isFinite(d.getTime())) return '—';
   if (!/^ja(?:-|$)/i.test(popupUILanguage())) {
