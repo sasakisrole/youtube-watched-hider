@@ -1165,6 +1165,10 @@
   }
 
   async function runAnalysis() {
+    // Returning from the list keeps the selected tab without firing another tab click.
+    if (document.getElementById('azTrendsPanel')?.style.display === '' && typeof renderTrends === 'function') {
+      renderTrends();
+    }
     const data = (typeof allData !== 'undefined' && allData) ? allData : [];
     const chCount = buildChannelCount(data);
     const artistCount = buildArtistCount(data);
@@ -1339,6 +1343,7 @@
   let analyzeMode = false;
   window.addEventListener('nonrole-names-changed', () => { if (analyzeMode) runAnalysis(); });
   window.addEventListener('history-data-loaded', () => { if (analyzeMode) runAnalysis(); });
+  window.addEventListener('history-data-changed', () => { if (analyzeMode) runAnalysis(); });
 
   btn.addEventListener('click', () => {
     analyzeMode = !analyzeMode;

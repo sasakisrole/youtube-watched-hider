@@ -64,7 +64,7 @@ function historyPage() {
     window: { scrollTo() {} }, console: { log() {}, error: assert.fail },
     isHistoryPage: () => true, capturePageState: () => 1, isPageStateCurrent: () => true,
     HISTORY_CARD_SELECTOR: 'card', SELECTORS: { seekbar: '.progress', progressBarNew: '.bar', resumeOverlay: '.overlay' }, WATCHED_THRESHOLD: 95,
-    getVideoIdFromHref: href => href, rememberWatched() {}, showImportToast: n => notices.push(n),
+    getVideoIdFromHref: href => href, rememberWatched() {}, hideCard() {}, showImportToast: n => notices.push(n),
     injectHarvestStyle() {}, removeHarvestStyle() {}, renderHarvestStatus() {},
     setTimeout(callback, delay) { timers.push({ callback, delay }); return timers.length; },
     clearTimeout() {},
@@ -176,12 +176,13 @@ function player() {
   const saved = [];
   const listeners = {};
   const document = { addEventListener(type, callback) { listeners[type] = callback; } };
-  let id = 'A', ad = false;
+  let id = 'A', ad = false, now = 1e6;
   const closest = selector => ad && selector.includes('ad-showing') ? {} : null;
   video.closest = closest;
   document.querySelector = selector => selector === 'video' ? video : null;
   const scope = vm.createContext({
     document, location: { pathname: '/watch' }, currentVideoElement: null, endedHandler: null,
+    Date: { now: () => now },
     onNavigateStart() {}, onNavigateFinish() { scope.attachVideoEndedListener(); },
     enabled: true, recordWhileOff: false, getCurrentVideoId: () => id,
     DBClient: { addWatched: async videoId => saved.push(videoId) },
@@ -196,7 +197,7 @@ function player() {
     '}\n', scope);
   scope.attachVideoEndedListener();
   return {
-    saved, setAd(value) { ad = value; },
+    saved, setAd(value) { ad = value; }, advance(ms) { now += ms; },
     replacePlayer() {
       const previous = video;
       video = new EventTarget();
@@ -226,6 +227,27 @@ test('late end belongs to the playback that started and replays still count', ()
   p.fire('playing');
   p.fire('ended');
   assert.deepEqual(p.saved, ['A', 'B', 'B']);
+});
+
+test('the next video may start before the URL changes', () => {
+  const p = player();
+  p.fire('playing');
+  p.fire('ended');
+  p.fire('playing');
+  p.navigate('B');
+  p.fire('ended');
+  assert.deepEqual(p.saved, ['A', 'B']);
+});
+
+test('a replay that outlasts the switch window keeps its own ID', () => {
+  const p = player();
+  p.fire('playing');
+  p.fire('ended');
+  p.fire('playing');
+  p.advance(60 * 1000);
+  p.navigate('B');
+  p.fire('ended');
+  assert.deepEqual(p.saved, ['A', 'A']);
 });
 
 test('a replaced player can still report its own final end', () => {

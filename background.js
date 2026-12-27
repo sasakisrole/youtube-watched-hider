@@ -1661,9 +1661,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         const { likedSyncMeta, nonRoleNames } = await storageLocalGet({ likedSyncMeta: null, nonRoleNames: {} });
         const appVersion = chrome.runtime.getManifest().version;
         const envelope = await sendToOffscreenDb('EXPORT_DATA', {
-          source: 'pre-replace', likedSyncMeta,
+          source: 'pre-replace', likedSyncMeta, previewToken: message.previewToken,
           nonRoleNames: CreditTarget.normalizeNonRoleNames(nonRoleNames), appVersion,
         });
+        if (envelope.stalePreview) {
+          sendResponse({ success: false, reason: 'stale_preview' });
+          return;
+        }
         const watchedVideos = Array.isArray(envelope.watchedVideos) ? envelope.watchedVideos : [];
         const likedVideos = Array.isArray(envelope.likedVideos) ? envelope.likedVideos : [];
         const hasData = watchedVideos.length > 0 || likedVideos.length > 0 || !!envelope.likedSyncMeta
@@ -1685,7 +1689,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
         const snapshotWatchedIds = watchedVideos.map((r) => r && r.videoId).filter((v) => typeof v === 'string' && v);
         const snapshotLikedIds = likedVideos.map((r) => r && r.videoId).filter((v) => typeof v === 'string' && v);
-        const result = await sendToOffscreenDb('REPLACE_APPLY', { data: message.data, snapshotWatchedIds, snapshotLikedIds });
+        const result = await sendToOffscreenDb('REPLACE_APPLY', {
+          data: message.data, snapshotWatchedIds, snapshotLikedIds, previewToken: message.previewToken,
+        });
+        if (result.stalePreview) {
+          sendResponse({ success: false, reason: 'stale_preview' });
+          return;
+        }
         // Faithful replace (Codex B1 blocker 3): the backup's meta is authoritative
         // (null clears the old one). This is UNCONDITIONAL by design — replace means
         // "restore to this backup", so imposing the backup's meta is the intent

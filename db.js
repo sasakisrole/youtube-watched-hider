@@ -1764,10 +1764,9 @@ if (typeof WatchedDB === 'undefined') {
     // DB left as "deleted but not re-imported"). The caller computes
     // delWatchedIds/delLikedIds = (pre-replace snapshot ids \ new ids), so records
     // written after the snapshot (a new videoId not in the snapshot list) are not
-    // deleted and survive. NOTE: this survival guarantee is for NEW post-snapshot
-    // ids only — a snapshot id that was re-updated after the snapshot is either
-    // deleted (absent from backup) or overwritten by the backup version.
-    async function replaceRecords(delWatchedIds, delLikedIds, newWatchedRecords, newLikedRecords) {
+    // deleted and survive. For a confirmed preview, recheck both stores inside
+    // the write transaction so even updates during the backup cancel the operation.
+    async function replaceRecords(delWatchedIds, delLikedIds, newWatchedRecords, newLikedRecords, matchesPreview = null) {
       const dW = Array.isArray(delWatchedIds) ? delWatchedIds : [];
       const dL = Array.isArray(delLikedIds) ? delLikedIds : [];
       const nW = (Array.isArray(newWatchedRecords) ? newWatchedRecords : []).filter(isValidRecord).map(normalizeRecord);
@@ -1777,11 +1776,25 @@ if (typeof WatchedDB === 'undefined') {
         const tx = db.transaction([STORE_NAME, LIKED_STORE], 'readwrite');
         const wStore = tx.objectStore(STORE_NAME);
         const lStore = tx.objectStore(LIKED_STORE);
-        for (const id of dW) wStore.delete(id);
-        for (const id of dL) lStore.delete(id);
-        for (const r of nW) wStore.put(r);
-        for (const r of nL) lStore.put(r);
-        tx.oncomplete = () => resolve({
+        let stalePreview = false;
+        function apply() {
+          for (const id of dW) wStore.delete(id);
+          for (const id of dL) lStore.delete(id);
+          for (const r of nW) wStore.put(r);
+          for (const r of nL) lStore.put(r);
+        }
+        if (matchesPreview) {
+          const watched = wStore.getAll();
+          const liked = lStore.getAll();
+          // Requests complete in order. Issue writes synchronously from the last callback.
+          liked.onsuccess = () => {
+            if (matchesPreview(watched.result, liked.result)) apply();
+            else stalePreview = true;
+          };
+        } else {
+          apply();
+        }
+        tx.oncomplete = () => resolve(stalePreview ? { stalePreview: true } : {
           deletedWatched: dW.length, deletedLiked: dL.length,
           importedWatched: nW.length, importedLiked: nL.length,
         });

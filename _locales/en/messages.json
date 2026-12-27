@@ -783,6 +783,9 @@
   "popupDynamicBackupMerge": {
     "message": "Merge with backup priority"
   },
+  "popupDynamicPreviewChanged": {
+    "message": "The preview has been updated. Review the changes before confirming replacement again."
+  },
   "popupDynamicConfirmReplace": {
     "message": "Replace current data? An automatic backup (one download) will be saved first, then the contents of this file will replace current data.\n\nRecords absent from this file will be deleted: watch history: $1; likes: $2. Continue?"
   },

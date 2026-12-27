@@ -188,6 +188,7 @@ function restoreDelete(entry) {
   settleDelete(entry);
   entry.row.hidden = false;
   updateTotalCount();
+  globalThis.dispatchEvent?.(new Event('history-data-changed'));
   renderUndoToast();
   // 猶予の間に検索・並べ替えが走ると、隠しておいた行はもう画面に無い
   if (!entry.row.isConnected) render();
@@ -249,6 +250,7 @@ function deleteVideo(video, rowEl) {
   }
   rowEl.hidden = true;
   updateTotalCount();
+  globalThis.dispatchEvent?.(new Event('history-data-changed'));
   entry.timer = setTimeout(() => commitDelete(entry), UNDO_WINDOW_MS);
   pendingDeletes.push(entry);
   renderUndoToast();

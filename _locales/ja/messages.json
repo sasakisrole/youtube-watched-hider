@@ -783,6 +783,9 @@
   "popupDynamicBackupMerge": {
     "message": "バックアップ優先で統合"
   },
+  "popupDynamicPreviewChanged": {
+    "message": "差分を更新しました。置換する前にもう一度確認してください。"
+  },
   "popupDynamicConfirmReplace": {
     "message": "置換します。現在のデータを自動バックアップ（1件ダウンロード）してから、このファイルの内容に置き換えます。\n\nこのファイルに無い 視聴履歴 $1 件・高評価 $2 件が削除されます。続けますか？"
   },

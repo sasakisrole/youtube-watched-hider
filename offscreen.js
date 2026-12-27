@@ -144,12 +144,23 @@ async function importPayload(message, merge) {
 // u1ps §7.3: read-only dry-run diff of an import backup vs the current DB.
 async function importDiff(message) {
   const parsed = WatchedDB.parseImportData(message.data);
-  const currentWatchedIds = await WatchedDB.getAllIds();
-  const currentLikedRows = await WatchedDB.getAllLiked();
-  const currentLikedIds = currentLikedRows
-    .map((r) => r && r.videoId)
-    .filter((v) => typeof v === 'string' && v);
-  return { diff: WatchedDB.diffImport(parsed, currentWatchedIds, currentLikedIds) };
+  // Read both stores together. Comparing counts or IDs alone misses another play.
+  const { watchedVideos, likedVideos } = await WatchedDB.exportAll();
+  const diff = WatchedDB.diffImport(parsed, watchedVideos.map(r => r.videoId), likedVideos.map(r => r.videoId));
+  const token = createRequestId();
+  pendingImportPreview = { token, records: JSON.stringify([watchedVideos, likedVideos]) };
+  // Keep at most one snapshot, including when the popup closes without a reply.
+  setTimeout(() => {
+    if (pendingImportPreview?.token === token) pendingImportPreview = null;
+  }, 10 * 60 * 1000);
+  return { diff: { ...diff, previewToken: token } };
+}
+
+let pendingImportPreview = null;
+
+function matchesImportPreview(token, watched, liked) {
+  return !!token && pendingImportPreview?.token === token &&
+    pendingImportPreview.records === JSON.stringify([watched, liked]);
 }
 
 // u1ps §7.3: apply a "置換 (replace)" import. Final state = the backup's records.
@@ -170,7 +181,11 @@ async function replaceApply(message) {
   // u1ps §7.3 (Codex B2 VERIFY blocker 3): ONE atomic transaction — delete
   // snapshot-only + put the new records — so a mid-way failure leaves the DB
   // unchanged rather than half-replaced.
-  const res = await WatchedDB.replaceRecords(delWatched, delLiked, parsed.watchedVideos, parsed.likedVideos);
+  const matches = message.previewToken === undefined ? null :
+    (watched, liked) => matchesImportPreview(message.previewToken, watched, liked);
+  const res = await WatchedDB.replaceRecords(delWatched, delLiked, parsed.watchedVideos, parsed.likedVideos, matches);
+  if (res.stalePreview) return res;
+  if (matches && pendingImportPreview?.token === message.previewToken) pendingImportPreview = null;
   const reloadCache = parsed.watchedVideos.length > 10000;
   const watchedIds = (reloadCache ? [] : parsed.watchedVideos)
     .map((r) => r && r.videoId)
@@ -226,8 +241,14 @@ async function handleDbRpc(message) {
       return WatchedDB.markDurationLive(message.videoId);
     case 'UPDATE_TITLE_CHANNEL':
       return WatchedDB.updateTitleAndChannel(message.videoId, message.title || '', message.channel || '', !!message.force);
-    case 'EXPORT_DATA':
-      return WatchedDB.exportAll({ source: message.source || 'manual', likedSyncMeta: message.likedSyncMeta || null, nonRoleNames: message.nonRoleNames, appVersion: message.appVersion });
+    case 'EXPORT_DATA': {
+      const envelope = await WatchedDB.exportAll({ source: message.source || 'manual', likedSyncMeta: message.likedSyncMeta || null, nonRoleNames: message.nonRoleNames, appVersion: message.appVersion });
+      if (message.previewToken !== undefined &&
+          !matchesImportPreview(message.previewToken, envelope.watchedVideos, envelope.likedVideos)) {
+        return { stalePreview: true };
+      }
+      return envelope;
+    }
     case 'OFFSCREEN_CREATE_EXPORT_BLOB': {
       const envelope = message.envelope || await WatchedDB.exportAll({
         source: message.source || 'manual',
@@ -331,6 +352,10 @@ async function handleDbRpc(message) {
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (!message || message.target !== 'offscreen-db') return false;
+  if (message.op === 'REPLACE_APPLY' && !message.previewToken) {
+    sendResponse({ success: true, result: { stalePreview: true } });
+    return false;
+  }
 
   handleDbRpc(message)
     .then((result) => sendResponse({ success: true, result }))

@@ -11,7 +11,8 @@ const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
 const source = read('content.js').replace('return { cleanup, scheduleSearchBulkRefresh };',
   'return { cleanup, processPage, checkRecommendations, lookupWatchedForIds, getCachedWatchedState,' +
   ' refreshPlaylistWatchedState, findPlaylistUnwatchedCards, watchMetadataMatches,' +
-  ' getCacheStats, parseDurationText, playlistAllWatchedCardMeta, hasYouTubeSeekbar, isHistoryCardCompleted };');
+  ' recordCurrentVideo, clickBulk(kind, button) { if (kind === "queue") { queueAllBtn = button; return onQueueAllClick(); }' +
+  ' watchLaterBtn = button; return onWatchLaterClick(); }, getCacheStats, parseDurationText, playlistAllWatchedCardMeta, hasYouTubeSeekbar, isHistoryCardCompleted };');
 const A = 'aaaaaaaaaaa', B = 'bbbbbbbbbbb';
 const drain = () => new Promise(resolve => setImmediate(resolve));
 
@@ -32,7 +33,7 @@ function card(id) {
 
 function boot(route = '/') {
   const timers = new Map(), events = new Map(), handlers = new Map();
-  const requests = [], cards = [], errors = [];
+  const requests = [], cards = [], errors = [], confirmations = [];
   const location = new URL(route, 'https://example.test');
   let settings, receive, notify, serial = 0;
   const video = {
@@ -72,6 +73,7 @@ function boot(route = '/') {
   };
   vm.runInNewContext(source, {
     window, document, location, chrome, URL, URLSearchParams, performance,
+    confirm(text) { confirmations.push(text); return false; },
     console: { log() {}, warn() {}, error(...args) { errors.push(args); } },
     setInterval: () => ++serial, clearInterval() {}, Node: { ELEMENT_NODE: 1 },
     MutationObserver: class { constructor(fn) { notify = fn; } observe() {} disconnect() {} },
@@ -83,7 +85,7 @@ function boot(route = '/') {
     requests.splice(i, 1)[0].reply({ success, result });
   }
   return {
-    api, cards, handlers, title, document, timers, requests, errors, settings,
+    api, cards, handlers, title, document, timers, requests, errors, settings, confirmations,
     notify: mutation => notify([{ addedNodes: [], removedNodes: [], ...mutation }]),
     change: message => receive(message, {}, () => {}),
     navigate(route) {
@@ -312,6 +314,132 @@ test('recycled categories release ordinary cards', async () => {
   await h.api.processPage();
   for (const c of h.cards) assert.equal(c.style.display, '');
 });
+
+for (const change of [{ deletedIds: [A] }, { mode: 'reload', clear: true }]) {
+  test('open pages ignore old progress after ' + (change.clear ? 'clear' : 'delete') + ' but allow replay', async () => {
+    const h = boot('/watch?v=' + B);
+    await h.ready([A]);
+    const c = card(A);
+    c.width = '100%';
+    h.cards.push(c);
+    h.change({ type: 'CACHE_INVALIDATED', ...change });
+    if (change.clear) h.respond('DB_GET_WATCHED_IDS_PAGE', { ids: [] });
+    await drain();
+    h.fire(250);
+    h.document.hidden = false;
+    await h.api.checkRecommendations();
+    await h.api.processPage();
+    assert.equal(h.requests.some(r => r.op === 'DB_ADD_WATCHED'), false);
+    assert.equal(h.api.getCachedWatchedState(A), false);
+    const replay = h.api.recordCurrentVideo(A);
+    assert.equal(h.requests.find(r => r.op === 'DB_ADD_WATCHED')?.source, 'self');
+    h.respond('DB_ADD_WATCHED', { isNew: true });
+    await replay;
+    assert.equal(h.api.getCachedWatchedState(A), true);
+  });
+}
+
+function historyCardPage() {
+  const h = boot('/feed/history'), c = card(A);
+  c.width = '100%';
+  c.closest = () => ({ querySelector: () => ({ textContent: 'April 2, 2020' }) });
+  const query = c.querySelector.bind(c);
+  c.querySelector = selector => selector.includes('a[href*="watch"]') ? { href: '/watch?v=' + A } : query(selector);
+  h.cards.push(c);
+  const all = h.document.querySelectorAll;
+  h.document.querySelectorAll = selector => selector === 'yt-lockup-view-model, ytd-video-renderer' ? [c] : all(selector);
+  return h;
+}
+
+test('direct history load records the heading date even with a full progress bar', async () => {
+  const h = historyCardPage();
+  await h.ready();
+  h.respond('DB_CHECK_MULTIPLE', { [A]: false });
+  await drain();
+  assert.equal(h.requests.some(r => r.op === 'DB_ADD_WATCHED'), false);
+  const entry = h.requests.find(r => r.op === 'IMPORT_DATA').data[0];
+  assert.equal(entry.source, 'history');
+  assert.equal(entry.watchedAt, new Date(2020, 3, 2).getTime());
+  assert.equal(entry.firstWatchedAt, entry.watchedAt);
+  h.respond('IMPORT_DATA', { imported: 1, addedIds: [A] });
+  await drain();
+  assert.equal(h.cards[0].dataset.watchedHidden, 'true');
+});
+
+test('videos already recorded are still hidden on the history page', async () => {
+  const h = historyCardPage();
+  await h.ready([A]);
+  while (h.requests.some(r => r.op === 'DB_CHECK_MULTIPLE')) {
+    h.respond('DB_CHECK_MULTIPLE', { [A]: true });
+    await drain();
+  }
+  assert.equal(h.requests.some(r => r.op === 'DB_ADD_WATCHED'), false);
+  assert.equal(h.cards[0].dataset.watchedHidden, 'true');
+});
+
+test('a deletion during the automatic history check prevents reinsertion', async () => {
+  const h = historyCardPage();
+  await h.ready();
+  h.change({ type: 'CACHE_INVALIDATED', deletedIds: [A] });
+  h.respond('DB_CHECK_MULTIPLE', { [A]: false });
+  await drain();
+  assert.equal(h.requests.some(r => r.op === 'IMPORT_DATA'), false);
+});
+
+function playlistButton(h) {
+  const { element } = require('./action_button_harness');
+  Object.assign(h.document, {
+    createElement: element, createElementNS: (ns, tag) => element(tag, ns),
+    createTextNode: textContent => ({ textContent }),
+  });
+  return Object.assign(element('button'), { isConnected: true });
+}
+
+test('playlist click waits for an older refresh and excludes unconfirmed rows', async () => {
+  const h = boot('/playlist?list=PLtest'), row = card(A);
+  row.offsetParent = {};
+  h.document.querySelectorAll = selector => selector.startsWith('ytd-playlist-video-list-renderer') ? [row] : [];
+  const refresh = h.api.refreshPlaylistWatchedState();
+  const work = h.api.clickBulk('queue', playlistButton(h));
+  await drain();
+  assert.deepEqual(h.confirmations, []);
+  h.respond('DB_CHECK_MULTIPLE', { [A]: false });
+  await refresh;
+  await drain();
+  h.respond('DB_CHECK_MULTIPLE', null, false);
+  await work;
+  assert.deepEqual(h.confirmations, []);
+  assert.equal(row.dataset.playlistWatched, undefined);
+});
+
+for (const kind of ['queue', 'watchLater']) {
+  test(kind + ' checks saved history again after another tab finishes a playlist video', async () => {
+    const h = boot('/playlist?list=PLtest'), row = card(A);
+    row.offsetParent = {};
+    h.document.querySelectorAll = selector => selector.startsWith('ytd-playlist-video-list-renderer') ? [row] : [];
+    await h.ready();
+    await h.api.refreshPlaylistWatchedState();
+    assert.equal(h.api.findPlaylistUnwatchedCards().length, 1);
+    const button = playlistButton(h);
+    const work = h.api.clickBulk(kind, button);
+    await drain();
+    h.respond('DB_CHECK_MULTIPLE', { [A]: true });
+    await work;
+    assert.deepEqual(h.confirmations, []);
+    assert.equal(h.api.findPlaylistUnwatchedCards().length, 0);
+    assert.equal(button.disabled, true);
+
+    // A different row really is unwatched. It must still reach confirmation.
+    row.id = B;
+    await h.api.refreshPlaylistWatchedState();
+    assert.equal(button.disabled, false);
+    const second = h.api.clickBulk(kind, button);
+    await drain();
+    h.respond('DB_CHECK_MULTIPLE', { [B]: false });
+    await second;
+    assert.equal(h.confirmations.length, 1);
+  });
+}
 
 test('playlist reacts to imported history without another DOM mutation', async () => {
   const h = boot('/playlist?list=PLtest'), row = card(A);

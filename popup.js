@@ -804,21 +804,7 @@ fileInput.addEventListener('change', (e) => {
       showStatus(popupMessage('popupDynamicInvalidBackup', 'このファイルはバックアップの形式ではありません'), true);
       return;
     }
-    pendingImportData = parsed;
-    pendingImportDiff = null;
-    showStatus(popupMessage('popupDynamicDiffLoading', '差分を計算中...'));
-    chrome.runtime.sendMessage({ type: 'IMPORT_DIFF', data: parsed }, (response) => {
-      if (myGen !== importGeneration) return; // a newer file was picked; ignore stale reply
-      if (response && response.success && response.diff) {
-        pendingImportDiff = response.diff;
-        importDiffSummary.textContent = renderImportDiff(response.diff);
-        importModePanel.style.display = 'block';
-        statusEl.textContent = '';
-      } else {
-        pendingImportData = null;
-        showStatus(popupMessage('popupDynamicDiffFailed', `差分の計算に失敗しました: ${((response && response.error) || 'unknown')}`, [((response && response.error) || 'unknown')]), true);
-      }
-    });
+    requestImportDiff(parsed, myGen);
   };
   reader.onerror = reader.onabort = () => {
     if (myGen !== importGeneration) return;
@@ -828,6 +814,28 @@ fileInput.addEventListener('change', (e) => {
   reader.readAsText(file);
   fileInput.value = '';
 });
+
+function requestImportDiff(parsed, myGen, changed = false) {
+  pendingImportData = parsed;
+  pendingImportDiff = null;
+  showStatus(popupMessage('popupDynamicDiffLoading', '差分を計算中...'));
+  chrome.runtime.sendMessage({ type: 'IMPORT_DIFF', data: parsed }, (response) => {
+    if (myGen !== importGeneration) return; // a newer file was picked; ignore stale reply
+    if (response && response.success && response.diff) {
+      pendingImportDiff = response.diff;
+      importDiffSummary.textContent = renderImportDiff(response.diff);
+      importModePanel.style.display = 'block';
+      if (changed) {
+        showStatus(popupMessage('popupDynamicPreviewChanged', '差分を更新しました。置換する前にもう一度確認してください。'), false, true);
+      } else {
+        statusEl.textContent = '';
+      }
+    } else {
+      pendingImportData = null;
+      showStatus(popupMessage('popupDynamicDiffFailed', `差分の計算に失敗しました: ${((response && response.error) || 'unknown')}`, [((response && response.error) || 'unknown')]), true);
+    }
+  });
+}
 
 function renderImportDiff(diff) {
   // These pure formatters also support standalone use without the popup runtime.
@@ -938,8 +946,14 @@ importReplaceBtn.addEventListener('click', () => {
   const btns = [importReplaceBtn, importSafeMergeBtn, importBackupMergeBtn, importBtn];
   btns.forEach((b) => { b.disabled = true; });
   showStatus(popupMessage('popupDynamicBackingUp', 'バックアップ中...'));
-  chrome.runtime.sendMessage({ type: 'REPLACE_IMPORT', data }, (r) => {
+  const myGen = importGeneration;
+  chrome.runtime.sendMessage({ type: 'REPLACE_IMPORT', data, previewToken: diff?.previewToken ?? null }, (r) => {
     btns.forEach((b) => { b.disabled = false; });
+    if (myGen !== importGeneration) return;
+    if (r?.reason === 'stale_preview') {
+      requestImportDiff(data, myGen, true);
+      return;
+    }
     handleImportResponse(r, popupMessage('popupDynamicReplace', '置換'));
   });
 });

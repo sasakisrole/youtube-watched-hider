@@ -653,9 +653,13 @@ window._ytWatchedHider = (() => {
   let pageGeneration = 0;
   let pageNavigating = false;
   let pageDisposed = false;
+  // Old progress bars can outlive a deletion, even when YouTube rebuilds the cards.
+  const deletedOnPage = new Set();
+  let clearedOnPage = false;
 
   function capturePageState() {
-    return { generation: pageGeneration, href: location.href };
+    return { generation: pageGeneration, href: location.href,
+      ignoreProgress: id => clearedOnPage || deletedOnPage.has(id) };
   }
 
   function isPageStateCurrent(page) {
@@ -669,6 +673,8 @@ window._ytWatchedHider = (() => {
   }
 
   function invalidatePageState(navigating = false) {
+    deletedOnPage.clear();
+    clearedOnPage = false;
     pageGeneration++;
     pageNavigating = navigating;
   }
@@ -835,7 +841,7 @@ window._ytWatchedHider = (() => {
     return recent === undefined ? undefined : recent;
   }
 
-  async function lookupWatchedForIds(videoIds) {
+  async function lookupWatchedForIds(videoIds, { fresh = false } = {}) {
     const results = Object.create(null);
     const uniqueIds = [];
     const seen = new Set();
@@ -848,6 +854,11 @@ window._ytWatchedHider = (() => {
     const waits = [];
     const toQuery = [];
     for (const id of uniqueIds) {
+      if (fresh) {
+        // A playlist action must not join a lookup started before the click.
+        toQuery.push(id);
+        continue;
+      }
       const cached = getCachedWatchedState(id);
       if (cached !== undefined) {
         results[id] = cached;
@@ -875,6 +886,7 @@ window._ytWatchedHider = (() => {
             if (watched) {
               rememberWatched(id);
             } else {
+              if (fresh) forgetWatched(id);
               rememberNotWatched(id);
             }
             return watched;
@@ -1573,6 +1585,11 @@ window._ytWatchedHider = (() => {
   let videoRetryTimer = null;
   let videoMetadataTimer = null;
   const playbackByVideo = new Map();
+  let lastEnded = null; // { video, videoId }
+  // Playback that began under the ID that had just ended: a replay, or the
+  // next video starting before the URL changes.
+  let restarted = null; // { video, videoId, at }
+  const EARLY_START_MS = 5000;
 
   function detachPlayer(video) {
     video.removeEventListener('ended', onVideoEnded);
@@ -1591,8 +1608,12 @@ window._ytWatchedHider = (() => {
   function onVideoEnded(event) {
     const video = event?.currentTarget || currentVideoElement;
     const finish = playbackByVideo.get(video);
+    restarted = null;
     if (video !== currentVideoElement) detachPlayer(video);
-    if (finish && !isPlayerAd(video)) finish();
+    if (finish && !isPlayerAd(video)) {
+      lastEnded = { video, videoId: finish.videoId };
+      finish();
+    }
   }
 
   function attachVideoEndedListener(retry = false, playingVideo = null) {
@@ -1630,10 +1651,20 @@ window._ytWatchedHider = (() => {
     // Navigation can precede the old video's end. Rebind a reused element
     // only when playback starts. Ad styling can disappear before 'ended'.
     const boundVideoId = getCurrentVideoId();
-    if (!reused || playingVideo) {
+    const startedEarly = reused && !playingVideo && restarted?.video === video &&
+      restarted.videoId !== boundVideoId && Date.now() - restarted.at < EARLY_START_MS;
+    if (playingVideo && !isPlayerAd(video)) {
+      if (lastEnded?.video === video && lastEnded.videoId === boundVideoId) {
+        restarted = { video, videoId: boundVideoId, at: Date.now() };
+      }
+      lastEnded = null;
+    }
+    if (!reused || playingVideo || startedEarly) {
+      if (startedEarly) restarted = null;
       const endedHandler = () => {
         recordCurrentVideo(boundVideoId);
       };
+      endedHandler.videoId = boundVideoId;
       playbackByVideo.set(video, boundVideoId && !isPlayerAd(video) ? endedHandler : null);
     }
 
@@ -1685,7 +1716,9 @@ window._ytWatchedHider = (() => {
       let hiddenByCache = 0;
       let hiddenByDb = 0;
 
-      // Collect video IDs from cards
+      // Only the history scraper knows the date of a completed history card,
+      // so this pass hides or dims cards there without recording them.
+      const historyPage = location.pathname === '/feed/history';
       const cardMap = new Map(); // videoId -> [card elements]
       for (const card of cards) {
         // Skip playlist/mix cards — they contain /watch?v= links but are not single videos
@@ -1693,7 +1726,6 @@ window._ytWatchedHider = (() => {
           applyPlaylistCardDisplay(card);
           continue;
         }
-
         const link = card.querySelector(SELECTORS.videoLink);
         const videoId = link ? getVideoIdFromHref(link.href) : null;
 
@@ -1714,7 +1746,7 @@ window._ytWatchedHider = (() => {
         if (!videoId || videoId === getCurrentVideoId()) continue;
 
         // Check YouTube seekbar first (no DB needed)
-        if (hasYouTubeSeekbar(card)) {
+        if (!historyPage && hasYouTubeSeekbar(card) && !page.ignoreProgress?.(videoId)) {
           const title = getTitleFromCard(card);
           const channel = getChannelFromCard(card);
           const durationSec = getDurationFromCard(card);
@@ -1743,7 +1775,8 @@ window._ytWatchedHider = (() => {
           continue;
         }
         if (cached === false) {
-          card.dataset.watchedCheckedId = videoId;
+          // The history scraper may still import this completed card.
+          if (!historyPage || !hasYouTubeSeekbar(card)) card.dataset.watchedCheckedId = videoId;
           continue;
         }
 
@@ -2098,6 +2131,7 @@ window._ytWatchedHider = (() => {
     const page = capturePageState();
     if (!isPageStateCurrent(page) || !isHistoryPage()) return { added: 0, scanned: 0 };
     const { removeProcessed = false } = options;
+    const suppressed = id => !options.manualHarvest && page.ignoreProgress?.(id);
     const cards = document.querySelectorAll(HISTORY_CARD_SELECTOR);
     console.log(`[YT-Watched-Hider] History scrape: found ${cards.length} cards`);
 
@@ -2152,6 +2186,7 @@ window._ytWatchedHider = (() => {
       // here can mean "genuinely watched <95%" OR "progress bar hasn't drawn
       // yet"; either way we don't yet have grounds to call it completed, so it
       // stays retriable rather than being written off after one look.
+      if (suppressed(videoId)) continue;
       if (!isHistoryCardCompleted(card)) {
         card.dataset.historyState = HISTORY_STATE.PARTIAL;
         continue;
@@ -2186,7 +2221,7 @@ window._ytWatchedHider = (() => {
       if (existing) {
         const newEntries = []; // { card, videoId, record }
         for (const { card, videoId, record } of candidates) {
-          if (!current(card, videoId)) continue;
+          if (!current(card, videoId) || suppressed(videoId)) continue;
           if (existing[videoId]) {
             card.dataset.historyState = HISTORY_STATE.COMPLETED;
             completedThisPass.push(card);
@@ -2200,8 +2235,10 @@ window._ytWatchedHider = (() => {
           try {
             const result = await DBClient.importData(newEntries.map((e) => e.record));
             for (const { card, videoId } of newEntries) {
+              if (suppressed(videoId)) continue;
               rememberWatched(videoId);
               if (!current(card, videoId)) continue;
+              if (enabled && !removeProcessed) hideCard(card, videoId);
               card.dataset.historyState = HISTORY_STATE.COMPLETED;
               completedThisPass.push(card);
             }
@@ -2636,7 +2673,7 @@ window._ytWatchedHider = (() => {
         }
         if (!videoId || videoId === currentVid) continue;
         // Check YouTube seekbar first (hide immediately, no DB lookup needed)
-        if (hasYouTubeSeekbar(card)) {
+        if (hasYouTubeSeekbar(card) && !page.ignoreProgress?.(videoId)) {
           const title = getTitleFromCard(card);
           const channel = getChannelFromCard(card);
           const durationSec = getDurationFromCard(card);
@@ -2739,7 +2776,7 @@ window._ytWatchedHider = (() => {
   const PLAYLIST_ROW_SELECTOR =
     'ytd-playlist-video-list-renderer ytd-playlist-video-renderer, ' +
     'ytd-browse yt-item-section-renderer yt-lockup-view-model';
-  let playlistRefreshRunning = false;
+  let playlistRefreshRunning = null;
   let playlistRefreshQueued = false;
 
   function getPlaylistRowVideoId(card) {
@@ -2752,12 +2789,17 @@ window._ytWatchedHider = (() => {
     card.dataset.playlistWatched = watched ? 'true' : 'false';
   }
 
-  async function refreshPlaylistWatchedState() {
-    if (playlistRefreshRunning) {
+  async function refreshPlaylistWatchedState({ fresh = false } = {}) {
+    if (playlistRefreshRunning && !fresh) {
       playlistRefreshQueued = true;
       return;
     }
-    playlistRefreshRunning = true;
+    // Finish any background refresh before taking the click's own snapshot.
+    while (playlistRefreshRunning) await playlistRefreshRunning;
+    // Only rows actually confirmed in this pass are eligible for the action.
+    const confirmed = fresh ? new Map() : null;
+    let finishRefresh;
+    playlistRefreshRunning = new Promise(resolve => { finishRefresh = resolve; });
     try {
       const pending = new Map();
       for (const card of document.querySelectorAll(PLAYLIST_ROW_SELECTOR)) {
@@ -2767,7 +2809,7 @@ window._ytWatchedHider = (() => {
           markPlaylistRow(card, videoId, true);
           continue;
         }
-        if (card.dataset.playlistWatchedId !== videoId) {
+        if (fresh || card.dataset.playlistWatchedId !== videoId) {
           delete card.dataset.playlistWatched;
           delete card.dataset.playlistWatchedId;
         }
@@ -2775,13 +2817,14 @@ window._ytWatchedHider = (() => {
         pending.get(videoId).push(card);
       }
       if (pending.size > 0) {
-        const results = await lookupWatchedForIds(Array.from(pending.keys()));
+        const results = await lookupWatchedForIds(Array.from(pending.keys()), { fresh });
         for (const [videoId, cards] of pending) {
           const watched = results[videoId];
           for (const card of cards) {
             if (getPlaylistRowVideoId(card) !== videoId) continue;
             if (watched === true || watched === false) {
               markPlaylistRow(card, videoId, watched);
+              if (watched === false) confirmed?.set(card, videoId);
             } else {
               // An older negative must not make an unconfirmed row a bulk target.
               delete card.dataset.playlistWatched;
@@ -2793,7 +2836,8 @@ window._ytWatchedHider = (() => {
     } catch (e) {
       if (!e || !e.contextInvalidated) console.warn('[YT-Watched-Hider] playlist watched check error:', e);
     } finally {
-      playlistRefreshRunning = false;
+      playlistRefreshRunning = null;
+      finishRefresh();
     }
     updateQueueButtonLabel();
     updateWatchLaterButtonLabel();
@@ -2801,6 +2845,7 @@ window._ytWatchedHider = (() => {
       playlistRefreshQueued = false;
       refreshPlaylistWatchedState();
     }
+    return confirmed;
   }
 
   function findPlaylistUnwatchedCards() {
@@ -3235,9 +3280,10 @@ window._ytWatchedHider = (() => {
     queueAbort = false;
     let success = 0, failed = 0, started = false;
     try {
-      if (context === 'playlist') await refreshPlaylistWatchedState();
-      if (!current()) return;
-      const cards = findQueueableCards(context).map(card => ({ card, videoId: getCardVideoId(card) }));
+      const confirmed = context === 'playlist' ? await refreshPlaylistWatchedState({ fresh: true }) : null;
+      if (!current() || queueAbort) return;
+      const cards = findQueueableCards(context).map(card => ({ card, videoId: getCardVideoId(card) }))
+        .filter(({ card, videoId }) => !confirmed || confirmed.get(card) === videoId);
       if (cards.length === 0) return;
       if (!confirm(buildBulkConfirmMessage('queue', cards.length, context))) return;
       started = true;
@@ -3284,6 +3330,7 @@ window._ytWatchedHider = (() => {
       if (generation === queueRunGeneration) {
         queueInProgress = false;
         queueAbort = false;
+        if (!started && context === 'playlist' && current()) updateQueueButtonLabel();
         if (started && current()) {
           const label = contentMessage('content_bulkDone', `完了: ${success}件追加${failed ? ` / ${failed}件失敗` : ''}`, [success, failed ? contentMessage('content_bulkFailures', ` / ${failed}件失敗`, [failed]) : '']);
           setActionButtonLabel(queueAllBtn, failed ? 'list-plus' : 'check', label,
@@ -3837,9 +3884,10 @@ window._ytWatchedHider = (() => {
     watchLaterAbort = false;
     let success = 0, failed = 0, started = false;
     try {
-      if (context === 'playlist') await refreshPlaylistWatchedState();
-      if (!current()) return;
-      const cards = findWatchLaterableCards(context).map(card => ({ card, videoId: getCardVideoId(card) }));
+      const confirmed = context === 'playlist' ? await refreshPlaylistWatchedState({ fresh: true }) : null;
+      if (!current() || watchLaterAbort) return;
+      const cards = findWatchLaterableCards(context).map(card => ({ card, videoId: getCardVideoId(card) }))
+        .filter(({ card, videoId }) => !confirmed || confirmed.get(card) === videoId);
       if (cards.length === 0) return;
       if (!confirm(buildBulkConfirmMessage('watchLater', cards.length, context))) return;
       started = true;
@@ -3869,6 +3917,7 @@ window._ytWatchedHider = (() => {
       if (generation === watchLaterRunGeneration) {
         watchLaterInProgress = false;
         watchLaterAbort = false;
+        if (!started && context === 'playlist' && current()) updateWatchLaterButtonLabel();
         if (started && current()) {
           const label = contentMessage('content_bulkDone', `完了: ${success}件追加${failed ? ` / ${failed}件失敗` : ''}`, [success, failed ? contentMessage('content_bulkFailures', ` / ${failed}件失敗`, [failed]) : '']);
           setActionButtonLabel(watchLaterBtn, failed ? 'clock' : 'check', label,
@@ -4243,6 +4292,10 @@ window._ytWatchedHider = (() => {
 
     if (message.type === 'CACHE_INVALIDATED') {
       const mode = message.mode || (message.clear ? 'reload' : 'patch');
+      if (message.clear) clearedOnPage = true;
+      if (Array.isArray(message.deletedIds)) {
+        for (const id of message.deletedIds) deletedOnPage.add(id);
+      }
       const currentId = watchHistoryRead?.videoId;
       if (currentId && (mode === 'reload' ||
           [message.addedIds, message.deletedIds].some(ids => Array.isArray(ids) && ids.includes(currentId)))) {

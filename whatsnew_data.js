@@ -3,6 +3,27 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.76.2",
+    "date": "2026-12-27",
+    "summary": "",
+    "points": [
+      "バックアップの差分を確認した後に視聴履歴や高評価が変わったときは、置換を止めて最新の差分を表示します。もう一度確認してから置換できます。",
+      "履歴を1件またはすべて削除した後、開いていたページの進捗バーから動画が履歴に戻るのを直しました。もう一度見終えた動画は記録します。",
+      "YouTubeの履歴ページを直接開いたときも、見出しの日付で視聴履歴を記録します。",
+      "自動再生で、次の動画の再生がURLの切り替えより先に始まっても、次の動画として記録します。",
+      "再生リストで「未再生をキューに追加」「未再生を後で見る」を押すと、別のタブで見終えた動画も対象から外れます。",
+      "履歴を削除して「傾向を分析」に戻ると、推移グラフに削除後の件数が反映されます。"
+    ],
+    "en": [
+      "If your watch history or likes change after you preview a backup, replacement stops and shows the updated counts for you to confirm again.",
+      "After you delete one video or clear your history, progress bars on pages already open no longer add videos back. Finishing a video again still records a new play.",
+      "Opening YouTube's history page directly now records the date from each section heading.",
+      "If autoplay starts the next video before the page URL changes, the play is now recorded for the next video.",
+      "Adding unwatched playlist videos to the queue or Watch Later now skips videos you finished in another tab.",
+      "When you return to the analysis view after deleting a history entry, the Trends charts reflect the new totals."
+    ]
+  },
+  {
     "version": "1.76.1",
     "date": "2026-12-27",
     "summary": "",

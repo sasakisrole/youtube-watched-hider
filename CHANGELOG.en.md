@@ -1,5 +1,14 @@
 # Changelog (English)
 
+## v1.76.2 (2026-12-27)
+
+- If your watch history or likes change after you preview a backup, replacement stops and shows the updated counts for you to confirm again.
+- After you delete one video or clear your history, progress bars on pages already open no longer add videos back. Finishing a video again still records a new play.
+- Opening YouTube's history page directly now records the date from each section heading.
+- If autoplay starts the next video before the page URL changes, the play is now recorded for the next video.
+- Adding unwatched playlist videos to the queue or Watch Later now skips videos you finished in another tab.
+- When you return to the analysis view after deleting a history entry, the Trends charts reflect the new totals.
+
 ## v1.76.1 (2026-12-27)
 
 - Bulk history import no longer stops early when the page has already checked newly loaded videos. The added count includes only newly saved videos.
