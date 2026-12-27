@@ -1,5 +1,13 @@
 # Changelog (English)
 
+## v1.76.3 (2026-12-27)
+
+- Turning the extension back on or lowering the watched threshold while YouTube's history page is open now records the matching videos and hides or dims them.
+- Videos imported from YouTube's history page now keep their duration.
+- Videos you finished in another tab are now hidden or dimmed on YouTube's history page too.
+- Playlists on YouTube's history page are no longer hidden as watched videos.
+- An ad shown while autoplay switches videos no longer counts as a play of the next video.
+
 ## v1.76.2 (2026-12-27)
 
 - If your watch history or likes change after you preview a backup, replacement stops and shows the updated counts for you to confirm again.

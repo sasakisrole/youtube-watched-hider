@@ -44,7 +44,7 @@ function boot(cards) {
     getHistoryTitle: c => 'Title ' + c.id, getHistoryChannel: () => 'Channel', getHistorySectionDate: () => 1,
     isHistoryCardCompleted: c => c.complete !== false,
     isHistoryPage: () => scope.location.pathname === '/feed/history',
-    showImportToast() {},
+    showImportToast() {}, getDurationFromCard: () => null,
   };
   vm.createContext(scope);
   const lifecycle = source.match(/  \/\/ Page response lifecycle: begin[^]*?  \/\/ Page response lifecycle: end/);

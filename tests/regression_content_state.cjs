@@ -377,6 +377,58 @@ test('videos already recorded are still hidden on the history page', async () =>
   assert.equal(h.cards[0].dataset.watchedHidden, 'true');
 });
 
+test('a video finished in another tab is hidden on the history page', async () => {
+  const h = historyCardPage();
+  await h.ready();
+  h.fire(500);
+  h.respond('DB_CHECK_MULTIPLE', { [A]: true });
+  await drain();
+  assert.equal(h.api.getCachedWatchedState(A), true);
+  assert.equal(h.cards[0].dataset.watchedHidden, 'true');
+});
+
+test('history import keeps the video length', async () => {
+  const h = historyCardPage(), c = h.cards[0], query = c.querySelector;
+  c.querySelector = selector => selector.includes('time-status-renderer') ? { textContent: '3:42' } : query(selector);
+  await h.ready();
+  h.respond('DB_CHECK_MULTIPLE', { [A]: false });
+  await drain();
+  assert.equal(h.requests.find(r => r.op === 'IMPORT_DATA').data[0].durationSec, 222);
+});
+
+test('playlist cards stay visible after a history import', async () => {
+  const h = historyCardPage(), c = h.cards[0], query = c.querySelector;
+  c.querySelector = selector => selector.includes('--collection') ? {} : query(selector);
+  await h.ready();
+  h.respond('DB_CHECK_MULTIPLE', { [A]: false });
+  await drain();
+  if (h.requests.some(r => r.op === 'IMPORT_DATA')) {
+    h.respond('IMPORT_DATA', { imported: 1, addedIds: [A] });
+    await drain();
+  }
+  assert.equal(c.dataset.watchedHidden, undefined);
+  assert.equal(c.dataset.watchedDimmed, undefined);
+});
+
+for (const [name, width, before, change] of [
+  ['turning the extension on', '100%', { enabled: false }, { type: 'ENABLED_CHANGED', enabled: true }],
+  ['lowering the threshold', '80%', {}, { type: 'WATCHED_DISPLAY_SETTINGS_CHANGED', settings: { watchedThreshold: 75 } }],
+]) {
+  test(name + ' scans the open history page', async () => {
+    const h = historyCardPage();
+    h.cards[0].width = width;
+    await h.ready([], before);
+    assert.equal(h.requests.some(r => r.op === 'IMPORT_DATA'), false);
+    h.change(change);
+    await drain();
+    while (h.requests.some(r => r.op === 'DB_CHECK_MULTIPLE')) {
+      h.respond('DB_CHECK_MULTIPLE', { [A]: false });
+      await drain();
+    }
+    assert.equal(h.requests.some(r => r.op === 'IMPORT_DATA'), true);
+  });
+}
+
 test('a deletion during the automatic history check prevents reinsertion', async () => {
   const h = historyCardPage();
   await h.ready();

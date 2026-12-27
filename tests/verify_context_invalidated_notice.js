@@ -91,7 +91,7 @@ function makeHarness(mode = 'throw', failOp = null) {
     getVideoIdFromHref: () => 'video', isHistoryCardCompleted: () => true,
     getHistoryTitle: () => 'title', getHistoryChannel: () => 'channel', getHistorySectionDate: () => 1,
     computeHistoryRetryOutcome: () => ({ retries: 1, exhausted: false }),
-    rememberWatched() {}, forgetWatched() {}, showImportToast() {},
+    rememberWatched() {}, forgetWatched() {}, showImportToast() {}, getDurationFromCard: () => null, isPlaylistCard: () => false,
     hideCard(card, videoId) { card.style.display = 'none'; card.dataset.watchedHidden = 'true'; card.dataset.watchedVideoId = videoId; },
     getCurrentVideoId: () => 'video', watchMetadataMatches: () => true,
     getWatchPageTitle: () => 'title', getWatchPageChannel: () => 'channel',

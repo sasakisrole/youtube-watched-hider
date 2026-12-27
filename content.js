@@ -1653,7 +1653,10 @@ window._ytWatchedHider = (() => {
     const boundVideoId = getCurrentVideoId();
     const startedEarly = reused && !playingVideo && restarted?.video === video &&
       restarted.videoId !== boundVideoId && Date.now() - restarted.at < EARLY_START_MS;
-    if (playingVideo && !isPlayerAd(video)) {
+    if (playingVideo && isPlayerAd(video)) {
+      // The ad took over, so its end must not count for the next video.
+      restarted = null;
+    } else if (playingVideo) {
       if (lastEnded?.video === video && lastEnded.videoId === boundVideoId) {
         restarted = { video, videoId: boundVideoId, at: Date.now() };
       }
@@ -2196,7 +2199,8 @@ window._ytWatchedHider = (() => {
       const sectionDate = getHistorySectionDate(card) ?? 0;
       candidates.push({ card, videoId, record: { videoId, title: getHistoryTitle(card),
         channel: getHistoryChannel(card) || '', watchedAt: sectionDate,
-        firstWatchedAt: sectionDate, playCount: 0, source: 'history' } });
+        firstWatchedAt: sectionDate, playCount: 0, source: 'history',
+        durationSec: getDurationFromCard(card) } });
     }
     console.log(`[YT-Watched-Hider] Candidates: ${candidates.length}`);
 
@@ -2220,9 +2224,14 @@ window._ytWatchedHider = (() => {
       if (!canRecord() || !isPageStateCurrent(page)) return { added: 0, scanned: newlySeen };
       if (existing) {
         const newEntries = []; // { card, videoId, record }
+        const showWatched = (card, videoId) => {
+          if (enabled && !removeProcessed && !isPlaylistCard(card)) hideCard(card, videoId);
+        };
         for (const { card, videoId, record } of candidates) {
           if (!current(card, videoId) || suppressed(videoId)) continue;
           if (existing[videoId]) {
+            rememberWatched(videoId);
+            showWatched(card, videoId);
             card.dataset.historyState = HISTORY_STATE.COMPLETED;
             completedThisPass.push(card);
             continue;
@@ -2238,7 +2247,7 @@ window._ytWatchedHider = (() => {
               if (suppressed(videoId)) continue;
               rememberWatched(videoId);
               if (!current(card, videoId)) continue;
-              if (enabled && !removeProcessed) hideCard(card, videoId);
+              showWatched(card, videoId);
               card.dataset.historyState = HISTORY_STATE.COMPLETED;
               completedThisPass.push(card);
             }
@@ -4217,6 +4226,7 @@ window._ytWatchedHider = (() => {
       enabled = message.enabled;
       if (enabled) {
         processPage();
+        if (isHistoryPage()) scrapeHistoryPage();
         if (location.pathname === '/watch') startRecoPolling();
       } else {
         showAllCards();
@@ -4244,6 +4254,7 @@ window._ytWatchedHider = (() => {
       hideMovieCards();
       if (location.pathname === '/results') scheduleSearchBulkRefresh();
       if (enabled) processPage();
+      if (isHistoryPage()) scrapeHistoryPage();
       return;
     }
 

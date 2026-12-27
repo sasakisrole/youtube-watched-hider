@@ -27,7 +27,7 @@ function boot(cards, pathname = '/') {
     SELECTORS: { videoLink: 'a[href*="/watch?v="]' },
     document: { querySelectorAll: () => cards }, console: { log() {}, error(...args) { throw args.at(-1); } },
     hideShortsCards() {}, hideMovieCards() {}, showAllShorts() {}, showAllMovies() {},
-    stopRecoPolling() {}, startRecoPolling() {},
+    stopRecoPolling() {}, startRecoPolling() {}, isHistoryPage: () => false,
     getCurrentVideoId: () => 'playing', getCardVideoId: forbidden, getVideoIdFromHref: forbidden,
     hasYouTubeSeekbar: forbidden, getCachedWatchedState: forbidden, lookupWatchedForIds: forbidden,
     recordSeekbarWatched: forbidden, sendRuntimeMessage: forbidden, rememberWatched: forbidden, rememberNotWatched: forbidden,

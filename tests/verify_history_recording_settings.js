@@ -16,7 +16,7 @@ function harness(enabled, recordWhileOff, running = false) {
     getHistoryVideoLink: () => ({ href: 'video' }), getVideoIdFromHref: () => 'video',
     isHistoryCardCompleted: () => true, getHistorySectionDate: () => 1,
     getHistoryTitle: () => 'title', getHistoryChannel: () => 'channel',
-    rememberWatched() {}, showImportToast() {}, console: { log() {}, error() {} },
+    rememberWatched() {}, showImportToast() {}, getDurationFromCard: () => null, isPlaylistCard: () => false, console: { log() {}, error() {} },
     computeHistoryRetryOutcome: () => ({ retries: 1, exhausted: false }),
     DBClient: { checkMultiple: async () => ({}), importData: async () => { writes++; } },
   });

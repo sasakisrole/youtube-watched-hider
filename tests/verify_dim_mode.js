@@ -35,7 +35,7 @@ function boot(cards = [card()]) {
     isPlaylistCard: () => false, hasLiveBadge: () => false,
     getVideoIdFromHref: href => new URL(href).searchParams.get('v'), getCurrentVideoId: () => 'playing',
     console: { error() {} }, DBClient: { addWatched: () => Promise.reject(new Error('offline')) },
-    rememberWatched() {}, forgetWatched() {}, showImportToast() {},
+    rememberWatched() {}, forgetWatched() {}, showImportToast() {}, getDurationFromCard: () => null, isHistoryPage: () => false,
   };
   vm.createContext(scope);
   require('./page_lifecycle_harness').install(scope, source);

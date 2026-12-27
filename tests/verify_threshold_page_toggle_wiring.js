@@ -61,6 +61,7 @@ const page = {
   showAllShorts() {}, showAllMovies() {}, hideShortsCards() {}, hideMovieCards() {},
   processPage() { page.calls++; },
   scheduleSearchBulkRefresh() {},
+  isHistoryPage: () => false,
   setWatchLaterBadgeEnabled() {}, setWatchLaterBadgeRelated() {}, setWatchHistoryLineEnabled() {}, setTimeout() {},
 };
 vm.createContext(page);

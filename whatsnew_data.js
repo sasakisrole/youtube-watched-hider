@@ -3,6 +3,25 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.76.3",
+    "date": "2026-12-27",
+    "summary": "",
+    "points": [
+      "YouTubeの履歴ページを開いたまま拡張機能をオンに戻したり、視聴済みの基準を下げたりしても、対象の動画を記録し、隠す・薄くする設定を反映します。",
+      "YouTubeの履歴ページから取り込んだ動画に、動画の長さも保存します。",
+      "別のタブで見終えた動画は、YouTubeの履歴ページでも隠すか薄くします。",
+      "YouTubeの履歴ページにある再生リストは、視聴済みの動画として隠しません。",
+      "自動再生の切り替わりに広告が入っても、広告の終了を次の動画の再生回数に数えません。"
+    ],
+    "en": [
+      "Turning the extension back on or lowering the watched threshold while YouTube's history page is open now records the matching videos and hides or dims them.",
+      "Videos imported from YouTube's history page now keep their duration.",
+      "Videos you finished in another tab are now hidden or dimmed on YouTube's history page too.",
+      "Playlists on YouTube's history page are no longer hidden as watched videos.",
+      "An ad shown while autoplay switches videos no longer counts as a play of the next video."
+    ]
+  },
+  {
     "version": "1.76.2",
     "date": "2026-12-27",
     "summary": "",

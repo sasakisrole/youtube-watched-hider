@@ -64,7 +64,8 @@ function historyPage() {
     window: { scrollTo() {} }, console: { log() {}, error: assert.fail },
     isHistoryPage: () => true, capturePageState: () => 1, isPageStateCurrent: () => true,
     HISTORY_CARD_SELECTOR: 'card', SELECTORS: { seekbar: '.progress', progressBarNew: '.bar', resumeOverlay: '.overlay' }, WATCHED_THRESHOLD: 95,
-    getVideoIdFromHref: href => href, rememberWatched() {}, hideCard() {}, showImportToast: n => notices.push(n),
+    getVideoIdFromHref: href => href, rememberWatched() {}, hideCard() {}, isPlaylistCard: () => false,
+    getDurationFromCard: () => null, showImportToast: n => notices.push(n),
     injectHarvestStyle() {}, removeHarvestStyle() {}, renderHarvestStatus() {},
     setTimeout(callback, delay) { timers.push({ callback, delay }); return timers.length; },
     clearTimeout() {},
@@ -237,6 +238,19 @@ test('the next video may start before the URL changes', () => {
   p.navigate('B');
   p.fire('ended');
   assert.deepEqual(p.saved, ['A', 'B']);
+});
+
+test('an ad between the restart and the URL change is not a play', () => {
+  const p = player();
+  p.fire('playing');
+  p.fire('ended');
+  p.fire('playing');
+  p.setAd(true);
+  p.fire('playing');
+  p.setAd(false);
+  p.navigate('B');
+  p.fire('ended');
+  assert.deepEqual(p.saved, ['A']);
 });
 
 test('a replay that outlasts the switch window keeps its own ID', () => {
