@@ -1359,6 +1359,10 @@ if (typeof WatchedDB === 'undefined') {
         durationFetchFailed: typeof record.durationFetchFailed === 'string' ? record.durationFetchFailed : '',
         category: typeof record.category === 'string' ? record.category : '',
       };
+      // Older backups omit this count. Keep it absent so the legacy estimate still applies.
+      if (Number.isSafeInteger(record.creditsEmptyCount) && record.creditsEmptyCount >= 0) {
+        normalized.creditsEmptyCount = record.creditsEmptyCount;
+      }
       const repairLog = sanitizeCreditsRepairLog(record.creditsRepairLog);
       if (repairLog.length) normalized.creditsRepairLog = repairLog;
       const rejections = globalThis.CreditTarget.normalizeCreditReviewRejections(record.creditReviewRejections);

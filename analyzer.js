@@ -423,13 +423,9 @@
         : isRaw ? splitCreditField(d.creditsRaw).filter(name => rawCreditKind(name, d) === rawKind)
         : splitCreditField(d[field]);
       if (!names.length) continue;
-      let isSelfArrange = false;
-      if (computeSelf) {
-        const composers = new Set(splitCreditField(d.composer).map(creditNameKey));
-        const arrangers = new Set(splitCreditField(d.arranger).map(creditNameKey));
-        isSelfArrange = composers.size > 0 && arrangers.size > 0 &&
-          [...composers].some(c => arrangers.has(c));
-      }
+      const otherRole = computeSelf
+        ? new Set(splitCreditField(field === 'composer' ? d.arranger : d.composer).map(creditNameKey))
+        : null;
       // One person per video even if the field repeats the name in another case.
       const seen = new Set();
       for (const name of names) {
@@ -444,7 +440,7 @@
         cur.count++;
         cur.spellings.set(name, (cur.spellings.get(name) || 0) + 1);
         addDurationStat(cur, d);
-        if (isSelfArrange) cur.self++;
+        if (otherRole?.has(key)) cur.self++;
         m.set(key, cur);
       }
     }

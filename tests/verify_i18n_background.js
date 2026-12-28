@@ -34,7 +34,7 @@ assert(sites >= 40, `too few localized sites: ${sites}`);
 // Exact allowances: text matched against YouTube or MusicBrainz data, and console diagnostics.
 const data = [
   /\.replace\(\//, /^\s*\/.*\/[a-z]*,$/, /pattern: \//, /const pairs = /, /console\.warn\(/,
-  /(?:作曲|作詞|編曲)(?:家|者)/, /作詞\|作詩/, /ストリングス/, /arrange\|編曲/, /channel\|公式\|チャンネル/, /作編曲\|作曲/,
+  /(?:作曲|作詞|編曲)(?:家|者)/, /作詞\|作詩/, /ストリングス/, /arrange\|編曲/, /channel\|公式\|チャンネル/, /作編曲\|作曲/, /歌\|絵/,
 ];
 const leaks = source.split('\n').map((line, i) => [i + 1, line.replace(/(^|\s)\/\/.*$/, '')])
   .filter(([, line]) => japanese.test(line) && !data.some(rule => rule.test(line)));

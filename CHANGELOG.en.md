@@ -1,5 +1,13 @@
 # Changelog (English)
 
+## v1.76.4 (2026-12-28)
+
+- Switching to the next video partway through no longer counts the next video's play for the previous one.
+- Videos you finish in one tab are now hidden or dimmed right away in your other open tabs, and the hide and dim settings now work on playlist pages.
+- Restoring a backup now also restores how many times a credit lookup found nothing.
+- Only people who both composed and arranged a track are counted as self-arranged.
+- Credit lookups no longer pick up the description of a related video, no longer mix singer or illustrator names into composer credits, and no longer treat same-titled tracks by different artists on "Release" channels as one song.
+
 ## v1.76.3 (2026-12-27)
 
 - Turning the extension back on or lowering the watched threshold while YouTube's history page is open now records the matching videos and hides or dims them.

@@ -484,9 +484,7 @@
   }
 
   function sameSongGroupKey(record) {
-    const title = normalizeSameSongTitle(record && record.title);
-    const channel = normalizeSameSongChannel(record && record.channel);
-    return title && channel ? `${title}\n${channel}` : '';
+    return window.CreditTarget.sameSongGroupKey(record);
   }
 
   function hasKnownDuration(record) {
@@ -548,9 +546,18 @@
     const api = window.CreditTarget;
     const titleDonors = donorIndex && donorIndex.byTitle
       ? donorIndex.byTitle.get(normalizeSameSongTitle(record && record.title)) || [] : [];
-    const donors = titleDonors.filter(donor => donor !== record && donor.videoId !== record.videoId
-      && normalizeSameSongChannel(donor.channel) !== normalizeSameSongChannel(record.channel)
-      && isSameSongDuration(record, donor));
+    const releaseArtist = api.releaseArtistKey(record);
+    const donors = titleDonors.filter(donor => {
+      if (donor === record || donor.videoId === record.videoId || !isSameSongDuration(record, donor)) return false;
+      const donorArtist = api.releaseArtistKey(donor);
+      if (releaseArtist !== null || donorArtist !== null) {
+        // A raw contributor in common cannot override a missing or different performer.
+        const artist = releaseArtist ?? api.creditNameKey(api.stripTopicChannelSuffix(record.channel));
+        const other = donorArtist ?? api.creditNameKey(api.stripTopicChannelSuffix(donor.channel));
+        return artist && artist === other && releaseArtist !== donorArtist;
+      }
+      return normalizeSameSongChannel(donor.channel) !== normalizeSameSongChannel(record.channel);
+    });
     const seenNames = new Set();
     const crossValues = Object.fromEntries(CREDIT_ROLES.map(role => [role, []]));
     for (const name of unassignedNames(record)) {

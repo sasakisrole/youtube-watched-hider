@@ -393,6 +393,11 @@ function finishFetchWatchHtmlEntry(entry, result) {
     videoId: entry.videoId,
     source: entry.source,
   });
+  // The worker can enqueue its next video only after this result resolves.
+  // Hold this slot through its cooldown even if the queue is momentarily empty.
+  if (!fetchWatchHtmlAutoStopped && !result.aborted) {
+    return watchHtmlQueueSleep(watchHtmlQueueDelay());
+  }
 }
 
 function drainFetchWatchHtmlQueue(reason) {
@@ -463,10 +468,8 @@ async function runFetchWatchHtmlEntry(entry) {
   if (result.reason === 'sorry-redirect') {
     stopFetchWatchHtmlQueue('sorry-redirect');
   }
-  finishFetchWatchHtmlEntry(entry, result);
-  if (fetchWatchHtmlQueue.length && !fetchWatchHtmlAutoStopped && !result.aborted) {
-    await watchHtmlQueueSleep(watchHtmlQueueDelay());
-  }
+  const cooldown = finishFetchWatchHtmlEntry(entry, result);
+  if (cooldown) await cooldown;
   fetchWatchHtmlActive--;
   pumpFetchWatchHtmlQueue();
   resetFetchWatchHtmlAutoStopIfIdle();
@@ -1473,7 +1476,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   if (message.type === 'DB_RPC') {
     sendToOffscreenDb(message.op, message)
-      .then((result) => sendResponse({ success: true, result }))
+      .then((result) => {
+        // Re-scanning an existing progress bar must not trigger another scan in every tab.
+        if (message.op === 'DB_ADD_WATCHED' && message.videoId &&
+            (message.source !== 'seekbar' || result?.isNew)) {
+          broadcastCacheInvalidated({ mode: 'patch', addedIds: [message.videoId] });
+        }
+        sendResponse({ success: true, result });
+      })
       .catch((e) => sendResponse({ success: false, error: e.message }));
     return true;
   }
@@ -2080,30 +2090,6 @@ function decodeJsonStringLiteral(s) {
   try { return JSON.parse('"' + s + '"'); } catch { return s; }
 }
 
-function extractJsonObjectAfter(text, startIndex) {
-  const p = text.indexOf('{', startIndex);
-  if (p === -1) return '';
-  let depth = 0;
-  let inStr = false;
-  let escape = false;
-  for (let i = p; i < text.length; i++) {
-    const c = text[i];
-    if (escape) { escape = false; continue; }
-    if (inStr) {
-      if (c === '\\') escape = true;
-      else if (c === '"') inStr = false;
-      continue;
-    }
-    if (c === '"') { inStr = true; continue; }
-    if (c === '{') depth++;
-    else if (c === '}') {
-      depth--;
-      if (depth === 0) return text.slice(p, i + 1);
-    }
-  }
-  return '';
-}
-
 function parseInitialPlayerResponse(html) {
   const markers = ['ytInitialPlayerResponse =', 'ytInitialPlayerResponse='];
   for (const marker of markers) {
@@ -2308,11 +2294,11 @@ const CREDIT_KNOWN_LABEL_RE = new RegExp(String.raw`^(?:${CREDIT_KNOWN_LABEL})$`
 const CREDIT_DASH_LABEL_LINE_RE = new RegExp(String.raw`^\s*(${CREDIT_KNOWN_LABEL})\s+[-–—]\s+(\S.*)$`, 'iu');
 const CREDIT_BY_ROLE_WORD = String.raw`(?:music|lyrics?|words|compos(?:ed|ition)|arrange(?:d|ment)?|written)`;
 const CREDIT_BY_LINE_RE = new RegExp(String.raw`^\s*(${CREDIT_BY_ROLE_WORD}(?:\s*(?:&|＆|and|\/)\s*${CREDIT_BY_ROLE_WORD})*)\s+by\s+(\S.*)$`, 'iu');
-// A single ASCII label token followed by a colon is also a segment boundary,
+// A single ASCII label or 歌/絵 followed by a colon is also a segment boundary,
 // even when it is not one of the credit roles above (for example Vocal: or
 // Mix:). It is a boundary only; unknown labels never create role values.
 // A URL scheme is not a label, so "Name (X: https://...)" keeps the name.
-const CREDIT_UNKNOWN_LABEL_BOUNDARY_RE = /(?:^|[\s/／|｜;；])(?!https?\s*:)(?=(?:associated\s+performer|re-\s*mixer|[A-Za-z][A-Za-z0-9_-]*|【[^】\r\n]+】|\[[^\]\r\n]+\])\s*[:：])/giu;
+const CREDIT_UNKNOWN_LABEL_BOUNDARY_RE = /(?:^|\s|[/／|｜;；]\s*)(?!https?\s*:)(?=(?:歌|絵|associated\s+performer|re-\s*mixer|[A-Za-z][A-Za-z0-9_-]*|【[^】\r\n]+】|\[[^\]\r\n]+\])\s*[:：])/giu;
 
 function escapeRegex(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -2547,23 +2533,23 @@ async function fetchCreditsFromWatch(videoId, abortSignal, maintenance = false, 
     const html = resp.html || '';
 
     // Consent/redirect pages lack ytInitialPlayerResponse entirely.
-    if (html.indexOf('ytInitialPlayerResponse') === -1) {
-      return { videoId, ok: false, reason: 'no-playerResponse' };
-    }
+    const playerStart = html.indexOf('ytInitialPlayerResponse');
+    if (playerStart === -1) return { videoId, ok: false, reason: 'no-playerResponse' };
 
-    const vdStart = html.indexOf('"videoDetails":{');
-    if (vdStart === -1) return { videoId, ok: false, reason: 'no-videoDetails' };
-    const slice = html.slice(vdStart, vdStart + 100000);
-    const titleMatch = slice.match(/"title":"((?:\\.|[^"\\])*)"/);
-    const descMatch = slice.match(/"shortDescription":"((?:\\.|[^"\\])*)"/);
-    if (!descMatch) return { videoId, ok: false, reason: 'no-description' };
-    const authorMatch = slice.match(/"author":"((?:\\.|[^"\\])*)"/);
-    const title = titleMatch ? decodeJsonStringLiteral(titleMatch[1]) : '';
-    const artist = authorMatch ? decodeJsonStringLiteral(authorMatch[1]) : '';
-    const desc = decodeJsonStringLiteral(descMatch[1]);
+    // Read all fields from the same object. Nearby related videos can also have a videoId.
+    const detailsKey = /"videoDetails"\s*:\s*\{/g;
+    detailsKey.lastIndex = playerStart;
+    if (!detailsKey.test(html)) return { videoId, ok: false, reason: 'no-videoDetails' };
+    const json = extractJsonObjectAfter(html, detailsKey.lastIndex - 1);
+    const details = json && JSON.parse(json);
+    if (!details || !details.videoId || details.videoId !== videoId) {
+      return { videoId, ok: false, reason: 'video-identity-mismatch' };
+    }
+    if (typeof details.shortDescription !== 'string') return { videoId, ok: false, reason: 'no-description' };
+    const title = typeof details.title === 'string' ? details.title : '';
+    const artist = typeof details.author === 'string' ? details.author : '';
+    const desc = details.shortDescription;
     if (maintenance) {
-      const identity = slice.match(/"videoId":"([^"]+)"/);
-      if (!identity || identity[1] !== videoId) return { videoId, ok: false, reason: 'video-identity-mismatch' };
       return { videoId, ok: true, title, artist, participants: extractParticipantCredits(desc, title),
         maintenance: self.CreditMaintenance.analyze(desc, title, extractCreditSegments, cleanCreditLine, self.CreditTarget) };
     }
@@ -2575,6 +2561,30 @@ async function fetchCreditsFromWatch(videoId, abortSignal, maintenance = false, 
   } catch (e) {
     return { videoId, ok: false, reason: 'fetch-error', error: e.message };
   }
+}
+
+function extractJsonObjectAfter(text, startIndex) {
+  const p = text.indexOf('{', startIndex);
+  if (p === -1) return '';
+  let depth = 0;
+  let inStr = false;
+  let escape = false;
+  for (let i = p; i < text.length; i++) {
+    const c = text[i];
+    if (escape) { escape = false; continue; }
+    if (inStr) {
+      if (c === '\\') escape = true;
+      else if (c === '"') inStr = false;
+      continue;
+    }
+    if (c === '"') { inStr = true; continue; }
+    if (c === '{') depth++;
+    else if (c === '}') {
+      depth--;
+      if (depth === 0) return text.slice(p, i + 1);
+    }
+  }
+  return '';
 }
 
 // One-time pass to clean URL/Twitter pollution from records saved before

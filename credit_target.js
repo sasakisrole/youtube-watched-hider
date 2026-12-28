@@ -148,8 +148,19 @@
       .replace(REVIEW_SAME_SONG_DISALLOWED_RE, '');
   }
 
+  // Unlike an artist's own channel, the shared Release shelf cannot identify
+  // a song. Keep punctuation in the performer name and reject missing evidence.
+  function releaseArtistKey(record) {
+    var channel = record && record.channel;
+    if (!isTopicChannelName(channel) || stripTopicChannelSuffix(channel).toLowerCase() !== 'release') return null;
+    var artist = typeof record.creditsRaw === 'string' ? record.creditsRaw.split(RAW_NAME_SEPARATOR)[0].trim() : '';
+    return isValidCreditValue(artist) && rawCreditKind(artist, record) !== 'label' ? creditNameKey(artist) : '';
+  }
+
   function reviewSameSongKey(record) {
     var title = reviewSameSongTitle(record && record.title);
+    var artist = releaseArtistKey(record);
+    if (artist !== null) return title && artist ? title + '\nrelease\n' + artist : '';
     var channel = reviewSameSongChannel(record && record.channel);
     return title && channel ? title + '\n' + channel : '';
   }
@@ -509,7 +520,7 @@
     if (DOMAIN_LIKE_RE.test(normalized) && !CAPS_NAME_JP_RE.test(normalized)) return false;
     if (/^@[\p{L}\p{N}_.-]+$/u.test(normalized)) return false;
     if (/copyright\s+control|all\s+rights\s+reserved/iu.test(normalized)) return false;
-    if (CREDIT_ROLE_TEXT_RE.test(normalized)) return false;
+    if (CREDIT_ROLE_TEXT_RE.test(normalized) || /(?:^|[\s/|;])(?:歌|絵)\s*:/u.test(normalized)) return false;
     if (/^[\p{P}\p{S}\s]+$/u.test(normalized) || /[\p{P}\p{S}]{4,}/u.test(normalized)) return false;
     if ((normalized.match(/"/g) || []).length % 2 !== 0) return false;
     if (!hasBalancedPairs(normalized, '(', ')') || !hasBalancedPairs(normalized, '（', '）')
@@ -699,6 +710,8 @@
     getNonRoleNames: getNonRoleNames,
     getMissingCreditRoles: getMissingCreditRoles,
     effectiveRoleSource: effectiveRoleSource,
+    releaseArtistKey: releaseArtistKey,
+    sameSongGroupKey: reviewSameSongKey,
     getCreditReviewStates: getCreditReviewStates,
     getCreditReviewList: getCreditReviewList,
     isValidCreditValue: isValidCreditValue,

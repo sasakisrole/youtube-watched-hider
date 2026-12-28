@@ -36,12 +36,12 @@ check('a lone performer is saved for Release songs only', () => {
   assert.equal(parse('no such line', 'Song', 'Release - Topic').creditsRaw, '');
 });
 check('a song that has since moved to its own channel still gets its performer', async () => {
-  const html = 'ytInitialPlayerResponse "videoDetails":' + JSON.stringify({ videoId: 'v', title: 'Song', shortDescription: describe('Song · Alice'), author: 'Alice - Topic' });
+  const html = videoId => 'ytInitialPlayerResponse "videoDetails":' + JSON.stringify({ videoId, title: 'Song', shortDescription: describe('Song · Alice'), author: 'Alice - Topic' });
   const load = between(bg, 'function cleanCreditLine', '// One-time pass to clean URL/Twitter pollution') + between(bg, 'async function fixCreditsBatch', 'function registerJobPort').replace(/\/\/[^\n]*$/u, '');
   const saved = [];
   const batch = new Function('self', 'fetchWatchHtmlQueued', 'decodeJsonStringLiteral', 'sendToOffscreenDb', 'runCreditsCleanupOnce', 'WATCH_HTML_CONCURRENCY',
     load.slice(0, load.indexOf('\n}\n', load.indexOf('async function fixCreditsBatch')) + 3) + '\nreturn fixCreditsBatch;')(
-    { CreditTarget: CT, CreditMaintenance: require('../credit_corrections') }, async () => ({ ok: true, html }), text => JSON.parse('"' + text + '"'),
+    { CreditTarget: CT, CreditMaintenance: require('../credit_corrections') }, async videoId => ({ ok: true, html: html(videoId) }), text => JSON.parse('"' + text + '"'),
     async (op, message) => { saved.push([op, message.videoId, message.credits?.creditsRaw, message.creditsParserRevision]); return true; }, async () => {}, 1);
   await batch(['moved', 'own'], {}, false, null, null, false, ['moved']);
   assert.deepEqual(saved, [['UPDATE_CREDITS', 'moved', 'Alice', REVISION], ['MARK_CREDITS_CHECKED', 'own', undefined, REVISION]]);

@@ -34,6 +34,7 @@ window._ytWatchedHider = (() => {
     SELECTORS.videoRenderer,
     SELECTORS.compactVideo,
     SELECTORS.lockup,
+    'ytd-playlist-video-list-renderer ytd-playlist-video-renderer',
     'ytd-playlist-renderer',
     'ytd-grid-playlist-renderer',
     'ytd-radio-renderer',
@@ -1585,6 +1586,8 @@ window._ytWatchedHider = (() => {
   let videoRetryTimer = null;
   let videoMetadataTimer = null;
   const playbackByVideo = new Map();
+  // A playing event during navigation can still see the previous URL.
+  let pendingPlayback = null; // { video, generation, previousId }
   let lastEnded = null; // { video, videoId }
   // Playback that began under the ID that had just ended: a replay, or the
   // next video starting before the URL changes.
@@ -1594,6 +1597,7 @@ window._ytWatchedHider = (() => {
   function detachPlayer(video) {
     video.removeEventListener('ended', onVideoEnded);
     playbackByVideo.delete(video);
+    if (pendingPlayback?.video === video) pendingPlayback = null;
   }
 
   function detachPlayers() {
@@ -1608,7 +1612,8 @@ window._ytWatchedHider = (() => {
   function onVideoEnded(event) {
     const video = event?.currentTarget || currentVideoElement;
     const finish = playbackByVideo.get(video);
-    restarted = null;
+    if (pendingPlayback?.video === video) pendingPlayback = null;
+    if (restarted?.video === video) restarted = null;
     if (video !== currentVideoElement) detachPlayer(video);
     if (finish && !isPlayerAd(video)) {
       lastEnded = { video, videoId: finish.videoId };
@@ -1653,22 +1658,33 @@ window._ytWatchedHider = (() => {
     const boundVideoId = getCurrentVideoId();
     const startedEarly = reused && !playingVideo && restarted?.video === video &&
       restarted.videoId !== boundVideoId && Date.now() - restarted.at < EARLY_START_MS;
-    if (playingVideo && isPlayerAd(video)) {
-      // The ad took over, so its end must not count for the next video.
-      restarted = null;
-    } else if (playingVideo) {
-      if (lastEnded?.video === video && lastEnded.videoId === boundVideoId) {
+    const ad = isPlayerAd(video);
+    let confirmedStart = false;
+    if (playingVideo) {
+      // Repeated playing events (buffering) must retain the original ID.
+      const previousId = pendingPlayback?.video === video
+        ? pendingPlayback.previousId : playbackByVideo.get(video)?.videoId;
+      pendingPlayback = !ad && pageNavigating ? { video, generation: pageGeneration, previousId } : null;
+      if (ad || pendingPlayback) {
+        restarted = null;
+      } else if (lastEnded?.video === video && lastEnded.videoId === boundVideoId) {
         restarted = { video, videoId: boundVideoId, at: Date.now() };
       }
       lastEnded = null;
+    } else if (pendingPlayback && !pageNavigating) {
+      // Only the matching finish with a new ID can confirm the pending start.
+      confirmedStart = pendingPlayback.video === video && boundVideoId !== pendingPlayback.previousId &&
+        pageGeneration === pendingPlayback.generation + 1;
+      pendingPlayback = null;
     }
-    if (!reused || playingVideo || startedEarly) {
+    if (!reused || playingVideo || startedEarly || confirmedStart) {
       if (startedEarly) restarted = null;
       const endedHandler = () => {
         recordCurrentVideo(boundVideoId);
       };
       endedHandler.videoId = boundVideoId;
-      playbackByVideo.set(video, boundVideoId && !isPlayerAd(video) ? endedHandler : null);
+      const canRecord = boundVideoId && !ad && pendingPlayback?.video !== video;
+      playbackByVideo.set(video, canRecord ? endedHandler : null);
     }
 
     // Metadata follows the page even while the old playback is finishing.

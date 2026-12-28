@@ -3,6 +3,25 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.76.4",
+    "date": "2026-12-28",
+    "summary": "",
+    "points": [
+      "動画の途中で次の動画へ移ったとき、次の動画の再生回数が前の動画に付くことがあったのを直しました。",
+      "別のタブで見終えた動画を、開いているほかのタブでもすぐに隠すか薄くします。再生リストのページでも、隠す・薄くする設定が効くようにしました。",
+      "バックアップから戻したとき、クレジットを調べて見つからなかった回数も戻します。",
+      "作曲と編曲の両方を担当した人だけを「自作編曲」に数えます。",
+      "クレジットの取得で、関連動画の説明文を取り違えないようにしました。「歌:」「絵:」の名前を作曲などに混ぜず、「Release」のチャンネルにある同じ題名の別の人の曲を、同じ曲として扱いません。"
+    ],
+    "en": [
+      "Switching to the next video partway through no longer counts the next video's play for the previous one.",
+      "Videos you finish in one tab are now hidden or dimmed right away in your other open tabs, and the hide and dim settings now work on playlist pages.",
+      "Restoring a backup now also restores how many times a credit lookup found nothing.",
+      "Only people who both composed and arranged a track are counted as self-arranged.",
+      "Credit lookups no longer pick up the description of a related video, no longer mix singer or illustrator names into composer credits, and no longer treat same-titled tracks by different artists on \"Release\" channels as one song."
+    ]
+  },
+  {
     "version": "1.76.3",
     "date": "2026-12-27",
     "summary": "",
