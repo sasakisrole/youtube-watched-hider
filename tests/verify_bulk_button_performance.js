@@ -44,6 +44,7 @@ function boot() {
     }
     appendChild(node) { return this.insertBefore(node, null); }
     addEventListener() {}
+    setAttribute() {}
     querySelector(selector) {
       if (selector === 'a[href*="/watch?v="]') return this.id ? { href: `https://www.youtube.com/watch?v=${this.id}` } : null;
       if (selector === 'a[href*="/shorts/"]') return this.shorts ? {} : null;
@@ -59,7 +60,8 @@ function boot() {
     contextInvalidated: false, recoInterval: null, location: { pathname: '/watch', href: 'https://www.youtube.com/watch?v=current' },
     refreshWatchLaterBadges() {},
     queueAllBtn: null, watchLaterBtn: null, queueBtnObserver: null, watchLaterBtnObserver: null,
-    queueButtonContext: null, watchLaterButtonContext: null, bulkButtonBar: null,
+    queueButtonContext: null, watchLaterButtonContext: null, bulkButtonBar: null, playlistHideToggle: null,
+    syncPlaylistHideToggle() {}, onPlaylistHideToggleClick() {},
     queueInProgress: false, watchLaterInProgress: false,
     getBulkPageContext: () => scope.context, context: 'watch',
     getCurrentVideoId: () => 'current', getVideoIdFromHref: href => new URL(href).searchParams.get('v'),
@@ -88,7 +90,7 @@ function boot() {
   require('./action_button_harness').install(scope, source);
   const names = ['hasLiveBadge', 'findQueueableCards', 'findWatchLaterableCards', 'findWatchLaterAnchor',
     'getWatchBulkButtonSnapshot', 'findBulkActionAnchor', 'isChipBarHost',
-    'ensureChannelBulkButtonBar', 'insertBulkButton', 'removeBulkButtonBarIfEmpty',
+    'ensureChannelBulkButtonBar', 'insertBulkButton', 'placePlaylistHideToggle', 'removeBulkButtonBarIfEmpty',
     'removeQueueAllButton', 'removeWatchLaterButton', 'updateQueueButtonLabel', 'updateWatchLaterButtonLabel',
     'ensureQueueAllButton', 'ensureWatchLaterButton', 'onQueueBtnMutation', 'onWatchLaterBtnMutation',
     'startRecoPolling', 'stopRecoPolling', 'onBulkButtonsVisibilityChange'];
@@ -223,8 +225,9 @@ test('GUARD-4 channel and playlist placement/order and in-progress labels remain
   for (const context of ['channel', 'playlist']) {
     const h = boot(); h.scope.context = context; const card = h.add('one'); h.ensure();
     assert(h.scope.queueAllBtn.nextSibling === h.scope.watchLaterBtn, 'queue must remain before later');
-    if (context === 'channel') assert.equal(h.scope.bulkButtonBar.nextSibling, card);
-    else assert.equal(h.scope.watchLaterBtn.nextSibling, card);
+    assert.equal(h.scope.bulkButtonBar.nextSibling, card);
+    assert.equal(h.scope.watchLaterBtn.nextSibling, h.scope.playlistHideToggle);
+    assert.equal(!!h.scope.playlistHideToggle, context === 'playlist');
     h.scope.queueInProgress = h.scope.watchLaterInProgress = true;
     h.scope.queueAllBtn.textContent = 'queue progress'; h.scope.watchLaterBtn.textContent = 'later progress';
     h.ensure(); assert.equal(h.scope.queueAllBtn.textContent, 'queue progress');

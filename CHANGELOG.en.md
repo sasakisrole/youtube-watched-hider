@@ -1,5 +1,12 @@
 # Changelog (English)
 
+## v1.77.0 (2026-12-29)
+
+- Playlist pages now have a "Hide watched" button. Each playlist remembers whether it is on or off.
+- Watch Later no longer hides watched videos by default. Turn the same button on to hide them.
+- Playlists you changed are listed under "Hide videos by page" on the settings page, where you can switch them too.
+- The buttons on playlist pages now stay together at the top of the list, even when the first videos are hidden.
+
 ## v1.76.4 (2026-12-28)
 
 - Switching to the next video partway through no longer counts the next video's play for the previous one.

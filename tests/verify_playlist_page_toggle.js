@@ -44,6 +44,26 @@ test('REQ-2 playlist opt-out restores hidden and dimmed rows live', () => {
     assert.equal(c.dataset.watchedDimmed, dimWatched ? 'true' : undefined);
   }
 });
+test('per-playlist choice wins over the page setting and Watch Later starts off', () => {
+  const s = { location: { pathname: '/playlist', search: '' } };
+  vm.createContext(s);
+  vm.runInContext('let enabled = true; function refreshContentObservation() {}' +
+    source.slice(source.indexOf('  // Watched display settings'), source.indexOf('  let recordWhileOff')) +
+    'function choose(value) { playlistHide = normalizePlaylistHide(value); }', s);
+  const hides = list => { s.location.search = '?list=' + list; return s.shouldHideOnCurrentPage(); };
+  for (const hideOnPlaylist of [true, false]) {
+    s.applyWatchedDisplaySettings({ hideOnPlaylist });
+    for (const broken of [undefined, null, [], 'x', { PLa: null, PLb: { hide: 'yes' }, WL: 1 }]) {
+      s.choose(broken);
+      assert.equal(hides('PLa'), hideOnPlaylist); assert.equal(hides('PLb'), hideOnPlaylist);
+      assert.equal(hides('WL'), false);
+    }
+    s.choose({ PLa: { hide: !hideOnPlaylist }, WL: { hide: true } });
+    assert.equal(hides('PLa'), !hideOnPlaylist); assert.equal(hides('PLb'), hideOnPlaylist);
+    assert.equal(hides('WL'), true); assert.equal(hides('constructor'), hideOnPlaylist);
+    s.location.pathname = '/watch'; assert.equal(hides('WL'), true); s.location.pathname = '/playlist';
+  }
+});
 test('REQ-2 popup order accessible help and matching ja en labels', () => {
   const input = html.match(/<input[^>]*id="hideOnPlaylist"[^>]*>/);
   assert(input); assert.match(input[0], /checked/); assert.match(input[0], /aria-describedby="hideOnPlaylistDesc"/);

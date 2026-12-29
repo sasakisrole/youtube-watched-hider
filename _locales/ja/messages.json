@@ -91,7 +91,7 @@
     "message": "プレイリストのページで隠す"
   },
   "popup_hidePlaylistHelp": {
-    "message": "プレイリストのページに並ぶ視聴済みの動画が対象です。"
+    "message": "プレイリストのページに並ぶ視聴済みの動画が対象です。「後で見る」と、下の一覧にある再生リストは、それぞれの設定が優先されます。"
   },
   "popup_hideChannel": {
     "message": "各チャンネルページで隠す"
@@ -4249,5 +4249,26 @@
   },
   "popup_openSettingsPageShort": {
     "message": "ページで開く"
+  },
+  "content_playlistHide": {
+    "message": "視聴済みを隠す"
+  },
+  "content_playlistHideOn": {
+    "message": "視聴済みを隠す：オン"
+  },
+  "content_playlistHideOff": {
+    "message": "視聴済みを隠す：オフ"
+  },
+  "content_playlistHideHelp": {
+    "message": "この再生リストだけの設定です。設定ページの「ページ別の非表示」で一覧を見られます。"
+  },
+  "popup_playlistHideList": {
+    "message": "再生リストごとの「視聴済みを隠す」"
+  },
+  "popup_playlistHideListHelp": {
+    "message": "再生リストのページにあるボタンで設定を変えると、ここに並びます。上の設定と同じに戻したものは、次に開いたときに一覧から消えます。"
+  },
+  "popup_playlistHideWatchLater": {
+    "message": "後で見る"
   }
 }

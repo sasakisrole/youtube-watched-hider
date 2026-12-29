@@ -1062,3 +1062,52 @@ body.view-settings .settings-side .toggle-row {
 body.view-settings #playlistCardMode {
   max-width: 320px;
 }
+.playlist-hide-list {
+  padding: 8px 0;
+}
+.playlist-hide-help {
+  margin-top: 2px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+#playlistHideRows {
+  max-height: 320px;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.playlist-hide-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0 4px 12px;
+}
+.playlist-hide-row a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  color: var(--text);
+}
+.playlist-hide-row .toggle {
+  flex-shrink: 0;
+}
+body.view-settings .playlist-hide-list {
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+}
+body.view-settings .playlist-hide-list .setting-label {
+  padding: 0;
+  font-weight: 500;
+}
+body.view-settings .playlist-hide-help {
+  max-width: 62ch;
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+body.view-settings .playlist-hide-row a {
+  font-size: 14px;
+}

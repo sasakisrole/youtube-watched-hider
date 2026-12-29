@@ -23,7 +23,7 @@ function fn(name) {
 const names = ['contentMessage', 'showReloadNotice', 'showImportToast', 'renderHarvestStatus',
   'ensureHarvestUI', 'buildBulkConfirmMessage', 'updateQueueButtonLabel', 'onQueueAllClick',
   'updateWatchLaterButtonLabel', 'onWatchLaterClick', 'searchLoadAllLabel', 'renderWatchLaterBadges',
-  'formatWatchHistoryDate', 'formatWatchHistoryLine'];
+  'syncPlaylistHideToggle', 'placePlaylistHideToggle', 'formatWatchHistoryDate', 'formatWatchHistoryLine'];
 function boot(locale) {
   const output = [], calls = new Set(), nodes = [];
   const actionCards = [{ id: 'one', isConnected: true }, { id: 'two', isConnected: true }];
@@ -62,6 +62,8 @@ function boot(locale) {
     const reloadNoticeId = 'reload', BULK_LARGE_COUNT_THRESHOLD = 100;
     const toastState = { el: null, count: 0, timer: null };
     const harvest = { ui: null, running: false, added: 0, scanned: 0, noNewStreak: 0 };
+    let playlistHideToggle = null, enabled = true, playlistHideOn = false;
+    const shouldHideOnPlaylist = () => playlistHideOn, onPlaylistHideToggleClick = () => {};
     let queueAllBtn = element(), watchLaterBtn = element();
     let queueInProgress = false, watchLaterInProgress = false, queueAbort = false, watchLaterAbort = false;
     let queueButtonContext = null, watchLaterButtonContext = null;
@@ -88,7 +90,7 @@ function boot(locale) {
   for (const locale of [en, ja, {}, null, 'throws']) {
     const app = boot(locale);
     app.scope.location.pathname = '/results';
-    app.run('showReloadNotice(); ensureHarvestUI(); renderWatchLaterBadges();');
+    app.run('showReloadNotice(); ensureHarvestUI(); renderWatchLaterBadges(); placePlaylistHideToggle(element()); playlistHideOn = true; syncPlaylistHideToggle();');
     app.output.push(...app.run(`[formatWatchHistoryLine(null),
       formatWatchHistoryLine({ playCount: 0, watchedAt: 100, firstWatchedAt: 100 }),
       formatWatchHistoryLine({ playCount: 3, watchedAt: 100, firstWatchedAt: 100 })]`));

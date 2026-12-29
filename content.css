@@ -60,6 +60,12 @@
   --ywh-action-border: #2f5aa8;
 }
 
+.ywh-action--playlist-hide[aria-checked="true"] {
+  --ywh-action-bg: #2f5aa8;
+  --ywh-action-fg: #fff;
+  --ywh-action-border: #2f5aa8;
+}
+
 .ywh-action[data-ywh-action-state="progress"] {
   --ywh-action-bg: #f2f2f2;
   --ywh-action-fg: #0f0f0f;
@@ -108,6 +114,12 @@ html[dark] .ywh-action--exact[aria-checked="true"] {
   --ywh-action-border: #8fb0ea;
 }
 
+html[dark] .ywh-action--playlist-hide[aria-checked="true"] {
+  --ywh-action-bg: #8fb0ea;
+  --ywh-action-fg: #0f1a30;
+  --ywh-action-border: #8fb0ea;
+}
+
 html[dark] .ywh-action[data-ywh-action-state="progress"] {
   --ywh-action-bg: #272727;
   --ywh-action-fg: #f1f1f1;
@@ -133,6 +145,10 @@ html[dark] .ywh-action[data-ywh-action-state="failed"] {
 }
 
 .ywh-action[data-ywh-action-context="channel"] {
+  margin: 0;
+}
+
+.ywh-action[data-ywh-action-context="playlist"] {
   margin: 0;
 }
 

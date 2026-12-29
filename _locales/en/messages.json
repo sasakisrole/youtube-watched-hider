@@ -91,7 +91,7 @@
     "message": "Hide in playlist pages"
   },
   "popup_hidePlaylistHelp": {
-    "message": "Applies to watched videos listed on playlist pages."
+    "message": "Applies to watched videos listed on playlist pages. Watch Later and the playlists listed below use their own setting instead."
   },
   "popup_hideChannel": {
     "message": "Hide on channel pages"
@@ -4249,5 +4249,26 @@
   },
   "popup_openSettingsPageShort": {
     "message": "Open page"
+  },
+  "content_playlistHide": {
+    "message": "Hide watched"
+  },
+  "content_playlistHideOn": {
+    "message": "Hide watched: on"
+  },
+  "content_playlistHideOff": {
+    "message": "Hide watched: off"
+  },
+  "content_playlistHideHelp": {
+    "message": "Applies to this playlist only. See the full list under \"Hide videos by page\" in settings."
+  },
+  "popup_playlistHideList": {
+    "message": "\"Hide watched\" for each playlist"
+  },
+  "popup_playlistHideListHelp": {
+    "message": "Playlists you change with the button on their page are listed here. Ones set back to match the setting above disappear the next time you open this page."
+  },
+  "popup_playlistHideWatchLater": {
+    "message": "Watch Later"
   }
 }

@@ -1152,6 +1152,74 @@ syncFileInput.addEventListener('change', (e) => {
   syncFileInput.value = '';
 });
 
+// Playlists whose own switch differs from hideOnPlaylist. Watch Later is always listed
+// because its default is off. Rows switched back stay until the page is reopened.
+const playlistHideRows = new Map();
+function playlistHideDefault(listId) {
+  return listId === 'WL' ? false : document.getElementById('hideOnPlaylist').checked;
+}
+function normalizePlaylistHide(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).filter(([, entry]) => typeof entry?.hide === 'boolean'));
+}
+function createPlaylistHideRow(listId, title) {
+  const row = document.createElement('li');
+  row.className = 'playlist-hide-row';
+  const link = document.createElement('a');
+  link.href = 'https://www.youtube.com/playlist?list=' + encodeURIComponent(listId);
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.id = 'playlistHide_' + listId;
+  link.textContent = listId === 'WL' ? popupMessage('popup_playlistHideWatchLater', '後で見る') : title || listId;
+  const toggle = document.createElement('label');
+  toggle.className = 'toggle toggle-small';
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  input.setAttribute('aria-labelledby', 'playlistHideListLabel ' + link.id);
+  const slider = document.createElement('span');
+  slider.className = 'slider';
+  toggle.append(input, slider);
+  row.append(link, toggle);
+  input.addEventListener('change', () => {
+    const hide = input.checked;
+    chrome.storage.local.get({ playlistHide: {} }, (stored) => {
+      const failed = () => showStatus(popupMessage('popupDynamicSettingsFailed', '設定を保存できませんでした'), true);
+      if (chrome.runtime.lastError || !stored) { input.checked = !hide; failed(); return; }
+      const next = normalizePlaylistHide(stored.playlistHide);
+      if (hide === playlistHideDefault(listId)) delete next[listId];
+      else next[listId] = { hide, title };
+      chrome.storage.local.set({ playlistHide: next }, () => {
+        if (chrome.runtime.lastError) { input.checked = !hide; failed(); }
+      });
+    });
+  });
+  document.getElementById('playlistHideRows').appendChild(row);
+  return input;
+}
+function renderPlaylistHide(value) {
+  const entries = normalizePlaylistHide(value);
+  for (const listId of new Set(['WL', ...Object.keys(entries)])) {
+    if (!playlistHideRows.has(listId)) {
+      playlistHideRows.set(listId, createPlaylistHideRow(listId, entries[listId]?.title || ''));
+    }
+  }
+  for (const [listId, input] of playlistHideRows) {
+    input.checked = Object.hasOwn(entries, listId) ? entries[listId].hide : playlistHideDefault(listId);
+  }
+}
+function loadPlaylistHide() {
+  chrome.storage.local.get({ playlistHide: {} }, (stored) => {
+    if (chrome.runtime.lastError || !stored) return;
+    renderPlaylistHide(stored.playlistHide);
+  });
+}
+loadPlaylistHide();
+document.getElementById('hideOnPlaylist').addEventListener('change', loadPlaylistHide);
+// Changes made on a YouTube page while the settings page stays open.
+chrome.storage.onChanged?.addListener((changes, area) => {
+  if (area === 'local' && changes.playlistHide) renderPlaylistHide(changes.playlistHide.newValue);
+});
+
 // Init
 loadStats();
 

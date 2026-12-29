@@ -93,8 +93,8 @@ test('REQ-3 each place saves and broadcasts complete snapshot to every open tab'
   assert.equal(sent.at(-1).message.settings.playlistCardMode, 'never');
 });
 test('REQ-4 playlist video switch keeps label help and storage key', () => {
-  for (const [lang, label, help] of [['ja', 'プレイリストのページで隠す', 'プレイリストのページに並ぶ視聴済みの動画が対象です。'],
-    ['en', 'Hide in playlist pages', 'Applies to watched videos listed on playlist pages.']]) {
+  for (const [lang, label, help] of [['ja', 'プレイリストのページで隠す', 'プレイリストのページに並ぶ視聴済みの動画が対象です。「後で見る」と、下の一覧にある再生リストは、それぞれの設定が優先されます。'],
+    ['en', 'Hide in playlist pages', 'Applies to watched videos listed on playlist pages. Watch Later and the playlists listed below use their own setting instead.']]) {
     const locale = JSON.parse(read(`_locales/${lang}/messages.json`));
     assert.equal(locale.popup_hidePlaylist.message, label); assert.equal(locale.popup_hidePlaylistHelp.message, help);
     if (lang === 'ja') { assert(html.includes(label)); assert(html.includes(help)); }

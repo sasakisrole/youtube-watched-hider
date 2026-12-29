@@ -3,6 +3,23 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.77.0",
+    "date": "2026-12-29",
+    "summary": "",
+    "points": [
+      "再生リストのページに「視聴済みを隠す」ボタンを付けました。再生リストごとにオン・オフを選べて、次に開いたときも同じ設定になります。",
+      "「後で見る」では、視聴済みの動画を最初から隠さないようにしました。隠したいときは同じボタンでオンにできます。",
+      "設定を変えた再生リストは、設定ページの「ページ別の非表示」に一覧で並び、そこでも切り替えられます。",
+      "再生リストのページのボタンを一覧の先頭にまとめました。上の動画が隠れていても、ボタンが途中の行へ動きません。"
+    ],
+    "en": [
+      "Playlist pages now have a \"Hide watched\" button. Each playlist remembers whether it is on or off.",
+      "Watch Later no longer hides watched videos by default. Turn the same button on to hide them.",
+      "Playlists you changed are listed under \"Hide videos by page\" on the settings page, where you can switch them too.",
+      "The buttons on playlist pages now stay together at the top of the list, even when the first videos are hidden."
+    ]
+  },
+  {
     "version": "1.76.4",
     "date": "2026-12-28",
     "summary": "",
