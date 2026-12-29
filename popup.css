@@ -1111,3 +1111,51 @@ body.view-settings .playlist-hide-help {
 body.view-settings .playlist-hide-row a {
   font-size: 14px;
 }
+/* Settings page icons sit in their own column; every row and control lines up after it. */
+.setting-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+body.view-settings .settings-group-body .setting-text,
+body.view-settings .settings-card-body .setting-text,
+body.view-settings .playlist-hide-list {
+  position: relative;
+  padding-left: 34px;
+}
+body.view-settings .setting-text > .setting-icon {
+  position: absolute;
+  top: 1px;
+  left: 0;
+}
+body.view-settings .playlist-hide-list > .setting-icon {
+  position: absolute;
+  top: 17px;
+  left: 0;
+}
+body.view-settings .playlist-hide-row {
+  padding-left: 0;
+}
+body.view-settings .playlist-hide-row a {
+  flex: 1;
+}
+body.view-settings #playlistCardMode,
+body.view-settings #playlistCardModeDesc,
+body.view-settings #playlistCardPlaces,
+body.view-settings #settingsPanel #refreshCompletedPlaylists,
+body.view-settings #settingsPanel #backupNowBtn,
+body.view-settings #settingsPanel #importBtn,
+body.view-settings #playlistRefreshStatus {
+  margin-left: 34px;
+}
+body.view-settings #playlistCardMode,
+body.view-settings #settingsPanel #refreshCompletedPlaylists,
+body.view-settings #settingsPanel #backupNowBtn,
+body.view-settings #settingsPanel #importBtn {
+  max-width: min(320px, calc(100% - 34px));
+}

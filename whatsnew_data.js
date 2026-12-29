@@ -3,6 +3,19 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.77.1",
+    "date": "2026-12-29",
+    "summary": "",
+    "points": [
+      "設定ページの各設定にアイコンを付けました。YouTubeの画面に出るボタンや印がある設定は、それと同じ絵です。",
+      "再生リストごとの「視聴済みを隠す」が最初はどうなっているかを、設定ページに書きました。"
+    ],
+    "en": [
+      "Each setting on the settings page now has an icon. Settings that add a button or mark on YouTube use the same icon as on the page.",
+      "The settings page now says how \"Hide watched\" starts out for each playlist."
+    ]
+  },
+  {
     "version": "1.77.0",
     "date": "2026-12-29",
     "summary": "",

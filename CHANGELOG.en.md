@@ -1,5 +1,10 @@
 # Changelog (English)
 
+## v1.77.1 (2026-12-29)
+
+- Each setting on the settings page now has an icon. Settings that add a button or mark on YouTube use the same icon as on the page.
+- The settings page now says how "Hide watched" starts out for each playlist.
+
 ## v1.77.0 (2026-12-29)
 
 - Playlist pages now have a "Hide watched" button. Each playlist remembers whether it is on or off.

@@ -104,10 +104,18 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory(ignore_cleanup_errors=
         rows = settings.locator('.playlist-hide-row')
         settings.locator('#playlistHide_PLall').wait_for()
         assert rows.count() == 3
+        # One icon per setting row and per listed playlist; the switch uses the drawing from the YouTube page.
+        assert settings.locator('.settings-group .setting-text:not(:has(> .setting-icon)), .settings-card .setting-text:not(:has(> .setting-icon))').count() == 0
+        assert settings.locator('.playlist-hide-row > .setting-icon').count() == 3
+        drawn = "e => e.querySelector('path').getAttribute('d')"
+        for on_page, in_settings in [('#yt-watched-hider-playlist-hide svg', '#playlistHideList > .setting-icon'),
+                                     ('#yt-watched-hider-watch-later svg', '.setting-text:has(#showWatchLaterBadgeLabel) > .setting-icon')]:
+            assert one.locator(on_page).evaluate(drawn) == settings.locator(in_settings).evaluate(drawn)
         assert [rows.nth(i).locator('input').is_checked() for i in range(3)] == [False] * 3
         settings.set_viewport_size({'width': 1200, 'height': 900})
         settings.locator('#hideOnPlaylist').evaluate("e => e.closest('.setting-item').scrollIntoView()")
         settings.screenshot(path=str(output / 'settings.png'))
+        settings.screenshot(path=str(output / 'settings-full.png'), full_page=True)
         settings.locator('.playlist-hide-row', has_text='後で見る').or_(
             settings.locator('.playlist-hide-row', has_text='Watch Later')).locator('input').click()
         expect(later, 3)

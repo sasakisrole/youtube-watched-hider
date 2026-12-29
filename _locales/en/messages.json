@@ -4266,7 +4266,7 @@
     "message": "\"Hide watched\" for each playlist"
   },
   "popup_playlistHideListHelp": {
-    "message": "Playlists you change with the button on their page are listed here. Ones set back to match the setting above disappear the next time you open this page."
+    "message": "Playlists start out matching the setting above; only Watch Later starts off. Ones you change with the button on their page are listed here."
   },
   "popup_playlistHideWatchLater": {
     "message": "Watch Later"

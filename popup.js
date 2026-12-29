@@ -165,6 +165,7 @@ function buildSettingsPage() {
       next = following;
     }
   }
+  addSettingIcons();
   // Highlight the section currently in view in the side list.
   if (typeof IntersectionObserver !== 'undefined') {
     const links = new Map([...nav.querySelectorAll('a')].map((link) => [link.hash.slice(1), link]));
@@ -182,6 +183,58 @@ function buildSettingsPage() {
     }, { rootMargin: '0px 0px -60% 0px' });
     sections.forEach((section) => spy.observe(section));
   }
+}
+// Settings page icons: the same drawing as the button or mark on YouTube, or the place it applies to.
+// eye-off, clock and filter must stay identical to createActionButtonIcon in content.js.
+const settingIconPaths = {
+  'eye-off': 'M9.9 4.2A10 10 0 0 1 12 4c7 0 10 8 10 8a18 18 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2M6.6 6.6A18 18 0 0 0 2 12s3 8 10 8a10 10 0 0 0 5.4-1.6M2 2l20 20',
+  clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-16v6l4 2',
+  filter: 'M22 3H2l8 9.46V19l4 2v-8.54L22 3z',
+  window: 'M3 4h18v16H3zM3 9h18',
+  percent: 'M19 5 5 19M6.5 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM17.5 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+  contrast: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 2v20M12 7h4.5M12 12h6M12 17h4.5',
+  home: 'm3 10 9-7 9 7v11h-6v-7H9v7H3z',
+  subscriptions: 'M3 9h18v12H3zM5 5h14M8 1.5h8M10.5 12.5v5l4-2.5z',
+  channel: 'M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z',
+  playlist: 'M3 6h18M3 12h10M3 18h10M17 12v7l5-3.5z',
+  search: 'm21 21-4.3-4.3M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z',
+  related: 'M2 5h12v9H2zM18 5h4M18 9.5h4M18 14h4M2 19h12',
+  cards: 'M8 8h13v13H8zM16 3H3v13M12.5 11.5v6l5-3z',
+  'playlist-done': 'M3 6h18M3 12h9M3 18h9M15 16l2.5 2.5L22 13',
+  shorts: 'M6 2h12v20H6zM10 9v6l5-3z',
+  film: 'M3 4h18v16H3zM7 4v16M17 4v16M3 12h18',
+  history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l4 2',
+  download: 'M12 3v12M7 10l5 5 5-5M4 21h16',
+  record: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  archive: 'M3 4h18v4H3zM5 8v12h14V8M10 12h4',
+};
+const settingIcons = {
+  popupInlineSettings: 'window', watchedThreshold: 'percent', dimWatched: 'contrast',
+  hideOnHome: 'home', hideOnSubscriptions: 'subscriptions', hideOnChannel: 'channel', hideOnPlaylist: 'playlist',
+  hideOnSearch: 'search', hideOnRelated: 'related', playlistCardModeLabel: 'cards',
+  playlistCardPlace_home: 'home', playlistCardPlace_search: 'search', playlistCardPlace_related: 'related',
+  playlistCardPlace_subscriptions: 'subscriptions', playlistCardPlace_channel: 'channel', playlistCardPlace_playlists: 'playlist',
+  hideCompletedPlaylists: 'playlist-done', hideCompletedPlaylistsElsewhere: 'playlist-done',
+  hideShortsToggle: 'shorts', hideMoviesToggle: 'film', showSearchFilter: 'filter', showWatchHistoryLine: 'history',
+  showWatchLaterBadge: 'clock', showWatchLaterBadgeRelated: 'clock',
+  harvestModeToggle: 'download', recordWhileOffToggle: 'record', autoBackupToggle: 'archive',
+};
+function createSettingIcon(name) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'setting-icon');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', settingIconPaths[name]);
+  svg.appendChild(path);
+  return svg;
+}
+function addSettingIcons() {
+  for (const [id, icon] of Object.entries(settingIcons)) {
+    document.getElementById(id).closest('.setting-item').querySelector('.setting-text').prepend(createSettingIcon(icon));
+  }
+  document.getElementById('playlistHideList').prepend(createSettingIcon('eye-off'));
 }
 applySettingsLayout();
 chrome.storage.local.get({ popupInlineSettings: false, settingsPageNoticeSeen: false }, (stored) => {
@@ -1179,6 +1232,7 @@ function createPlaylistHideRow(listId, title) {
   const slider = document.createElement('span');
   slider.className = 'slider';
   toggle.append(input, slider);
+  if (isSettingsPage) row.append(createSettingIcon(listId === 'WL' ? 'clock' : 'playlist'));
   row.append(link, toggle);
   input.addEventListener('change', () => {
     const hide = input.checked;
