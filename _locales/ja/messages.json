@@ -4270,5 +4270,8 @@
   },
   "popup_playlistHideWatchLater": {
     "message": "後で見る"
+  },
+  "popup_sampleTitle": {
+    "message": "YouTubeの画面での見え方"
   }
 }

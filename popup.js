@@ -166,6 +166,7 @@ function buildSettingsPage() {
     }
   }
   addSettingIcons();
+  addSettingSamples();
   // Highlight the section currently in view in the side list.
   if (typeof IntersectionObserver !== 'undefined') {
     const links = new Map([...nav.querySelectorAll('a')].map((link) => [link.hash.slice(1), link]));
@@ -229,6 +230,51 @@ function createSettingIcon(name) {
   path.setAttribute('d', settingIconPaths[name]);
   svg.appendChild(path);
   return svg;
+}
+// Samples of what a setting adds to YouTube. They use content.css, so they match the real buttons.
+function createSample(className, icon, text) {
+  const box = document.createElement('span');
+  box.className = 'setting-sample';
+  box.title = popupMessage('popup_sampleTitle', 'YouTubeの画面での見え方');
+  box.setAttribute('aria-hidden', 'true');
+  const mark = document.createElement('span');
+  mark.className = className;
+  if (icon) {
+    const svg = createSettingIcon(icon);
+    svg.setAttribute('class', 'ywh-action__icon');
+    mark.append(svg);
+  }
+  if (text) {
+    const label = document.createElement('span');
+    label.className = 'ywh-action__label';
+    label.textContent = text;
+    mark.append(label);
+  }
+  box.append(mark);
+  return box;
+}
+function addSettingSamples() {
+  const dark = window.matchMedia?.('(prefers-color-scheme: dark)');
+  const syncTheme = () => document.documentElement.toggleAttribute('dark', dark?.matches === true);
+  syncTheme();
+  dark?.addEventListener?.('change', syncTheme);
+  const badge = 'ywh-action ywh-action--watch-later ywh-watch-later-badge';
+  const samples = {
+    showSearchFilter: createSample('sample-panel', null,
+      popupMessage('officialHideOtherChannelsShowOfficialAndTopic', 'その他チャンネルを隠す（公式・Topicは表示）')),
+    showWatchHistoryLine: createSample('ywh-watch-history-line', null,
+      popupMessage('content_watchHistoryWatched', '視聴済み 3回・最終 2026-12-29・初回 2026-10-01', ['3', '2026-12-29', '2026-10-01'])),
+    showWatchLaterBadge: createSample(badge, 'clock', popupMessage('content_watchLaterBadge', '後で見る済み')),
+    showWatchLaterBadgeRelated: createSample(badge + ' ywh-watch-later-badge--related', 'clock', ''),
+    harvestModeToggle: createSample('sample-harvest', null, popupMessage('content_harvestStart', '▶ 取り込み開始')),
+  };
+  for (const [id, sample] of Object.entries(samples)) {
+    const item = document.getElementById(id).closest('.setting-item');
+    item.classList.add('has-sample');
+    item.querySelector('.setting-text').after(sample);
+  }
+  document.getElementById('playlistHideList').append(createSample('ywh-action ywh-action--playlist-hide', 'eye-off',
+    popupMessage('content_playlistHideOff', '視聴済みを隠す：オフ')));
 }
 function addSettingIcons() {
   for (const [id, icon] of Object.entries(settingIcons)) {

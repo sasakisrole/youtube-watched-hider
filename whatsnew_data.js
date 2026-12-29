@@ -3,6 +3,17 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.77.2",
+    "date": "2026-12-29",
+    "summary": "",
+    "points": [
+      "設定ページの空いているところに、その設定でYouTubeの画面に出るボタンや印の見本を並べました。"
+    ],
+    "en": [
+      "The settings page now shows a sample of the button or mark each setting adds to YouTube."
+    ]
+  },
+  {
     "version": "1.77.1",
     "date": "2026-12-29",
     "summary": "",

@@ -4270,5 +4270,8 @@
   },
   "popup_playlistHideWatchLater": {
     "message": "Watch Later"
+  },
+  "popup_sampleTitle": {
+    "message": "How it looks on YouTube"
   }
 }

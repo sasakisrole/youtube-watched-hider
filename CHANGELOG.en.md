@@ -1,5 +1,9 @@
 # Changelog (English)
 
+## v1.77.2 (2026-12-29)
+
+- The settings page now shows a sample of the button or mark each setting adds to YouTube.
+
 ## v1.77.1 (2026-12-29)
 
 - Each setting on the settings page now has an icon. Settings that add a button or mark on YouTube use the same icon as on the page.

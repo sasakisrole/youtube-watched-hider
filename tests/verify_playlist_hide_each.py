@@ -111,11 +111,30 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory(ignore_cleanup_errors=
         for on_page, in_settings in [('#yt-watched-hider-playlist-hide svg', '#playlistHideList > .setting-icon'),
                                      ('#yt-watched-hider-watch-later svg', '.setting-text:has(#showWatchLaterBadgeLabel) > .setting-icon')]:
             assert one.locator(on_page).evaluate(drawn) == settings.locator(in_settings).evaluate(drawn)
+        # Samples look like the real button: same colors, size and text.
+        assert settings.locator('.setting-sample:visible').count() == 6
+        look = "e => { const s = getComputedStyle(e); return [e.innerText, s.backgroundColor, s.color, s.height, s.fontSize, s.borderRadius, ...['fill', 'stroke', 'strokeWidth', 'width'].map(k => getComputedStyle(e.querySelector('svg'))[k])]; }"
+        sample = settings.locator('#playlistHideList .setting-sample > .ywh-action')
+        assert settings.locator('.setting-sample .ywh-action__label:visible').evaluate_all(
+            'es => es.filter(e => e.scrollWidth > e.clientWidth).map(e => e.textContent)') == []
+        one.mouse.move(0, 0)  # the last click left the pointer on the button, which darkens it
+        one.wait_for_timeout(400)
+        assert sample.evaluate(look) == one.locator('#yt-watched-hider-playlist-hide').evaluate(look)
         assert [rows.nth(i).locator('input').is_checked() for i in range(3)] == [False] * 3
         settings.set_viewport_size({'width': 1200, 'height': 900})
         settings.locator('#hideOnPlaylist').evaluate("e => e.closest('.setting-item').scrollIntoView()")
         settings.screenshot(path=str(output / 'settings.png'))
         settings.screenshot(path=str(output / 'settings-full.png'), full_page=True)
+        settings.set_viewport_size({'width': 1064, 'height': 900})
+        for target in ['showSearchFilter', 'harvestModeToggle']:
+            settings.locator('#' + target).evaluate("e => e.closest('.setting-item').scrollIntoView({block: 'center'})")
+            settings.screenshot(path=str(output / f'sample-{target}.png'))
+        settings.emulate_media(color_scheme='dark')
+        settings.wait_for_timeout(400)  # the button fades to its new color
+        settings.locator('#showWatchLaterBadge').evaluate("e => e.closest('.setting-item').scrollIntoView({block: 'center'})")
+        assert settings.locator('#playlistHideList .setting-sample > .ywh-action').evaluate('e => getComputedStyle(e).backgroundColor') == 'rgb(39, 39, 39)'
+        settings.screenshot(path=str(output / 'sample-dark.png'))
+        settings.emulate_media(color_scheme='light')
         settings.locator('.playlist-hide-row', has_text='後で見る').or_(
             settings.locator('.playlist-hide-row', has_text='Watch Later')).locator('input').click()
         expect(later, 3)
