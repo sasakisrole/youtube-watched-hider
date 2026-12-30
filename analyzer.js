@@ -233,6 +233,8 @@
     for (let i = 0; i < seconds && !run.stopped; i++) await new Promise(resolve => setTimeout(resolve, 1000));
   }
 
+  let shownArtistCounts = null; // what the artist table was last drawn from
+
   // Only names on screen are sent. Talk and gaming channels in the All view have no artist name.
   function nativeNameTargets(counts) {
     const shown = listArtists(counts).slice(0, ARTIST_ROW_LIMIT).map(([name]) => name);
@@ -244,17 +246,23 @@
   async function toggleNativeNameLookup(counts) {
     if (nativeNameRun) { nativeNameRun.stopped = true; return; }
     const run = nativeNameRun = { stopped: false };
+    shownArtistCounts = counts;
     const button = document.getElementById('azNativeNames');
     const status = document.getElementById('azNativeNamesStatus');
     const pending = pendingNativeNames(nativeNameTargets(counts), Date.now());
     button.textContent = scriptMessage('history_nativeNamesStop', '中止');
     const queue = [];
     for (let i = 0; i < pending.length; i += NATIVE_NAME_BATCH) queue.push(pending.slice(i, i + NATIVE_NAME_BATCH));
-    let done = 0, found = 0, failures = 0;
+    let done = 0, found = 0, failures = 0, total = pending.length;
     try {
       while (queue.length && !run.stopped) {
-        status.textContent = scriptMessage('history_nativeNamesProgress', `照会中 ${done} / ${pending.length}`, [done, pending.length]);
-        const batch = queue.shift();
+        // The filter or the history may have changed while waiting; drop names no longer listed.
+        const shown = new Set(nativeNameTargets(shownArtistCounts).map(window.CreditTarget.stripTopicChannelSuffix));
+        const queued = queue.shift();
+        const batch = queued.filter(name => shown.has(name));
+        total -= queued.length - batch.length;
+        if (!batch.length) continue;
+        status.textContent = scriptMessage('history_nativeNamesProgress', `照会中 ${done} / ${total}`, [done, total]);
         let names;
         try {
           names = await requestNativeNames(batch);
@@ -264,7 +272,7 @@
           // blocks the extension's requests ("Failed to fetch") for a while; only waiting helps.
           if (++failures >= NATIVE_NAME_MAX_FAILURES) throw error;
           queue.push(batch);
-          status.textContent = scriptMessage('history_nativeNamesWaiting', `混雑のため待機中（${done} / ${pending.length}）。開いたままにすると自動で続きます`, [done, pending.length]);
+          status.textContent = scriptMessage('history_nativeNamesWaiting', `混雑のため待機中（${done} / ${total}）。開いたままにすると自動で続きます`, [done, total]);
           await waitNativeNameRetry(run, failures);
           continue;
         }
@@ -282,12 +290,12 @@
         }
         await chrome.storage.local.set({ [NATIVE_NAMES_KEY]: Object.fromEntries(nativeNames) });
         done += batch.length;
-        renderArtists(counts);
+        renderArtists(shownArtistCounts);
       }
-      status.textContent = run.stopped && done < pending.length
-        ? scriptMessage('history_nativeNamesStopped', `中止しました（${done} / ${pending.length}）。もう一度押すと続きから調べます`, [done, pending.length])
-        : pending.length
-          ? scriptMessage('history_nativeNamesDone', `${pending.length}組を調べ、${found}組の日本語名が見つかりました`, [pending.length, found])
+      status.textContent = run.stopped && done < total
+        ? scriptMessage('history_nativeNamesStopped', `中止しました（${done} / ${total}）。もう一度押すと続きから調べます`, [done, total])
+        : total
+          ? scriptMessage('history_nativeNamesDone', `${total}組を調べ、${found}組の日本語名が見つかりました`, [total, found])
           : scriptMessage('history_nativeNamesNothing', '表示中のアーティストは照会済みです');
     } catch (error) {
       status.textContent = scriptMessage('history_nativeNamesError', `照会できませんでした（${error.message}）。もう一度押すと続きから調べます`, [error.message]);
@@ -315,6 +323,7 @@
 
   function renderArtists(counts) {
     const tbody = document.querySelector('#azArtistsTable tbody');
+    shownArtistCounts = counts;
     const list = listArtists(counts);
     document.getElementById('azArtistsTable').classList.toggle('no-native-names',
       ![...nativeNames.values()].some(entry => entry.name));

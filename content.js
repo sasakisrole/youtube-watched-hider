@@ -4225,7 +4225,8 @@ window._ytWatchedHider = (() => {
           const res = await watchLaterOneCard(card, videoId, page, () =>
             current() && !watchLaterAbort && (context !== 'search' || isSearchWatchLaterVisible(card)));
           if (!current()) break;
-          if (res.ok) success++; else failed++;
+          if (res.ok) success++;
+          else if (!(watchLaterAbort && res.reason === 'cancelled')) failed++;
         } catch (e) {
           failed++;
         }

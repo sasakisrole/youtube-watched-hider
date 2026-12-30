@@ -109,6 +109,23 @@ function view({ rows, music = [], show = 'topic', stored = {}, respond, onWait }
     await v.api.toggleNativeNameLookup(v.count);
     assert.deepEqual(Object.keys(v.stored.artistNativeNamesV1).sort(), ['Nana Mizuki', 'Toby Fox', 'Yoko Kanno']);
   });
+  await check('names that leave the list during the lookup are not sent', async () => {
+    const v = view({ rows, respond: (names, n) => {
+      if (n > 1) return answer(names);
+      v.els.azArtistFilter.value = 'toby';
+      return { success: true, tooMany: true };
+    } });
+    await v.api.toggleNativeNameLookup(v.count);
+    assert.deepEqual(v.sent.slice(1), [['Toby Fox']]);
+    assert.match(v.els.azNativeNamesStatus.textContent, /^1組を調べ/);
+    const restored = [['Restored Artist - Topic', 1]];
+    const redrawn = view({ rows, respond: names => {
+      redrawn.api.renderArtists({ all: new Map(restored.map(([k, count]) => [k, { count }])), music: new Map() });
+      return answer(names);
+    } });
+    await redrawn.api.toggleNativeNameLookup(redrawn.count);
+    assert.deepEqual(redrawn.table().map(r => r[0]), ['Restored Artist - Topic'], 'the newer list stays');
+  });
   await check('busy replies are retried, long results are split, and repeated failure stops', async () => {
     const v = view({ rows, respond: (names, n) => n === 1 ? { success: false, error: 'HTTP 503' } : n === 2 ? { success: true, tooMany: true } : answer(names) });
     await v.api.toggleNativeNameLookup(v.count);
