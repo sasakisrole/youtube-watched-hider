@@ -422,6 +422,12 @@
   "popup_hideRelated": {
     "message": "関連動画で隠す"
   },
+  "popup_hideHistory": {
+    "message": "再生履歴で隠す"
+  },
+  "popup_hideHistoryHelp": {
+    "message": "YouTubeの再生履歴のページが対象で、最初はオフです。再生履歴に出るボタンでも切り替えられます。"
+  },
   "popup_pageVisibilityHelp": {
     "message": "オフにしたページでは動画を隠しません。視聴記録は継続します。"
   },
@@ -4264,6 +4270,9 @@
   },
   "content_watchLaterHomeHelp": {
     "message": "ホームだけの設定です。設定ページでも切り替えられます。"
+  },
+  "content_historyHideHelp": {
+    "message": "再生履歴だけの設定です。設定ページの「ページ別の非表示」でも切り替えられます。"
   },
   "content_playlistHide": {
     "message": "視聴済みを隠す"

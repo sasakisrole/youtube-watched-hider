@@ -108,7 +108,7 @@ function makeHarness(mode = 'throw', failOp = null) {
     let queueAbort = false, watchLaterAbort = false, recoInterval = 7;
     let currentVideoElement = null, endedHandler = null, videoRetryTimer = null;
     let queueBtnObserver = observer, watchLaterBtnObserver = observer;
-    let queueAllBtn = null, watchLaterBtn = null, watchLaterHomeToggle = null, bulkButtonBar = null;
+    let queueAllBtn = null, watchLaterBtn = null, watchLaterHomeToggle = null, historyHideToggle = null, bulkButtonBar = null;
     const toastState = { el: null };
     const harvest = { running: true, timer: null, ui: null, added: 0, scanned: 0 };
     ${lifecycle}\n${rpc}\n${historyState}\n${scrape}\n${seekbar}\n${recording}\n${backfill}\n${harvestBlock}\n${cleanupBlock}

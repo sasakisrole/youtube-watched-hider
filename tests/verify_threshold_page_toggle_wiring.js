@@ -54,6 +54,9 @@ assert.equal(sent.at(-1).message.settings.showWatchHistoryLine, false);
 elements.showWatchHistoryLine.change({ target: { checked: true } });
 assert.equal(stored.showWatchHistoryLine, true);
 assert.equal(sent.at(-1).message.settings.showWatchHistoryLine, true);
+assert.equal(elements.hideOnHistory.checked, false, 'hiding on watch history is opt-in');
+elements.hideOnHistory.change({ target: { checked: true } });
+assert.equal(sent.at(-1).message.settings.hideOnHistory, true);
 elements.hideWatchLaterOnHome.change({ target: { checked: true } });
 assert.equal(sent.at(-1).message.settings.hideWatchLaterOnHome, true);
 
@@ -65,7 +68,7 @@ const page = {
   processPage() { page.calls++; },
   scheduleSearchBulkRefresh() {},
   isHistoryPage: () => false,
-  setWatchLaterBadgeEnabled() {}, setWatchLaterBadgeRelated() {}, setHideWatchLaterOnHome() {}, setWatchHistoryLineEnabled() {}, setTimeout() {},
+  syncHistoryHideToggle() {}, setWatchLaterBadgeEnabled() {}, setWatchLaterBadgeRelated() {}, setHideWatchLaterOnHome() {}, setWatchHistoryLineEnabled() {}, setTimeout() {},
 };
 vm.createContext(page);
 vm.runInContext(block(content, '  // Watched display settings', '  let recordWhileOff') +

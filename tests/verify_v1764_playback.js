@@ -40,7 +40,7 @@ function player() {
     recordCurrentVideo: id => recorded.push(id),
   });
   for (const name of [
-    'clearTimeout', 'setTimeout', 'clearWatchLaterBadges', 'refreshWatchLaterBadges',
+    'clearTimeout', 'setTimeout', 'clearWatchLaterBadges', 'refreshWatchLaterBadges', 'syncHistoryHideToggle',
     'refreshContentObservation', 'resetPlaylistAllWatched', 'startRecoPolling',
     'ensureQueueAllButton', 'ensureWatchLaterButton', 'showAllShorts', 'showAllMovies',
     'hideShortsCards', 'hideMovieCards', 'isHistoryPage', 'removeHarvestUI', 'processPage',

@@ -60,7 +60,7 @@ function card(width, kind = 'old', overlay = false) {
   const pages = { hideOnHome: '/', hideOnSubscriptions: '/feed/subscriptions', hideOnSearch: '/results', hideOnRelated: '/watch' };
   for (const [key, pathname] of Object.entries(pages)) {
     configure({ [key]: false });
-    for (const current of [...Object.values(pages), '/feed/history', '/@channel/videos']) {
+    for (const current of [...Object.values(pages), '/@channel/videos']) {
       context.location.pathname = current;
       const c = card(100);
       context.hideCard(c, 'id');
@@ -74,6 +74,14 @@ function card(width, kind = 'old', overlay = false) {
     configure();
     context.hideCard(c, 'id');
     assert.equal(c.style.display, 'none', 'missing setting defaults to hide');
+  }
+  // Watch history is the one page that starts with hiding off.
+  for (const [value, hides] of [[undefined, false], [false, false], ['true', false], [true, true]]) {
+    configure({ hideOnHistory: value });
+    context.location.pathname = '/feed/history';
+    const c = card(100);
+    context.hideCard(c, 'id');
+    assert.equal(c.style.display === 'none', hides, `hideOnHistory: ${value}`);
   }
   // A failed write must be retryable even on a page that stays visible.
   configure({ hideOnHome: false });

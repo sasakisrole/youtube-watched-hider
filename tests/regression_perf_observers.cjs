@@ -16,6 +16,7 @@ function contentRuntime(pathname = '/', hideCompletedPlaylists = false) {
   const observers = [], scheduled = [];
   const scope = vm.createContext({
     location: { pathname }, contextInvalidated: false, enabled: true, watchLaterBadgeEnabled: false, watchHistoryLineEnabled: false,
+    historyHideToggle: null, syncHistoryHideToggle() {},
     document: { body: {}, querySelectorAll: () => [] }, Node: { ELEMENT_NODE: 1 },
     ALL_CARD_SELECTORS: 'ytd-rich-item-renderer, ytd-video-renderer, yt-lockup-view-model, ytd-playlist-renderer, ytd-grid-playlist-renderer, ytd-radio-renderer, ytd-compact-video-renderer',
     HISTORY_CARD_SELECTOR: 'yt-lockup-view-model, ytd-video-renderer',
@@ -111,7 +112,7 @@ test('REQ-2 content characterData monitoring follows playlist setting and naviga
   h.scope.applyWatchedDisplaySettings({ hideCompletedPlaylists: true });
   Object.assign(h.scope, {
     invalidatePageState() {}, cancelBulkOperations() {}, resetPlaylistAllWatched() {}, videoRetryTimer: null,
-    clearWatchLaterBadges() {}, refreshWatchLaterBadges() {},
+    syncHistoryHideToggle() {}, clearWatchLaterBadges() {}, refreshWatchLaterBadges() {},
     clearWatchHistoryLine() {}, updateWatchHistoryLine() {},
     ensureQueueAllButton() {}, ensureWatchLaterButton() {}, showAllShorts() {}, showAllMovies() {},
     hideShortsCards() {}, hideMovieCards() {}, removeHarvestUI() {}, stopRecoPolling() {},

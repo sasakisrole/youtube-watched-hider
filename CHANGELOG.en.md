@@ -1,5 +1,11 @@
 # Changelog (English)
 
+## v1.80.0 (2026-12-30)
+
+- Watched videos are no longer hidden on YouTube's watch history page by default, so you can find them again. Recording and importing work as before.
+- The watch history page now has a "Hide watched" button. You can also switch it with "Hide on watch history" under "Hide videos by page" on the settings page.
+- The settings that hide Shorts and movies also work on watch history only while this is on.
+
 ## v1.79.0 (2026-12-30)
 
 - Home now has a "Hide Watch Later" button, so you can hide or show those videos without opening the settings page.

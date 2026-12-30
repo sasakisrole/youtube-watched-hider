@@ -17,7 +17,7 @@ test('REQ-2 playlist opt-out restores hidden and dimmed rows live', () => {
   for (const dimWatched of [false, true]) {
     const c = { dataset: {}, style: { display: '' } };
     const s = { location: { pathname: '/playlist' }, document: { querySelectorAll: () => [c] },
-      enabled: true, processPage() {}, isHistoryPage: () => false, hideShortsCards() {}, hideMovieCards() {}, showAllShorts() {}, showAllMovies() {} };
+      enabled: true, processPage() {}, syncHistoryHideToggle() {}, isHistoryPage: () => false, hideShortsCards() {}, hideMovieCards() {}, showAllShorts() {}, showAllMovies() {} };
     const start = source.indexOf("    if (message.type === 'WATCHED_DISPLAY_SETTINGS_CHANGED')");
     const end = source.indexOf("    if (message.type === 'RECORD_WHILE_OFF_CHANGED')", start);
     vm.createContext(s);

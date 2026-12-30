@@ -79,6 +79,7 @@ window._ytWatchedHider = (() => {
     hideOnPlaylist: true,
     hideOnSearch: true,
     hideOnRelated: true,
+    hideOnHistory: false, // people come here to find what they watched
   };
   let watchedDisplaySettings = { ...WATCHED_DISPLAY_DEFAULTS };
 
@@ -87,6 +88,7 @@ window._ytWatchedHider = (() => {
     WATCHED_THRESHOLD = typeof value === 'number' && Number.isFinite(value) && value >= 1 && value <= 100 ? value : 95;
     watchedDisplaySettings = { ...WATCHED_DISPLAY_DEFAULTS, watchedThreshold: WATCHED_THRESHOLD };
     watchedDisplaySettings.dimWatched = settings.dimWatched === true;
+    watchedDisplaySettings.hideOnHistory = settings.hideOnHistory === true;
     watchedDisplaySettings.hideCompletedPlaylists = settings.hideCompletedPlaylists === true;
     watchedDisplaySettings.hideCompletedPlaylistsElsewhere = settings.hideCompletedPlaylistsElsewhere === true;
     watchedDisplaySettings.playlistCardMode = ['hide', 'search_related', 'everywhere'].includes(settings.playlistCardMode) ? 'hide' : 'never';
@@ -106,6 +108,7 @@ window._ytWatchedHider = (() => {
   // follow hideOnPlaylist, except Watch Later, which is a to-watch list.
   let playlistHide = {}; // { [listId]: { hide, title } }
   let playlistHideToggle = null;
+  let historyHideToggle = null;
 
   function normalizePlaylistHide(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
@@ -141,7 +144,7 @@ window._ytWatchedHider = (() => {
     }
     if (path === '/playlist') return shouldHideOnPlaylist();
     const key = { '/': 'hideOnHome', '/feed/subscriptions': 'hideOnSubscriptions',
-      '/results': 'hideOnSearch', '/watch': 'hideOnRelated' }[path];
+      '/results': 'hideOnSearch', '/watch': 'hideOnRelated', '/feed/history': 'hideOnHistory' }[path];
     return !key || watchedDisplaySettings[key];
   }
 
@@ -1154,6 +1157,7 @@ window._ytWatchedHider = (() => {
     }, 0);
     setWatchHistoryLineEnabled(result.showWatchHistoryLine !== false);
     syncPlaylistHideToggle();
+    syncHistoryHideToggle();
     if (enabled) processPage(); // phase 1: seekbar detection works even without cache
     if (harvestMode && isHistoryPage()) ensureHarvestUI();
   });
@@ -2534,6 +2538,7 @@ window._ytWatchedHider = (() => {
 
   observer = new MutationObserver((mutations) => {
     if (contextInvalidated) return;
+    if (isHistoryPage() && !historyHideToggle?.isConnected) syncHistoryHideToggle();
     if (watchHistoryLineEnabled && (location.pathname === '/watch' || watchHistoryRead)) updateWatchHistoryLine();
     if (watchLaterBadgeEnabled && watchLaterBadgeIds.size && isWatchLaterBadgePage() && mutations.some(mutation => {
       const cards = HOME_WATCH_LATER_CARD_SELECTOR + ', ' + SEARCH_WATCH_LATER_CARD_SELECTOR + ', ' +
@@ -2626,6 +2631,7 @@ window._ytWatchedHider = (() => {
     invalidatePageState();
     clearWatchLaterBadges();
     refreshWatchLaterBadges();
+    syncHistoryHideToggle();
     clearWatchHistoryLine();
     updateWatchHistoryLine();
     clearTimeout(videoRetryTimer);
@@ -2982,8 +2988,56 @@ window._ytWatchedHider = (() => {
     hideMovieCards();
     if (enabled) processPage();
   }
+
+  function syncHistoryHideToggle() {
+    const list = enabled && isHistoryPage() &&
+      document.querySelector('ytd-browse[page-subtype="history"] #primary > ytd-section-list-renderer');
+    const contents = list && Array.from(list.children).find(child => child.id === 'contents');
+    if (!contents) {
+      historyHideToggle?.remove();
+      historyHideToggle = null;
+      return;
+    }
+    if (!historyHideToggle) {
+      historyHideToggle = document.createElement('button');
+      historyHideToggle.id = 'yt-watched-hider-history-hide';
+      historyHideToggle.type = 'button';
+      historyHideToggle.setAttribute('role', 'switch');
+      historyHideToggle.title = contentMessage('content_historyHideHelp', '再生履歴だけの設定です。設定ページの「ページ別の非表示」でも切り替えられます。');
+      styleActionButton(historyHideToggle, 'history-hide', 'history');
+      historyHideToggle.addEventListener('click', onHistoryHideToggleClick);
+    }
+    if (contents.previousElementSibling !== historyHideToggle) list.insertBefore(historyHideToggle, contents);
+    const on = watchedDisplaySettings.hideOnHistory;
+    historyHideToggle.setAttribute('aria-checked', String(on));
+    setActionButtonLabel(historyHideToggle, 'eye-off', on
+      ? contentMessage('content_playlistHideOn', '視聴済みを隠す：オン')
+      : contentMessage('content_playlistHideOff', '視聴済みを隠す：オフ'));
+  }
+
+  function onHistoryHideToggleClick() {
+    if (detectContextInvalidation()) return;
+    chrome.storage.local.set({ hideOnHistory: !watchedDisplaySettings.hideOnHistory }, () => {
+      if (chrome.runtime?.lastError) console.warn('[YT-Watched-Hider] Could not save the history setting:', chrome.runtime.lastError.message);
+    });
+  }
+
+  // Applies the switch in every open tab, including the one it was clicked in.
+  function onHideOnHistoryChanged(changes, area) {
+    if (area !== 'local' || !changes.hideOnHistory || pageDisposed) return;
+    watchedDisplaySettings.hideOnHistory = changes.hideOnHistory.newValue === true;
+    if (!isHistoryPage()) return;
+    syncHistoryHideToggle();
+    showAllCards();
+    showAllShorts();
+    showAllMovies();
+    hideShortsCards();
+    hideMovieCards();
+    if (enabled) processPage();
+  }
   if (!contextInvalidated) chrome.storage.onChanged?.addListener(onPlaylistHideChanged);
   if (!contextInvalidated) chrome.storage.onChanged?.addListener(onHideWatchLaterOnHomeChanged);
+  if (!contextInvalidated) chrome.storage.onChanged?.addListener(onHideOnHistoryChanged);
 
   // aria-label はバッジ要素の中だけを見る。カード全体へ広げると、サムネイルのリンクが
   // 持つ aria-label（動画タイトルそのもの）に当たり、「FINAL LIVE 想い出のパレード」の
@@ -4412,6 +4466,7 @@ window._ytWatchedHider = (() => {
       if (watchedDisplaySettings.hideCompletedPlaylists) resetPlaylistAllWatched();
       enabled = message.enabled;
       syncPlaylistHideToggle();
+      syncHistoryHideToggle();
       renderWatchLaterBadges();
       if (enabled) {
         processPage();
@@ -4428,6 +4483,7 @@ window._ytWatchedHider = (() => {
       if (watchedDisplaySettings.hideCompletedPlaylists) resetPlaylistAllWatched();
       applyWatchedDisplaySettings(message.settings || {});
       syncPlaylistHideToggle();
+      syncHistoryHideToggle();
       if (typeof message.settings?.showWatchLaterBadge === 'boolean') {
         setWatchLaterBadgeEnabled(message.settings.showWatchLaterBadge);
       }
@@ -4748,6 +4804,8 @@ window._ytWatchedHider = (() => {
     if (!contextInvalidated && chrome.runtime?.id) chrome.runtime.onMessage.removeListener(onMessage);
     if (!contextInvalidated && chrome.runtime?.id) chrome.storage.onChanged?.removeListener(onPlaylistHideChanged);
     if (!contextInvalidated && chrome.runtime?.id) chrome.storage.onChanged?.removeListener(onHideWatchLaterOnHomeChanged);
+    if (!contextInvalidated && chrome.runtime?.id) chrome.storage.onChanged?.removeListener(onHideOnHistoryChanged);
+    historyHideToggle?.remove();
     watchLaterHomeToggle?.remove();
     if (queueBtnObserver) { queueBtnObserver.disconnect(); queueBtnObserver = null; }
     if (queueAllBtn) { queueAllBtn.remove(); queueAllBtn = null; }

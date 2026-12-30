@@ -363,12 +363,12 @@ test('direct history load records the heading date even with a full progress bar
   assert.equal(entry.firstWatchedAt, entry.watchedAt);
   h.respond('IMPORT_DATA', { imported: 1, addedIds: [A] });
   await drain();
-  assert.equal(h.cards[0].dataset.watchedHidden, 'true');
+  assert.equal(h.cards[0].dataset.watchedHidden, undefined, 'recorded, but shown by default');
 });
 
-test('videos already recorded are still hidden on the history page', async () => {
+test('videos already recorded are hidden on the history page when that is on', async () => {
   const h = historyCardPage();
-  await h.ready([A]);
+  await h.ready([A], { hideOnHistory: true });
   while (h.requests.some(r => r.op === 'DB_CHECK_MULTIPLE')) {
     h.respond('DB_CHECK_MULTIPLE', { [A]: true });
     await drain();
@@ -377,9 +377,9 @@ test('videos already recorded are still hidden on the history page', async () =>
   assert.equal(h.cards[0].dataset.watchedHidden, 'true');
 });
 
-test('a video finished in another tab is hidden on the history page', async () => {
+test('a video finished in another tab is hidden on the history page when that is on', async () => {
   const h = historyCardPage();
-  await h.ready();
+  await h.ready([], { hideOnHistory: true });
   h.fire(500);
   h.respond('DB_CHECK_MULTIPLE', { [A]: true });
   await drain();

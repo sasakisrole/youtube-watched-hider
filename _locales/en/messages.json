@@ -422,6 +422,12 @@
   "popup_hideRelated": {
     "message": "Hide related videos"
   },
+  "popup_hideHistory": {
+    "message": "Hide on watch history"
+  },
+  "popup_hideHistoryHelp": {
+    "message": "YouTube's watch history page. Off by default. You can also switch this with the button on that page."
+  },
   "popup_pageVisibilityHelp": {
     "message": "Videos stay visible on pages where hiding is off. Watch history is still recorded."
   },
@@ -4264,6 +4270,9 @@
   },
   "content_watchLaterHomeHelp": {
     "message": "Applies to Home only. You can also change this on the settings page."
+  },
+  "content_historyHideHelp": {
+    "message": "Applies to watch history only. You can also change this under \"Hide videos by page\" in settings."
   },
   "content_playlistHide": {
     "message": "Hide watched"

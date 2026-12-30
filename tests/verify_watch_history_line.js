@@ -86,7 +86,7 @@ function boot({ language = 'ja', settings = {} } = {}) {
     getCurrentVideoDurationSec: () => null, getCurrentVideoCategory: () => '',
   });
   for (const name of [
-    'detectContextInvalidation', 'isHistoryPage', 'setWatchLaterBadgeEnabled', 'clearWatchLaterBadges', 'refreshWatchLaterBadges',
+    'detectContextInvalidation', 'isHistoryPage', 'setWatchLaterBadgeEnabled', 'clearWatchLaterBadges', 'refreshWatchLaterBadges', 'syncHistoryHideToggle',
     'setTimeout', 'clearTimeout', 'showAllCards', 'showAllShorts', 'showAllMovies', 'hideShortsCards', 'hideMovieCards',
     'startRecoPolling', 'stopRecoPolling', 'resetPlaylistAllWatched', 'cancelBulkOperations', 'ensureQueueAllButton',
     'ensureWatchLaterButton', 'removeHarvestUI', 'processPage',

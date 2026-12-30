@@ -212,7 +212,7 @@ const settingIconPaths = {
 const settingIcons = {
   popupInlineSettings: 'window', watchedThreshold: 'percent', dimWatched: 'contrast',
   hideOnHome: 'home', hideOnSubscriptions: 'subscriptions', hideOnChannel: 'channel', hideOnPlaylist: 'playlist',
-  hideOnSearch: 'search', hideOnRelated: 'related', playlistCardModeLabel: 'cards',
+  hideOnSearch: 'search', hideOnRelated: 'related', hideOnHistory: 'history', playlistCardModeLabel: 'cards',
   playlistCardPlace_home: 'home', playlistCardPlace_search: 'search', playlistCardPlace_related: 'related',
   playlistCardPlace_subscriptions: 'subscriptions', playlistCardPlace_channel: 'channel', playlistCardPlace_playlists: 'playlist',
   hideCompletedPlaylists: 'playlist-done', hideCompletedPlaylistsElsewhere: 'playlist-done',
@@ -266,6 +266,7 @@ function addSettingSamples() {
       popupMessage('content_watchHistoryWatched', '視聴済み 3回・最終 2026-12-29・初回 2026-10-01', ['3', '2026-12-29', '2026-10-01'])),
     showWatchLaterBadge: createSample(badge, 'clock', popupMessage('content_watchLaterBadge', '後で見る済み')),
     showWatchLaterBadgeRelated: createSample(badge + ' ywh-watch-later-badge--related', 'clock', ''),
+    hideOnHistory: createSample('ywh-action ywh-action--history-hide', 'eye-off', popupMessage('content_playlistHideOff', '視聴済みを隠す：オフ')),
     hideWatchLaterOnHome: createSample('ywh-action ywh-action--watch-later-home', 'eye-off',
       popupMessage('content_watchLaterHomeOff', '「後で見る」を隠す：オフ（3件）', ['3'])),
     harvestModeToggle: createSample('sample-harvest', null, popupMessage('content_harvestStart', '▶ 取り込み開始')),
@@ -656,9 +657,9 @@ const watchedDisplayDefaults = {
   hideCompletedPlaylists: false,
   hideCompletedPlaylistsElsewhere: false,
   watchedThreshold: 95, dimWatched: false, hideOnHome: true, hideOnSubscriptions: true, hideOnChannel: true, hideOnPlaylist: true,
-  hideOnSearch: true, hideOnRelated: true, showSearchFilter: true, showWatchLaterBadge: true, showWatchLaterBadgeRelated: true, hideWatchLaterOnHome: false, showWatchHistoryLine: true,
+  hideOnSearch: true, hideOnRelated: true, hideOnHistory: false, showSearchFilter: true, showWatchLaterBadge: true, showWatchLaterBadgeRelated: true, hideWatchLaterOnHome: false, showWatchHistoryLine: true,
 };
-const pageToggleKeys = ['hideOnHome', 'hideOnSubscriptions', 'hideOnChannel', 'hideOnPlaylist', 'hideOnSearch', 'hideOnRelated', 'showSearchFilter', 'showWatchLaterBadge', 'showWatchLaterBadgeRelated', 'hideWatchLaterOnHome', 'showWatchHistoryLine'];
+const pageToggleKeys = ['hideOnHome', 'hideOnSubscriptions', 'hideOnChannel', 'hideOnPlaylist', 'hideOnSearch', 'hideOnRelated', 'hideOnHistory', 'showSearchFilter', 'showWatchLaterBadge', 'showWatchLaterBadgeRelated', 'hideWatchLaterOnHome', 'showWatchHistoryLine'];
 function normalizePlaylistCardMode(value) {
   return ['hide', 'search_related', 'everywhere'].includes(value) ? 'hide' : 'never';
 }
@@ -1321,8 +1322,8 @@ document.getElementById('hideOnPlaylist').addEventListener('change', loadPlaylis
 // Changes made on a YouTube page while the settings page stays open.
 chrome.storage.onChanged?.addListener((changes, area) => {
   if (area === 'local' && changes.playlistHide) renderPlaylistHide(changes.playlistHide.newValue);
-  if (area === 'local' && changes.hideWatchLaterOnHome) {
-    document.getElementById('hideWatchLaterOnHome').checked = changes.hideWatchLaterOnHome.newValue === true;
+  for (const key of ['hideWatchLaterOnHome', 'hideOnHistory']) {
+    if (area === 'local' && changes[key]) document.getElementById(key).checked = changes[key].newValue === true;
   }
 });
 

@@ -3,6 +3,21 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.80.0",
+    "date": "2026-12-30",
+    "summary": "",
+    "points": [
+      "YouTubeの再生履歴では、視聴済みの動画を最初から隠さないようにしました。見た動画を探し直せます。視聴の記録と取り込みは今までどおり続けます。",
+      "再生履歴のページに「視聴済みを隠す」ボタンを付けました。設定ページの「ページ別の非表示」にある「再生履歴で隠す」でも切り替えられます。",
+      "ショート動画や映画・番組を隠す設定も、再生履歴ではこの切り替えがオンのときだけ働きます。"
+    ],
+    "en": [
+      "Watched videos are no longer hidden on YouTube's watch history page by default, so you can find them again. Recording and importing work as before.",
+      "The watch history page now has a \"Hide watched\" button. You can also switch it with \"Hide on watch history\" under \"Hide videos by page\" on the settings page.",
+      "The settings that hide Shorts and movies also work on watch history only while this is on."
+    ]
+  },
+  {
     "version": "1.79.0",
     "date": "2026-12-30",
     "summary": "",
