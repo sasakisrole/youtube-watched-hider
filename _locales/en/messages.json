@@ -117,6 +117,12 @@
   "popup_showWatchLaterBadgeRelatedHelp": {
     "message": "Works while Watch Later badges above are on."
   },
+  "popup_hideWatchLaterOnHome": {
+    "message": "Hide Watch Later videos on Home"
+  },
+  "popup_hideWatchLaterOnHomeHelp": {
+    "message": "Works while Watch Later badges are on. Search results and related videos are not hidden. Videos you save while Home is open are hidden the next time you open it."
+  },
   "popup_showSearchFilter": {
     "message": "Show search filter (Beta)"
   },

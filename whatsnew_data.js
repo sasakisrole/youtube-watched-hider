@@ -3,6 +3,21 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.78.0",
+    "date": "2026-12-30",
+    "summary": "",
+    "points": [
+      "「後で見る」に入っている動画をホームで隠せるようにしました。最初はオフで、設定ページの「ホームで「後で見る」の動画を隠す」でオンにできます。",
+      "隠すのはホームだけです。検索結果や関連動画には、今までどおり印を付けて表示します。",
+      "ホームを開いている間に「後で見る」へ追加した動画はその場では消さず、次にホームを開いたときから隠します。"
+    ],
+    "en": [
+      "You can now hide Watch Later videos on Home. It is off by default; turn on \"Hide Watch Later videos on Home\" on the settings page.",
+      "Only Home is affected. Search results and related videos still show them with a badge.",
+      "Videos you save while Home is open stay in place and are hidden the next time you open Home."
+    ]
+  },
+  {
     "version": "1.77.2",
     "date": "2026-12-29",
     "summary": "",

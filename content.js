@@ -1127,7 +1127,7 @@ window._ytWatchedHider = (() => {
   let watchHistoryRead = null;
 
   // Load settings — start seekbar-only processing immediately (no DB needed)
-  if (!contextInvalidated) chrome.storage.local.get({ enabled: true, recordWhileOff: false, hideShorts: false, hideMovies: false, harvestMode: false, showWatchLaterBadge: true, showWatchLaterBadgeRelated: true, showWatchHistoryLine: true, playlistHide: {}, ...WATCHED_DISPLAY_DEFAULTS }, (result) => {
+  if (!contextInvalidated) chrome.storage.local.get({ enabled: true, recordWhileOff: false, hideShorts: false, hideMovies: false, harvestMode: false, showWatchLaterBadge: true, showWatchLaterBadgeRelated: true, hideWatchLaterOnHome: false, showWatchHistoryLine: true, playlistHide: {}, ...WATCHED_DISPLAY_DEFAULTS }, (result) => {
     if (pageDisposed || detectContextInvalidation()) return;
     if (chrome.runtime?.lastError || !result) {
       console.warn('[YT-Watched-Hider] Could not read settings:', chrome.runtime?.lastError?.message);
@@ -1148,7 +1148,10 @@ window._ytWatchedHider = (() => {
     hideMovieCards();
     if (location.pathname === '/results') scheduleSearchBulkRefresh();
     watchLaterBadgeRelated = result.showWatchLaterBadgeRelated !== false;
-    setTimeout(() => setWatchLaterBadgeEnabled(result.showWatchLaterBadge !== false), 0);
+    setTimeout(() => {
+      setHideWatchLaterOnHome(result.hideWatchLaterOnHome === true);
+      setWatchLaterBadgeEnabled(result.showWatchLaterBadge !== false);
+    }, 0);
     setWatchHistoryLineEnabled(result.showWatchHistoryLine !== false);
     syncPlaylistHideToggle();
     if (enabled) processPage(); // phase 1: seekbar detection works even without cache
@@ -3561,6 +3564,11 @@ window._ytWatchedHider = (() => {
   let watchLaterBadgeRequest = 0;
   let watchLaterBadgePoll = null;
   let watchLaterBadgeRelated = true;
+  let hideWatchLaterOnHome = false;
+  // Fixed when Home opens: a video saved during this visit must stay in place so a
+  // mistaken click can be undone. It is hidden the next time Home opens.
+  let watchLaterHomeSnapshot = null;
+  const watchLaterSavedThisVisit = new Set();
   const RELATED_WATCH_LATER_CONTAINER = 'ytd-watch-next-secondary-results-renderer';
   const RELATED_WATCH_LATER_CARD_SELECTOR = 'yt-lockup-view-model, ytd-compact-video-renderer';
   const RELATED_WATCH_LATER_ROW = '.ytContentMetadataViewModelMetadataRow';
@@ -3595,10 +3603,17 @@ window._ytWatchedHider = (() => {
         .filter(card => !isPlaylistCard(card))
       : Array.from(home?.querySelectorAll(HOME_WATCH_LATER_CARD_SELECTOR) || [])
         .filter(card => !card.parentElement?.closest('ytd-rich-item-renderer') && !isPlaylistCard(card));
+    const hideOnHome = !!home && hideWatchLaterOnHome && enabled;
     const retained = new Set();
     for (const card of cards) {
-      if (!watchLaterBadgeIds.has(getCardVideoId(card))) continue;
+      const videoId = getCardVideoId(card);
+      if (!watchLaterBadgeIds.has(videoId)) continue;
       retained.add(card);
+      if (hideOnHome && watchLaterHomeSnapshot?.has(videoId) && !watchLaterSavedThisVisit.has(videoId)) {
+        card.dataset.watchLaterHidden = 'true';
+      } else {
+        delete card.dataset.watchLaterHidden;
+      }
       if (watchLaterBadges.get(card)?.isConnected) continue;
       const badge = document.createElement('span');
       badge.className = 'ywh-action ywh-action--watch-later ' + WATCH_LATER_BADGE_CLASS;
@@ -3630,6 +3645,7 @@ window._ytWatchedHider = (() => {
       badge.ywhFrameHost?.classList.remove(WATCH_LATER_FRAME_CLASS);
       badge.ywhFrameHost?.classList.remove(WATCH_LATER_FRAME_CLASS + '--related');
       badge.remove();
+      delete card.dataset.watchLaterHidden;
       watchLaterBadges.delete(card);
     }
   }
@@ -3640,6 +3656,8 @@ window._ytWatchedHider = (() => {
     watchLaterBadgePoll = null;
     watchLaterBadgeAccount = null;
     watchLaterBadgeIds.clear();
+    watchLaterHomeSnapshot = null;
+    watchLaterSavedThisVisit.clear();
     renderWatchLaterBadges();
   }
 
@@ -3662,6 +3680,12 @@ window._ytWatchedHider = (() => {
     else renderWatchLaterBadges();
   }
 
+  function setHideWatchLaterOnHome(hide) {
+    if (hide === hideWatchLaterOnHome) return;
+    hideWatchLaterOnHome = hide;
+    renderWatchLaterBadges();
+  }
+
   function refreshWatchLaterBadges(cacheOnly = false) {
     if (!watchLaterBadgeEnabled || !isWatchLaterBadgePage() || contextInvalidated ||
         pageDisposed || pageNavigating || document.hidden) return;
@@ -3669,6 +3693,8 @@ window._ytWatchedHider = (() => {
     if (!sameWatchLaterBadgeAccount(account, watchLaterBadgeAccount)) {
       watchLaterBadgeAccount = account;
       watchLaterBadgeIds.clear();
+      watchLaterHomeSnapshot = null;
+      watchLaterSavedThisVisit.clear();
       renderWatchLaterBadges();
     }
     if (!cacheOnly || watchLaterBadgePoll === null) {
@@ -3688,6 +3714,7 @@ window._ytWatchedHider = (() => {
       if (!response?.success || !sameWatchLaterBadgeAccount(account, response) ||
           !Array.isArray(response.videoIds)) return;
       watchLaterBadgeIds = new Set(response.videoIds);
+      watchLaterHomeSnapshot ??= new Set(response.videoIds);
       renderWatchLaterBadges();
     });
   }
@@ -3966,6 +3993,7 @@ window._ytWatchedHider = (() => {
     if (!active()) return { ok: false, reason: 'cancelled' };
     if (badgeAccount && watchLaterBadgeEnabled &&
         sameWatchLaterBadgeAccount(badgeAccount, getWatchLaterBadgeContext())) {
+      watchLaterSavedThisVisit.add(expectedVideoId);
       sendRuntimeMessage({ type: 'WATCH_LATER_ADDED', ...badgeAccount, videoId: expectedVideoId }, response => {
         if (response?.success) refreshWatchLaterBadges(true);
       });
@@ -4335,6 +4363,7 @@ window._ytWatchedHider = (() => {
       if (watchedDisplaySettings.hideCompletedPlaylists) resetPlaylistAllWatched();
       enabled = message.enabled;
       syncPlaylistHideToggle();
+      renderWatchLaterBadges();
       if (enabled) {
         processPage();
         if (isHistoryPage()) scrapeHistoryPage();
@@ -4355,6 +4384,9 @@ window._ytWatchedHider = (() => {
       }
       if (typeof message.settings?.showWatchLaterBadgeRelated === 'boolean') {
         setWatchLaterBadgeRelated(message.settings.showWatchLaterBadgeRelated);
+      }
+      if (typeof message.settings?.hideWatchLaterOnHome === 'boolean') {
+        setHideWatchLaterOnHome(message.settings.hideWatchLaterOnHome);
       }
       if (typeof message.settings?.showWatchHistoryLine === 'boolean') {
         setWatchHistoryLineEnabled(message.settings.showWatchHistoryLine);

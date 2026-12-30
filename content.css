@@ -1,4 +1,8 @@
 /* Watched cards stay interactive; removing the marker restores the page's opacity. */
+[data-watch-later-hidden="true"] {
+  display: none !important;
+}
+
 [data-watched-dimmed="true"] {
   opacity: 0.35 !important;
 }

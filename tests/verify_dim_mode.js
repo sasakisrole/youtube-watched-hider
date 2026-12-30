@@ -37,6 +37,7 @@ function boot(cards = [card()]) {
     console: { error() {} }, DBClient: { addWatched: () => Promise.reject(new Error('offline')) },
     rememberWatched() {}, forgetWatched() {}, showImportToast() {}, getDurationFromCard: () => null, isHistoryPage: () => false,
   };
+  scope.renderWatchLaterBadges = () => {};
   vm.createContext(scope);
   require('./page_lifecycle_harness').install(scope, source);
   vm.runInContext(block('  // Watched display settings', '  let recordWhileOff') +

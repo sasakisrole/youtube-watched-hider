@@ -1,5 +1,11 @@
 # Changelog (English)
 
+## v1.78.0 (2026-12-30)
+
+- You can now hide Watch Later videos on Home. It is off by default; turn on "Hide Watch Later videos on Home" on the settings page.
+- Only Home is affected. Search results and related videos still show them with a badge.
+- Videos you save while Home is open stay in place and are hidden the next time you open Home.
+
 ## v1.77.2 (2026-12-29)
 
 - The settings page now shows a sample of the button or mark each setting adds to YouTube.

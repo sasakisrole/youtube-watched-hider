@@ -34,6 +34,7 @@ for (const key of ['hideOnHome', 'hideOnSubscriptions', 'hideOnSearch', 'hideOnR
   assert.equal(elements[key].checked, true);
   assert(html.includes(`aria-labelledby="${key}Label"`));
 }
+assert.equal(elements.hideWatchLaterOnHome.checked, false, 'hiding Watch Later on Home is opt-in');
 elements.watchedThreshold.valueAsNumber = 80;
 elements.watchedThreshold.change();
 assert.equal(stored.watchedThreshold, 80);
@@ -53,6 +54,8 @@ assert.equal(sent.at(-1).message.settings.showWatchHistoryLine, false);
 elements.showWatchHistoryLine.change({ target: { checked: true } });
 assert.equal(stored.showWatchHistoryLine, true);
 assert.equal(sent.at(-1).message.settings.showWatchHistoryLine, true);
+elements.hideWatchLaterOnHome.change({ target: { checked: true } });
+assert.equal(sent.at(-1).message.settings.hideWatchLaterOnHome, true);
 
 const cards = [{ style: { display: 'none' }, dataset: { watchedHidden: 'true', watchedVideoId: 'x', watchedCheckedId: 'x' } }];
 const page = {
@@ -62,7 +65,7 @@ const page = {
   processPage() { page.calls++; },
   scheduleSearchBulkRefresh() {},
   isHistoryPage: () => false,
-  setWatchLaterBadgeEnabled() {}, setWatchLaterBadgeRelated() {}, setWatchHistoryLineEnabled() {}, setTimeout() {},
+  setWatchLaterBadgeEnabled() {}, setWatchLaterBadgeRelated() {}, setHideWatchLaterOnHome() {}, setWatchHistoryLineEnabled() {}, setTimeout() {},
 };
 vm.createContext(page);
 vm.runInContext(block(content, '  // Watched display settings', '  let recordWhileOff') +

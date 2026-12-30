@@ -217,7 +217,7 @@ const settingIcons = {
   playlistCardPlace_subscriptions: 'subscriptions', playlistCardPlace_channel: 'channel', playlistCardPlace_playlists: 'playlist',
   hideCompletedPlaylists: 'playlist-done', hideCompletedPlaylistsElsewhere: 'playlist-done',
   hideShortsToggle: 'shorts', hideMoviesToggle: 'film', showSearchFilter: 'filter', showWatchHistoryLine: 'history',
-  showWatchLaterBadge: 'clock', showWatchLaterBadgeRelated: 'clock',
+  showWatchLaterBadge: 'clock', showWatchLaterBadgeRelated: 'clock', hideWatchLaterOnHome: 'home',
   harvestModeToggle: 'download', recordWhileOffToggle: 'record', autoBackupToggle: 'archive',
 };
 function createSettingIcon(name) {
@@ -654,9 +654,9 @@ const watchedDisplayDefaults = {
   hideCompletedPlaylists: false,
   hideCompletedPlaylistsElsewhere: false,
   watchedThreshold: 95, dimWatched: false, hideOnHome: true, hideOnSubscriptions: true, hideOnChannel: true, hideOnPlaylist: true,
-  hideOnSearch: true, hideOnRelated: true, showSearchFilter: true, showWatchLaterBadge: true, showWatchLaterBadgeRelated: true, showWatchHistoryLine: true,
+  hideOnSearch: true, hideOnRelated: true, showSearchFilter: true, showWatchLaterBadge: true, showWatchLaterBadgeRelated: true, hideWatchLaterOnHome: false, showWatchHistoryLine: true,
 };
-const pageToggleKeys = ['hideOnHome', 'hideOnSubscriptions', 'hideOnChannel', 'hideOnPlaylist', 'hideOnSearch', 'hideOnRelated', 'showSearchFilter', 'showWatchLaterBadge', 'showWatchLaterBadgeRelated', 'showWatchHistoryLine'];
+const pageToggleKeys = ['hideOnHome', 'hideOnSubscriptions', 'hideOnChannel', 'hideOnPlaylist', 'hideOnSearch', 'hideOnRelated', 'showSearchFilter', 'showWatchLaterBadge', 'showWatchLaterBadgeRelated', 'hideWatchLaterOnHome', 'showWatchHistoryLine'];
 function normalizePlaylistCardMode(value) {
   return ['hide', 'search_related', 'everywhere'].includes(value) ? 'hide' : 'never';
 }
@@ -697,6 +697,7 @@ function syncDependentSwitch(parentId, childId) {
 }
 function syncWatchLaterRelatedAvailability() {
   syncDependentSwitch('showWatchLaterBadge', 'showWatchLaterBadgeRelated');
+  syncDependentSwitch('showWatchLaterBadge', 'hideWatchLaterOnHome');
 }
 function syncCompletedPlaylistsElsewhereAvailability() {
   syncDependentSwitch('hideCompletedPlaylists', 'hideCompletedPlaylistsElsewhere');

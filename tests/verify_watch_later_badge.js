@@ -55,6 +55,15 @@ if (mutate === 'REQ-9') {
 if (mutate === 'REQ-9-own-list') {
   content = edit(content, "return !!listId && listId !== 'WL';", 'return !!listId;');
 }
+if (mutate === 'REQ-10-visit') {
+  content = edit(content, 'watchLaterHomeSnapshot ??=', 'watchLaterHomeSnapshot =');
+}
+if (mutate === 'REQ-10-home') {
+  content = edit(content, '!!home && hideWatchLaterOnHome', 'hideWatchLaterOnHome');
+}
+if (mutate === 'REQ-10-recycle') {
+  content = edit(content, '      badge.remove();\n      delete card.dataset.watchLaterHidden;\n', '      badge.remove();\n');
+}
 if (mutate === 'REQ-5-worker') {
   background = edit(background, 'if (!Number.isInteger(tabId) || !await watchLaterBadgesEnabled())', 'if (!Number.isInteger(tabId))');
 }
@@ -232,7 +241,7 @@ function setup(ja) {
       section(content, '  const SEARCH_WATCH_LATER_CARD_SELECTOR', '  function searchLoadAllLabel(') +
       ['contentMessage', 'getCardVideoId', 'getVideoIdFromHref', 'getYouTubeSyncContext', 'getWatchLaterBadgeContext',
         'ensureSearchWatchLaterCardButtons', 'onMessage', 'watchLaterOneCard', 'getCurrentPlaylistId'].map(contentFunction).join('\n') +
-      '\nlet queueInProgress = false, watchLaterInProgress = false;' +
+      '\nlet enabled = true, queueInProgress = false, watchLaterInProgress = false;' +
       '\nfunction searchButtons() { ensureSearchWatchLaterCardButtons(getSearchWatchLaterCards()); return searchWatchLaterCardButtons; }',
       client,
     );
@@ -242,6 +251,9 @@ function setup(ja) {
     tab.toggle = client.setWatchLaterBadgeEnabled;
     tab.toggleRelated = client.setWatchLaterBadgeRelated;
     tab.render = client.renderWatchLaterBadges;
+    tab.hideOnHome = client.setHideWatchLaterOnHome;
+    tab.reopen = () => { client.clearWatchLaterBadges(); client.refreshWatchLaterBadges(); };
+    tab.master = value => { vm.runInContext('enabled = ' + value, client); client.renderWatchLaterBadges(); };
     tab.buttons = client.searchButtons;
     tab.send = message => new Promise(resolve => client.sendRuntimeMessage(message, resolve));
     tab.add = client.watchLaterOneCard;
@@ -462,6 +474,54 @@ const cases = {
     own.toggle(true);
     await drain();
     assert(!marked(ownRow) && own.requests.length === 0, 'the Watch Later page stays unmarked');
+  },
+  async 'REQ-10'() {
+    // Hiding on Home is opt-in, Home only, and never removes a video saved during this visit.
+    const hidden = card => card.dataset.watchLaterHidden === 'true';
+    const app = setup(ja);
+    const member = makeCard('ytd-rich-item-renderer', A), other = makeCard('ytd-rich-item-renderer', B);
+    const elsewhereAdded = makeCard('ytd-rich-item-renderer', C);
+    const tab = app.addTab(1, '/', 'Alice', [member, other, elsewhereAdded], [row(A)]);
+    tab.toggle(true);
+    await drain();
+    assert(marked(member) && !hidden(member), 'off by default: marked, not hidden');
+    tab.hideOnHome(true);
+    assert(hidden(member) && !hidden(other), 'only the saved video is hidden');
+    assert.equal((await tab.add(other, B)).ok, true);
+    await drain();
+    assert(marked(other) && !hidden(other), 'a video saved during this visit stays');
+    // YouTube's own menu or another tab: only the list tells this page about it.
+    let context;
+    tab.receive({ type: 'GET_WATCH_LATER_BADGE_CONTEXT' }, {}, value => { context = value; });
+    await tab.send({ type: 'WATCH_LATER_ADDED', authUser: context.authUser, accountKey: context.accountId, videoId: C });
+    tab.refresh();
+    await drain();
+    assert(marked(elsewhereAdded) && !hidden(elsewhereAdded), 'so does one saved another way');
+    tab.reopen();
+    await drain();
+    assert(hidden(member) && hidden(other), 'it is hidden the next time Home opens');
+    tab.master(false);
+    assert(!hidden(member), 'the main switch shows everything');
+    tab.master(true);
+    assert(hidden(member));
+    member.videoId = 'ddddddddddd';
+    tab.render();
+    assert(!hidden(member), 'a recycled card is shown again');
+    tab.hideOnHome(false);
+    assert(!hidden(other) && marked(other), 'turning it off leaves the mark');
+    tab.hideOnHome(true);
+    tab.toggle(false);
+    assert(!hidden(other), 'without the list nothing is hidden');
+
+    for (const [id, page, tag] of [[2, '/results', 'ytd-video-renderer'], [3, '/watch', 'yt-lockup-view-model']]) {
+      const card = makeCard(tag, A);
+      const elsewhere = app.addTab(id, page, 'Alice', [card], [row(A)]);
+      elsewhere.hideOnHome(true);
+      elsewhere.toggle(true);
+      await drain();
+      assert(marked(card) && !hidden(card), page + ' keeps the video');
+    }
+    assert.match(read('content.css'), /\[data-watch-later-hidden="true"\] \{\s*display: none !important;/);
   },
   async 'REQ-6'() {
     assert.match(read('popup.html'), /data-i18n="popup_showWatchLaterBadge"/);
