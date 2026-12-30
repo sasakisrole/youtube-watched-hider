@@ -112,7 +112,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory(ignore_cleanup_errors=
                                      ('#yt-watched-hider-watch-later svg', '.setting-text:has(#showWatchLaterBadgeLabel) > .setting-icon')]:
             assert one.locator(on_page).evaluate(drawn) == settings.locator(in_settings).evaluate(drawn)
         # Samples look like the real button: same colors, size and text.
-        assert settings.locator('.setting-sample:visible').count() == 8
+        assert settings.locator('.setting-sample:visible').count() == 9
         look = "e => { const s = getComputedStyle(e); return [e.innerText, s.backgroundColor, s.color, s.height, s.fontSize, s.borderRadius, ...['fill', 'stroke', 'strokeWidth', 'width'].map(k => getComputedStyle(e.querySelector('svg'))[k])]; }"
         sample = settings.locator('#playlistHideList .setting-sample > .ywh-action')
         assert settings.locator('.setting-sample .ywh-action__label:visible').evaluate_all(

@@ -22,7 +22,7 @@ function fn(name) {
 }
 const names = ['contentMessage', 'showReloadNotice', 'showImportToast', 'renderHarvestStatus',
   'ensureHarvestUI', 'buildBulkConfirmMessage', 'updateQueueButtonLabel', 'onQueueAllClick',
-  'updateWatchLaterButtonLabel', 'onWatchLaterClick', 'searchLoadAllLabel', 'renderWatchLaterBadges', 'syncWatchLaterHomeToggle', 'syncHistoryHideToggle',
+  'updateWatchLaterButtonLabel', 'onWatchLaterClick', 'searchLoadAllLabel', 'renderWatchLaterBadges', 'syncWatchLaterHideToggle', 'syncHistoryHideToggle',
   'syncPlaylistHideToggle', 'placePlaylistHideToggle', 'formatWatchHistoryDate', 'formatWatchHistoryLine'];
 function boot(locale) {
   const output = [], calls = new Set(), nodes = [];
@@ -71,9 +71,10 @@ function boot(locale) {
     const watchLaterBadgeEnabled = true, watchLaterBadgeIds = new Set(['one']);
     let historyHideToggle = null; const onHistoryHideToggleClick = () => {}, watchedDisplaySettings = { hideOnHistory: false };
     document.querySelector = () => homeGrid;
-    let hideWatchLaterOnHome = false, watchLaterHomeSnapshot = null, watchLaterHomeToggle = null;
-    const onWatchLaterHomeToggleClick = () => {};
+    let hideWatchLaterOnSearch = false, hideWatchLaterOnHome = false, watchLaterPageSnapshot = null, watchLaterHideToggle = null;
+    const onWatchLaterHideToggleClick = () => {};
     const homeGrid = { children: [{ id: 'contents' }], insertBefore() {} }, homePage = { querySelector: () => homeGrid };
+    const searchRow = { children: [{ tagName: 'YTD-SECTION-LIST-RENDERER' }], insertBefore() {} }, searchPage = { querySelector: () => ({ parentNode: searchRow }) };
     const watchLaterBadges = new Map(), searchWatchLaterCardButtons = new Map();
     const WATCH_LATER_BADGE_CLASS = 'ywh-watch-later-badge', WATCH_LATER_BADGE_HOST = 'meta', WATCH_LATER_BADGE_THUMBNAIL = 'thumb', WATCH_LATER_FRAME_CLASS = 'frame', WATCH_LATER_BADGE_TEXT_HOST = 'meta';
     const badgeCard = { dataset: {}, appendChild() {}, querySelector: () => null };
@@ -95,7 +96,7 @@ function boot(locale) {
   for (const locale of [en, ja, {}, null, 'throws']) {
     const app = boot(locale);
     app.scope.location.pathname = '/results';
-    app.run('showReloadNotice(); ensureHarvestUI(); renderWatchLaterBadges(); placePlaylistHideToggle(element()); playlistHideOn = true; syncPlaylistHideToggle(); syncHistoryHideToggle(); syncWatchLaterHomeToggle(homePage, 3); hideWatchLaterOnHome = true; syncWatchLaterHomeToggle(homePage, 3);');
+    app.run('showReloadNotice(); ensureHarvestUI(); renderWatchLaterBadges(); placePlaylistHideToggle(element()); playlistHideOn = true; syncPlaylistHideToggle(); syncHistoryHideToggle(); syncWatchLaterHideToggle(homePage, null, 3); hideWatchLaterOnHome = true; syncWatchLaterHideToggle(homePage, null, 3); syncWatchLaterHideToggle(null, searchPage, 3);');
     app.output.push(...app.run(`[formatWatchHistoryLine(null),
       formatWatchHistoryLine({ playCount: 0, watchedAt: 100, firstWatchedAt: 100 }),
       formatWatchHistoryLine({ playCount: 3, watchedAt: 100, firstWatchedAt: 100 })]`));

@@ -3,6 +3,19 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.81.0",
+    "date": "2026-12-30",
+    "summary": "",
+    "points": [
+      "検索結果でも、「後で見る」に入っている動画を隠せるようにしました（最初はオフ）。検索結果の上に出る「「後で見る」を隠す」ボタンか、設定ページの「検索結果で「後で見る」の動画を隠す」で切り替えます。ホームの設定とは別です。",
+      "検索結果を開いている間に追加した動画はその場に残り、次に検索したときから隠れます。"
+    ],
+    "en": [
+      "You can now hide videos that are already in Watch Later from search results too (off by default). Use the \"Hide Watch Later\" button above the results or \"Hide Watch Later videos in search results\" on the settings page. It is separate from the Home setting.",
+      "Videos you save while the results are open stay in place and are hidden the next time you search."
+    ]
+  },
+  {
     "version": "1.80.0",
     "date": "2026-12-30",
     "summary": "",

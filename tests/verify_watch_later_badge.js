@@ -56,13 +56,13 @@ if (mutate === 'REQ-9-own-list') {
   content = edit(content, "return !!listId && listId !== 'WL';", 'return !!listId;');
 }
 if (mutate === 'REQ-10-visit') {
-  content = edit(content, 'watchLaterHomeSnapshot ??=', 'watchLaterHomeSnapshot =');
+  content = edit(content, 'watchLaterPageSnapshot ??=', 'watchLaterPageSnapshot =');
 }
 if (mutate === 'REQ-10-home') {
-  content = edit(content, '!!home && hideWatchLaterOnHome', 'hideWatchLaterOnHome');
+  content = edit(content, '!!search && hideWatchLaterOnSearch', 'hideWatchLaterOnHome');
 }
 if (mutate === 'REQ-10-recycle') {
-  content = edit(content, '      badge.remove();\n      delete card.dataset.watchLaterHidden;\n', '      badge.remove();\n');
+  content = edit(content, 'hiddenChanged = true;\n      delete card.dataset.watchLaterHidden;\n      watchLaterBadges', 'hiddenChanged = true;\n      watchLaterBadges');
 }
 if (mutate === 'REQ-5-worker') {
   background = edit(background, 'if (!Number.isInteger(tabId) || !await watchLaterBadgesEnabled())', 'if (!Number.isInteger(tabId))');
@@ -223,6 +223,7 @@ function setup(ja) {
       sleep: async () => {},
       setTimeout: () => 1,
       clearTimeout() {},
+      scheduleSearchBulkRefresh() {},
       styleActionButton() {},
       setActionButtonLabel(button, icon, label, { state = 'ready' } = {}) {
         button.icon = icon;
@@ -252,6 +253,7 @@ function setup(ja) {
     tab.toggleRelated = client.setWatchLaterBadgeRelated;
     tab.render = client.renderWatchLaterBadges;
     tab.hideOnHome = client.setHideWatchLaterOnHome;
+    tab.hideOnSearch = client.setHideWatchLaterOnSearch;
     tab.reopen = () => { client.clearWatchLaterBadges(); client.refreshWatchLaterBadges(); };
     tab.master = value => { vm.runInContext('enabled = ' + value, client); client.renderWatchLaterBadges(); };
     tab.buttons = client.searchButtons;
@@ -521,7 +523,21 @@ const cases = {
       elsewhere.toggle(true);
       await drain();
       assert(marked(card) && !hidden(card), page + ' keeps the video');
+      elsewhere.hideOnSearch(true);
+      assert.equal(hidden(card), page === '/results', page + ' follows only the search switch');
     }
+    const saved = makeCard('ytd-video-renderer', A), fresh = makeCard('ytd-video-renderer', B);
+    const search = setup(ja).addTab(4, '/results', 'Alice', [saved, fresh], [row(A)]);
+    search.hideOnSearch(true);
+    search.toggle(true);
+    await drain();
+    assert(hidden(saved) && !hidden(fresh));
+    assert.equal((await search.add(fresh, B)).ok, true);
+    await drain();
+    assert(marked(fresh) && !hidden(fresh), 'a result saved during this search stays');
+    search.reopen();
+    await drain();
+    assert(hidden(fresh), 'and is hidden the next time');
     assert.match(read('content.css'), /\[data-watch-later-hidden="true"\] \{\s*display: none !important;/);
   },
   async 'REQ-6'() {

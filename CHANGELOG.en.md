@@ -1,5 +1,10 @@
 # Changelog (English)
 
+## v1.81.0 (2026-12-30)
+
+- You can now hide videos that are already in Watch Later from search results too (off by default). Use the "Hide Watch Later" button above the results or "Hide Watch Later videos in search results" on the settings page. It is separate from the Home setting.
+- Videos you save while the results are open stay in place and are hidden the next time you search.
+
 ## v1.80.0 (2026-12-30)
 
 - Watched videos are no longer hidden on YouTube's watch history page by default, so you can find them again. Recording and importing work as before.

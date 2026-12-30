@@ -217,7 +217,7 @@ const settingIcons = {
   playlistCardPlace_subscriptions: 'subscriptions', playlistCardPlace_channel: 'channel', playlistCardPlace_playlists: 'playlist',
   hideCompletedPlaylists: 'playlist-done', hideCompletedPlaylistsElsewhere: 'playlist-done',
   hideShortsToggle: 'shorts', hideMoviesToggle: 'film', showSearchFilter: 'filter', showWatchHistoryLine: 'history',
-  showWatchLaterBadge: 'clock', showWatchLaterBadgeRelated: 'clock', hideWatchLaterOnHome: 'eye-off',
+  showWatchLaterBadge: 'clock', showWatchLaterBadgeRelated: 'clock', hideWatchLaterOnHome: 'eye-off', hideWatchLaterOnSearch: 'eye-off',
   harvestModeToggle: 'download', recordWhileOffToggle: 'record', autoBackupToggle: 'archive',
 };
 function createSettingIcon(name) {
@@ -267,8 +267,10 @@ function addSettingSamples() {
     showWatchLaterBadge: createSample(badge, 'clock', popupMessage('content_watchLaterBadge', '後で見る済み')),
     showWatchLaterBadgeRelated: createSample(badge + ' ywh-watch-later-badge--related', 'clock', ''),
     hideOnHistory: createSample('ywh-action ywh-action--history-hide', 'eye-off', popupMessage('content_playlistHideOff', '視聴済みを隠す：オフ')),
-    hideWatchLaterOnHome: createSample('ywh-action ywh-action--watch-later-home', 'eye-off',
-      popupMessage('content_watchLaterHomeOff', '「後で見る」を隠す：オフ（3件）', ['3'])),
+    hideWatchLaterOnHome: createSample('ywh-action ywh-action--watch-later-hide', 'eye-off',
+      popupMessage('content_watchLaterHideOff', '「後で見る」を隠す：オフ（3件）', ['3'])),
+    hideWatchLaterOnSearch: createSample('ywh-action ywh-action--watch-later-hide', 'eye-off',
+      popupMessage('content_watchLaterHideOff', '「後で見る」を隠す：オフ（3件）', ['3'])),
     harvestModeToggle: createSample('sample-harvest', null, popupMessage('content_harvestStart', '▶ 取り込み開始')),
   };
   for (const [id, sample] of Object.entries(samples)) {
@@ -657,9 +659,9 @@ const watchedDisplayDefaults = {
   hideCompletedPlaylists: false,
   hideCompletedPlaylistsElsewhere: false,
   watchedThreshold: 95, dimWatched: false, hideOnHome: true, hideOnSubscriptions: true, hideOnChannel: true, hideOnPlaylist: true,
-  hideOnSearch: true, hideOnRelated: true, hideOnHistory: false, showSearchFilter: true, showWatchLaterBadge: true, showWatchLaterBadgeRelated: true, hideWatchLaterOnHome: false, showWatchHistoryLine: true,
+  hideOnSearch: true, hideOnRelated: true, hideOnHistory: false, showSearchFilter: true, showWatchLaterBadge: true, showWatchLaterBadgeRelated: true, hideWatchLaterOnHome: false, hideWatchLaterOnSearch: false, showWatchHistoryLine: true,
 };
-const pageToggleKeys = ['hideOnHome', 'hideOnSubscriptions', 'hideOnChannel', 'hideOnPlaylist', 'hideOnSearch', 'hideOnRelated', 'hideOnHistory', 'showSearchFilter', 'showWatchLaterBadge', 'showWatchLaterBadgeRelated', 'hideWatchLaterOnHome', 'showWatchHistoryLine'];
+const pageToggleKeys = ['hideOnHome', 'hideOnSubscriptions', 'hideOnChannel', 'hideOnPlaylist', 'hideOnSearch', 'hideOnRelated', 'hideOnHistory', 'showSearchFilter', 'showWatchLaterBadge', 'showWatchLaterBadgeRelated', 'hideWatchLaterOnHome', 'hideWatchLaterOnSearch', 'showWatchHistoryLine'];
 function normalizePlaylistCardMode(value) {
   return ['hide', 'search_related', 'everywhere'].includes(value) ? 'hide' : 'never';
 }
@@ -701,6 +703,7 @@ function syncDependentSwitch(parentId, childId) {
 function syncWatchLaterRelatedAvailability() {
   syncDependentSwitch('showWatchLaterBadge', 'showWatchLaterBadgeRelated');
   syncDependentSwitch('showWatchLaterBadge', 'hideWatchLaterOnHome');
+  syncDependentSwitch('showWatchLaterBadge', 'hideWatchLaterOnSearch');
 }
 function syncCompletedPlaylistsElsewhereAvailability() {
   syncDependentSwitch('hideCompletedPlaylists', 'hideCompletedPlaylistsElsewhere');
@@ -1322,7 +1325,7 @@ document.getElementById('hideOnPlaylist').addEventListener('change', loadPlaylis
 // Changes made on a YouTube page while the settings page stays open.
 chrome.storage.onChanged?.addListener((changes, area) => {
   if (area === 'local' && changes.playlistHide) renderPlaylistHide(changes.playlistHide.newValue);
-  for (const key of ['hideWatchLaterOnHome', 'hideOnHistory']) {
+  for (const key of ['hideWatchLaterOnHome', 'hideWatchLaterOnSearch', 'hideOnHistory']) {
     if (area === 'local' && changes[key]) document.getElementById(key).checked = changes[key].newValue === true;
   }
 });

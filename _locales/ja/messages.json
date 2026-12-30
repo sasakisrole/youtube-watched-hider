@@ -117,11 +117,17 @@
   "popup_showWatchLaterBadgeRelatedHelp": {
     "message": "上の「後で見る」の印がオンのときに働きます。"
   },
+  "popup_hideWatchLaterOnSearch": {
+    "message": "検索結果で「後で見る」の動画を隠す"
+  },
+  "popup_hideWatchLaterOnSearchHelp": {
+    "message": "「後で見る」の印がオンのときに働きます。検索結果を開いている間に追加した動画は、次に検索したときから隠します。検索結果に出るボタンでも切り替えられます。"
+  },
   "popup_hideWatchLaterOnHome": {
     "message": "ホームで「後で見る」の動画を隠す"
   },
   "popup_hideWatchLaterOnHomeHelp": {
-    "message": "「後で見る」の印がオンのときに働きます。検索結果や関連動画では隠しません。ホームを開いている間に追加した動画は、次に開いたときから隠します。ホームに出るボタンでも切り替えられます。"
+    "message": "「後で見る」の印がオンのときに働きます。ホームを開いている間に追加した動画は、次に開いたときから隠します。ホームに出るボタンでも切り替えられます。"
   },
   "popup_showSearchFilter": {
     "message": "検索フィルターを表示する（試験中）"
@@ -4262,11 +4268,14 @@
   "popup_openSettingsPageShort": {
     "message": "ページで開く"
   },
-  "content_watchLaterHomeOn": {
+  "content_watchLaterHideOn": {
     "message": "「後で見る」を隠す：オン（$1件）"
   },
-  "content_watchLaterHomeOff": {
+  "content_watchLaterHideOff": {
     "message": "「後で見る」を隠す：オフ（$1件）"
+  },
+  "content_watchLaterSearchHelp": {
+    "message": "検索結果だけの設定です。設定ページでも切り替えられます。"
   },
   "content_watchLaterHomeHelp": {
     "message": "ホームだけの設定です。設定ページでも切り替えられます。"
