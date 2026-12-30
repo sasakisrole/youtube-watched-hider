@@ -65,7 +65,7 @@ assert.equal(sent.at(-1).message.settings.hideWatchLaterOnHome, true);
 
 const cards = [{ style: { display: 'none' }, dataset: { watchedHidden: 'true', watchedVideoId: 'x', watchedCheckedId: 'x' } }];
 const page = {
-  location: { pathname: '/results' }, enabled: true, calls: 0,
+  location: { pathname: '/results' }, enabled: true, calls: 0, HISTORY_STATE: { EXHAUSTED: 'exhausted' },
   document: { querySelectorAll: () => cards },
   showAllShorts() {}, showAllMovies() {}, hideShortsCards() {}, hideMovieCards() {},
   processPage() { page.calls++; },

@@ -3,6 +3,31 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.81.2",
+    "date": "2026-12-30",
+    "summary": "",
+    "points": [
+      "ホームなどから開いた動画を最後まで見ても、再生回数が記録されないことがあるのを直しました。自動再生で次の動画に切り替わったとき、次の動画の再生回数が前の動画に付くことがあるのも直しました。",
+      "「後で見る」にまとめて追加しているとき、YouTubeからの返事が遅れても、失敗した動画と成功した動画を取り違えないようにしました。途中で止めたときは、止める直前に追加できた動画も件数に入れます。",
+      "再生履歴で視聴済みを隠しているとき、別のページから戻ると隠した動画がまた出たり、まだ見終えていない動画が隠れたりすることがあるのを直しました。",
+      "再生履歴から取り込んだ動画を、開いているほかのタブでもすぐに隠すか薄くします。",
+      "視聴済みの基準を下げると、再生履歴に表示中の動画をもう一度確かめて記録します。",
+      "拡張機能をオフからオンに戻すと、再生リストの「未再生をキューに追加」ボタンもすぐに戻ります。",
+      "「日本語名を調べる」でMusicBrainzへ送る名前を、一覧に表示中のアーティストだけにしました。2つのタブで調べても、先に調べた結果が消えません。",
+      "高評価を同期した後も、おすすめ生成用の文章で「Release」のチャンネルの曲を本当のアーティストごとに数えます。"
+    ],
+    "en": [
+      "Videos opened from Home or another page now count a play when you watch them to the end; some were missed. When autoplay moves on, the next video's play no longer goes to the previous one.",
+      "When adding videos to Watch Later in bulk, a late reply from YouTube no longer mixes up which video failed and which was saved. If you stop partway, the video saved just before stopping is counted.",
+      "With watched videos hidden on watch history, hidden videos no longer reappear when you come back to the page, and unfinished videos are no longer hidden by mistake.",
+      "Videos taken in from watch history are hidden or dimmed right away in your other open tabs.",
+      "Lowering the watched threshold checks the videos shown on watch history again and records those that now count.",
+      "Turning the extension back on brings back the Add unwatched to queue button on playlists right away.",
+      "\"Find Japanese names\" sends MusicBrainz only the artists shown in the list, and looking up names in two tabs no longer loses the first results.",
+      "After syncing liked videos, the text for recommendations still counts songs on \"Release\" channels under their actual artists."
+    ]
+  },
+  {
     "version": "1.81.1",
     "date": "2026-12-30",
     "summary": "",

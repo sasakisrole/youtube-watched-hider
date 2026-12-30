@@ -1630,7 +1630,10 @@ window._ytWatchedHider = (() => {
   let videoMetadataTimer = null;
   const playbackByVideo = new Map();
   // A playing event during navigation can still see the previous URL.
-  let pendingPlayback = null; // { video, generation, previousId }
+  let pendingPlayback = null; // { video, generation }
+  // The video of the last finished navigation. The player binding cannot stand in for it:
+  // a new URL can be bound before 'playing' while the navigation is still running.
+  let settledVideoId = getCurrentVideoId();
   let lastEnded = null; // { video, videoId }
   // Playback that began under the ID that had just ended: a replay, or the
   // next video starting before the URL changes.
@@ -1704,19 +1707,16 @@ window._ytWatchedHider = (() => {
     const ad = isPlayerAd(video);
     let confirmedStart = false;
     if (playingVideo) {
-      // Repeated playing events (buffering) must retain the original ID.
-      const previousId = pendingPlayback?.video === video
-        ? pendingPlayback.previousId : playbackByVideo.get(video)?.videoId;
-      pendingPlayback = !ad && pageNavigating ? { video, generation: pageGeneration, previousId } : null;
+      pendingPlayback = !ad && pageNavigating ? { video, generation: pageGeneration } : null;
       if (ad || pendingPlayback) {
         restarted = null;
-      } else if (lastEnded?.video === video && lastEnded.videoId === boundVideoId) {
+      } else if ((lastEnded?.video === video || !reused) && lastEnded?.videoId === boundVideoId) {
         restarted = { video, videoId: boundVideoId, at: Date.now() };
       }
       lastEnded = null;
     } else if (pendingPlayback && !pageNavigating) {
       // Only the matching finish with a new ID can confirm the pending start.
-      confirmedStart = pendingPlayback.video === video && boundVideoId !== pendingPlayback.previousId &&
+      confirmedStart = pendingPlayback.video === video && boundVideoId !== settledVideoId &&
         pageGeneration === pendingPlayback.generation + 1;
       pendingPlayback = null;
     }
@@ -1792,7 +1792,7 @@ window._ytWatchedHider = (() => {
         const videoId = link ? getVideoIdFromHref(link.href) : null;
 
         if (card.dataset.watchedHidden === 'true' || card.dataset.watchedDimmed === 'true') {
-          if (card.dataset.watchedVideoId === videoId) continue;
+          if (card.dataset.watchedVideoId === videoId && shouldHideOnCurrentPage()) continue;
           if (card.dataset.watchedHidden === 'true' && card.dataset.shortsHidden !== 'true' && card.dataset.movieHidden !== 'true') card.style.display = '';
           delete card.dataset.watchedHidden;
           delete card.dataset.watchedDimmed;
@@ -2215,6 +2215,10 @@ window._ytWatchedHider = (() => {
       if (card.dataset.historyVideoId && card.dataset.historyVideoId !== videoId) {
         delete card.dataset.historyState;
         delete card.dataset.historyRetries;
+        if (card.dataset.watchedHidden === 'true' && card.dataset.shortsHidden !== 'true' && card.dataset.movieHidden !== 'true') card.style.display = '';
+        delete card.dataset.watchedHidden;
+        delete card.dataset.watchedDimmed;
+        delete card.dataset.watchedVideoId;
       }
       card.dataset.historyVideoId = videoId;
       examined.set(card, videoId);
@@ -2228,7 +2232,11 @@ window._ytWatchedHider = (() => {
       // COMPLETED: resolved, nothing left to do. EXHAUSTED (§8.5 🟡1): gave up
       // after HISTORY_RETRY_LIMIT retries — never implies watched, just stops
       // re-examining a card that has had ample chances to resolve.
-      if (state === HISTORY_STATE.COMPLETED) completedThisPass.push(card);
+      if (state === HISTORY_STATE.COMPLETED) {
+        completedThisPass.push(card);
+        // YouTube keeps the rows when leaving the page, but navigation clears their hidden marks.
+        if (enabled && !removeProcessed && watchedPositive.has(videoId) && !card.dataset.watchedVideoId && !isPlaylistCard(card)) hideCard(card, videoId);
+      }
       if (state === HISTORY_STATE.EXHAUSTED) exhaustedThisPass.push(card);
       if (state === HISTORY_STATE.COMPLETED || state === HISTORY_STATE.EXHAUSTED) continue;
 
@@ -2640,6 +2648,7 @@ window._ytWatchedHider = (() => {
     cancelBulkOperations();
     resetPlaylistAllWatched(true);
     attachVideoEndedListener();
+    settledVideoId = getCurrentVideoId();
     if (location.pathname === '/watch') {
       startRecoPolling();
     } else {
@@ -4068,10 +4077,13 @@ window._ytWatchedHider = (() => {
   }
 
   // The menu closes the same way whether or not the save worked; only YouTube's toast tells.
-  // Resolves with the text of the next toast, or '' when none appears in time.
-  function waitForYouTubeToast(timeout = 1500) {
+  // Resolves with the text of the next toast about saving, or '' when none appears in time.
+  // The wait is long because a late failure would otherwise be read as the next video's result.
+  let cancelToastWait = null;
+  function waitForYouTubeToast(timeout = 5000) {
     return new Promise(resolve => {
       const finish = text => {
+        cancelToastWait = null;
         toastObserver.disconnect();
         clearTimeout(timer);
         resolve(text);
@@ -4080,10 +4092,11 @@ window._ytWatchedHider = (() => {
         for (const { target, addedNodes } of mutations) {
           if (!target.closest?.('snackbar-container')) continue;
           const text = Array.from(addedNodes, node => node.textContent || '').join('').trim();
-          if (text) return finish(text);
+          if (isYouTubeErrorToast(text) || /後で見る|保存しま|watch later|saved/i.test(text)) return finish(text);
         }
       });
       const timer = setTimeout(() => finish(''), timeout);
+      cancelToastWait = () => finish('');
       toastObserver.observe(document.body, { childList: true, subtree: true });
     });
   }
@@ -4148,7 +4161,8 @@ window._ytWatchedHider = (() => {
     const toast = waitForYouTubeToast();
     clickTarget.click();
     if (isYouTubeErrorToast(await toast)) return { ok: false, reason: 'youtube-error' };
-    if (!active()) return { ok: false, reason: 'cancelled' };
+    // Stopping the run while waiting does not take back this save.
+    if (!isCardPageCurrent(card, expectedVideoId, page)) return { ok: false, reason: 'cancelled' };
     if (badgeAccount && watchLaterBadgeEnabled &&
         sameWatchLaterBadgeAccount(badgeAccount, getWatchLaterBadgeContext())) {
       watchLaterSavedThisVisit.add(expectedVideoId);
@@ -4527,6 +4541,8 @@ window._ytWatchedHider = (() => {
         processPage();
         if (isHistoryPage()) scrapeHistoryPage();
         if (location.pathname === '/watch') startRecoPolling();
+        ensureQueueAllButton();
+        ensureWatchLaterButton();
       } else {
         showAllCards();
         stopRecoPolling();
@@ -4536,7 +4552,15 @@ window._ytWatchedHider = (() => {
 
     if (message.type === 'WATCHED_DISPLAY_SETTINGS_CHANGED') {
       if (watchedDisplaySettings.hideCompletedPlaylists) resetPlaylistAllWatched();
+      const previousThreshold = WATCHED_THRESHOLD;
       applyWatchedDisplaySettings(message.settings || {});
+      if (WATCHED_THRESHOLD !== previousThreshold) {
+        // Rows given up on under the old threshold may count as watched now.
+        for (const card of document.querySelectorAll(`[data-history-state="${HISTORY_STATE.EXHAUSTED}"]`)) {
+          delete card.dataset.historyState;
+          delete card.dataset.historyRetries;
+        }
+      }
       syncPlaylistHideToggle();
       syncHistoryHideToggle();
       if (typeof message.settings?.showWatchLaterBadge === 'boolean') {
@@ -4850,6 +4874,7 @@ window._ytWatchedHider = (() => {
     processQueued = false;
     queueAbort = true;
     watchLaterAbort = true;
+    cancelToastWait?.();
     if (toastState.el) { toastState.el.remove(); toastState.el = null; }
     if (!keepReloadNotice) document.getElementById(reloadNoticeId)?.remove();
     observer.disconnect();

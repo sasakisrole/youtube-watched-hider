@@ -116,7 +116,7 @@ test('REQ-2 content characterData monitoring follows playlist setting and naviga
     clearWatchHistoryLine() {}, updateWatchHistoryLine() {},
     ensureQueueAllButton() {}, ensureWatchLaterButton() {}, showAllShorts() {}, showAllMovies() {},
     hideShortsCards() {}, hideMovieCards() {}, removeHarvestUI() {}, stopRecoPolling() {},
-    attachVideoEndedListener() {}, startRecoPolling() {}, isHistoryPage: () => false, processPage() {},
+    attachVideoEndedListener() {}, startRecoPolling() {}, isHistoryPage: () => false, processPage() {}, getCurrentVideoId: () => '',
   });
   vm.runInContext(fn('onNavigateFinish'), h.scope);
   h.scope.location.pathname = '/watch'; h.scope.onNavigateFinish();

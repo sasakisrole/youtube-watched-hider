@@ -233,13 +233,20 @@
     for (let i = 0; i < seconds && !run.stopped; i++) await new Promise(resolve => setTimeout(resolve, 1000));
   }
 
+  // Only names on screen are sent. Talk and gaming channels in the All view have no artist name.
+  function nativeNameTargets(counts) {
+    const shown = listArtists(counts).slice(0, ARTIST_ROW_LIMIT).map(([name]) => name);
+    if (artistView !== 'all') return shown;
+    const music = new Set([...counts.music.keys()].map(artistKey));
+    return shown.filter(name => music.has(artistKey(name)));
+  }
+
   async function toggleNativeNameLookup(counts) {
     if (nativeNameRun) { nativeNameRun.stopped = true; return; }
     const run = nativeNameRun = { stopped: false };
     const button = document.getElementById('azNativeNames');
     const status = document.getElementById('azNativeNamesStatus');
-    // Talk and gaming channels in the All view have no artist name to look up.
-    const pending = pendingNativeNames(listArtists(counts, artistView === 'all' ? 'music' : artistView).slice(0, ARTIST_ROW_LIMIT).map(([name]) => name), Date.now());
+    const pending = pendingNativeNames(nativeNameTargets(counts), Date.now());
     button.textContent = scriptMessage('history_nativeNamesStop', '中止');
     const queue = [];
     for (let i = 0; i < pending.length; i += NATIVE_NAME_BATCH) queue.push(pending.slice(i, i + NATIVE_NAME_BATCH));
@@ -266,6 +273,9 @@
           queue.unshift(batch.slice(0, half), batch.slice(half));
           continue;
         }
+        // Another tab may have saved other names since this one loaded.
+        const saved = (await chrome.storage.local.get(NATIVE_NAMES_KEY))[NATIVE_NAMES_KEY];
+        for (const [name, entry] of Object.entries(saved || {})) nativeNames.set(name, entry);
         for (const name of batch) {
           nativeNames.set(name, { name: names[name] || '', checkedAt: Date.now() });
           if (names[name]) found++;
@@ -295,10 +305,10 @@
 
   let artistView = 'topic';
 
-  function listArtists(counts, view = artistView) {
+  function listArtists(counts) {
     const q = document.getElementById('azArtistFilter').value.trim().toLowerCase();
-    let list = [...(view === 'music' ? counts.music : counts.all).entries()];
-    if (view === 'topic') list = list.filter(([k]) => window.CreditTarget.isTopicChannelName(k));
+    let list = [...(artistView === 'music' ? counts.music : counts.all).entries()];
+    if (artistView === 'topic') list = list.filter(([k]) => window.CreditTarget.isTopicChannelName(k));
     if (q) list = list.filter(([k]) => k.toLowerCase().includes(q) || nativeNameOf(k).toLowerCase().includes(q));
     return list.sort(sortArtists);
   }
@@ -610,7 +620,7 @@
   function refreshLikedViews() {
     const d = (typeof allData !== 'undefined' && allData) ? allData : [];
     renderLikedPanel();
-    renderPrompt(d, buildChannelCount(d));
+    renderPrompt(d, buildArtistCount(d));
   }
 
   function setPromptCopyStale(stale) {

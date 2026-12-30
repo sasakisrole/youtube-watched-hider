@@ -105,7 +105,7 @@ function makeHarness(mode = 'throw', failOp = null) {
   require('./page_lifecycle_harness').install(context, source);
   vm.runInContext(`
     let enabled = true, recordWhileOff = false, processQueued = true;
-    let queueAbort = false, watchLaterAbort = false, recoInterval = 7;
+    let queueAbort = false, watchLaterAbort = false, cancelToastWait = null, recoInterval = 7;
     let currentVideoElement = null, endedHandler = null, videoRetryTimer = null;
     let queueBtnObserver = observer, watchLaterBtnObserver = observer;
     let queueAllBtn = null, watchLaterBtn = null, watchLaterHideToggle = null, historyHideToggle = null, bulkButtonBar = null;

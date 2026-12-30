@@ -25,7 +25,7 @@ const kanno = { id: '2', name: '菅野よう子', 'sort-name': 'Kanno, Yōko' };
 function view({ rows, music = [], show = 'topic', stored = {}, respond, onWait }) {
   const waits = [], statuses = [];
   const source = read('analyzer.js');
-  const block = between(source, '  const NATIVE_NAMES_KEY', '  let currentChannelSort');
+  const block = between(source, '  function artistKey', '  // Like buildChannelCount') + between(source, '  const NATIVE_NAMES_KEY', '  let currentChannelSort');
   const el = () => ({ value: '', checked: true, textContent: '', rows: [], hidden: null });
   const els = { azArtistFilter: el(), azNativeNames: el(), azNativeNamesStatus: el(),
     azArtistsTable: { classList: { toggle: (_name, on) => { els.hidden = on; } } } };
@@ -67,7 +67,7 @@ function view({ rows, music = [], show = 'topic', stored = {}, respond, onWait }
     assert.equal(pickMbNativeName('Ryo Fukui', [...fukui(99, 65), { name: 'Ryo Fukui', 'sort-name': 'Fukui, Ryo', score: 40 }]), '');
   });
   await check('the All view looks up music names only', async () => {
-    const rows = [['78 moco', 9], ['Nana Mizuki - Topic', 5], ['Toby Fox', 3]], music = [['Nana Mizuki', 5], ['Toby Fox', 3]];
+    const rows = [['78 moco', 9], ['Nana Mizuki - Topic', 5], ['Toby Fox', 3]], music = [['Nana Mizuki', 5], ['Toby Fox', 3], ['Offscreen Composer', 2]];
     const v = view({ rows, music, show: 'all', respond: names => ({ success: true, names: Object.fromEntries(names.map(n => [n, n === 'Nana Mizuki' ? '水樹奈々' : ''])) }) });
     await v.api.toggleNativeNameLookup(v.count);
     assert.deepEqual(v.sent, [['Nana Mizuki', 'Toby Fox']]);
@@ -101,6 +101,13 @@ function view({ rows, music = [], show = 'topic', stored = {}, respond, onWait }
     reopened.els.azArtistFilter.value = '水樹';
     reopened.api.renderArtists(reopened.count);
     assert.deepEqual(reopened.table().map(r => r[0]), ['Nana Mizuki - Topic', '水樹奈々 - Topic']);
+  });
+  await check('names saved by another tab while this one is open are kept', async () => {
+    const v = view({ rows, respond: answer });
+    await v.api.loadNativeNames();
+    v.stored.artistNativeNamesV1 = { 'Yoko Kanno': { name: '菅野よう子', checkedAt: 1 } };
+    await v.api.toggleNativeNameLookup(v.count);
+    assert.deepEqual(Object.keys(v.stored.artistNativeNamesV1).sort(), ['Nana Mizuki', 'Toby Fox', 'Yoko Kanno']);
   });
   await check('busy replies are retried, long results are split, and repeated failure stops', async () => {
     const v = view({ rows, respond: (names, n) => n === 1 ? { success: false, error: 'HTTP 503' } : n === 2 ? { success: true, tooMany: true } : answer(names) });

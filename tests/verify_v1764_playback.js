@@ -25,15 +25,16 @@ function fn(name) {
   return match[0];
 }
 
-function player() {
+function player(pathname = '/watch') {
   const recorded = [];
-  const video = {
+  const makeVideo = () => ({
     addEventListener(type, handler) { this[type] = handler; },
     removeEventListener(type) { delete this[type]; },
     closest() { return this.ad; },
-  };
+  });
+  let video = makeVideo();
   const scope = vm.createContext({
-    video, currentVideoElement: null, location: { pathname: '/watch', href: url(A) },
+    video, currentVideoElement: null, location: { pathname, href: pathname === '/watch' ? url(A) : 'https://www.youtube.com/' },
     document: { querySelector: () => video, querySelectorAll: () => [] },
     contextInvalidated: false, harvest: {}, enabled: true, DBClient: {},
     getVideoIdFromHref: href => new URL(href).searchParams.get('v'),
@@ -50,9 +51,11 @@ function player() {
     block('  let videoRetryCount', '  // Find the card element') +
     fn('onNavigateStart') + fn('onNavigateFinish'), scope);
   const play = () => scope.onVideoPlaying({ target: video });
-  play();
+  if (pathname === '/watch') play();
   return {
-    recorded, video, play, start: scope.onNavigateStart, finish: scope.onNavigateFinish,
+    recorded, video, play, attach: () => scope.attachVideoEndedListener(),
+    open(id) { scope.location.pathname = '/watch'; scope.location.href = url(id); },
+    replacePlayer() { video = makeVideo(); }, start: scope.onNavigateStart, finish: scope.onNavigateFinish,
     setId(id) { scope.location.href = url(id); },
     end() { video.ended({ currentTarget: video }); },
   };
@@ -62,6 +65,21 @@ test('1 early switch after a skip binds only the new video', () => {
   const p = player();
   p.start(); p.play(); p.setId(B); p.finish(); p.end();
   assert.deepEqual(p.recorded, [B]);
+});
+
+test('1 a new URL bound before playing is still confirmed by the finish', () => {
+  const p = player('/');
+  p.start(); p.open(B); p.attach(); p.play(); p.finish(); p.end();
+  assert.deepEqual(p.recorded, [B], 'opened from Home');
+  const next = player();
+  next.start(); next.setId(B); next.attach(); next.play(); next.finish(); next.end();
+  assert.deepEqual(next.recorded, [B], 'opened from another video');
+});
+
+test('1 a replacement player that starts before the URL changes counts for the new video', () => {
+  const p = player();
+  p.end(); p.replacePlayer(); p.play(); p.start(); p.setId(B); p.finish(); p.end();
+  assert.deepEqual(p.recorded, [A, B]);
 });
 
 test('1 unconfirmed playback cannot record the old URL', () => {

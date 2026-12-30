@@ -1,5 +1,16 @@
 # Changelog (English)
 
+## v1.81.2 (2026-12-30)
+
+- Videos opened from Home or another page now count a play when you watch them to the end; some were missed. When autoplay moves on, the next video's play no longer goes to the previous one.
+- When adding videos to Watch Later in bulk, a late reply from YouTube no longer mixes up which video failed and which was saved. If you stop partway, the video saved just before stopping is counted.
+- With watched videos hidden on watch history, hidden videos no longer reappear when you come back to the page, and unfinished videos are no longer hidden by mistake.
+- Videos taken in from watch history are hidden or dimmed right away in your other open tabs.
+- Lowering the watched threshold checks the videos shown on watch history again and records those that now count.
+- Turning the extension back on brings back the Add unwatched to queue button on playlists right away.
+- "Find Japanese names" sends MusicBrainz only the artists shown in the list, and looking up names in two tabs no longer loses the first results.
+- After syncing liked videos, the text for recommendations still counts songs on "Release" channels under their actual artists.
+
 ## v1.81.1 (2026-12-30)
 
 - Fixed videos being marked as added to Watch Later when YouTube failed to save them. The button in search results now says it could not be added, and you can press it again.

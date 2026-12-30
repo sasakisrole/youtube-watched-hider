@@ -64,7 +64,7 @@ function historyPage() {
     window: { scrollTo() {} }, console: { log() {}, error: assert.fail },
     isHistoryPage: () => true, capturePageState: () => 1, isPageStateCurrent: () => true,
     HISTORY_CARD_SELECTOR: 'card', SELECTORS: { seekbar: '.progress', progressBarNew: '.bar', resumeOverlay: '.overlay' }, WATCHED_THRESHOLD: 95,
-    getVideoIdFromHref: href => href, rememberWatched() {}, hideCard() {}, isPlaylistCard: () => false,
+    getVideoIdFromHref: href => href, rememberWatched() {}, watchedPositive: new Set(), hideCard() {}, isPlaylistCard: () => false,
     getDurationFromCard: () => null, showImportToast: n => notices.push(n),
     injectHarvestStyle() {}, removeHarvestStyle() {}, renderHarvestStatus() {},
     setTimeout(callback, delay) { timers.push({ callback, delay }); return timers.length; },

@@ -34,9 +34,9 @@ def results(ids):
             '<ytd-section-list-renderer><div id="contents">' + cards + '</div></ytd-section-list-renderer></div></ytd-search>'
             '<ytd-menu-popup-renderer id="menu" hidden><tp-yt-paper-item>後で見る</tp-yt-paper-item></ytd-menu-popup-renderer>'
             '<snackbar-container></snackbar-container><script>const menu = document.getElementById("menu");'
-            'menu.firstChild.onclick = () => { menu.hidden = true; const text = window.toastText; setTimeout(() => {'
+            'menu.firstChild.onclick = () => { menu.hidden = true; const [text, delay] = window.toasts?.shift() || [window.toastText, 500]; setTimeout(() => {'
             'const toast = document.createElement("div"); toast.textContent = text;'
-            'document.querySelector("snackbar-container").replaceChildren(toast); }, 500); };</script></body></html>')
+            'document.querySelector("snackbar-container").replaceChildren(toast); }, delay); };</script></body></html>')
 
 
 def handle(route):
@@ -51,7 +51,7 @@ def handle(route):
     if '/youtubei/v1/browse' in url:
         return route.fulfill(content_type='application/json', body=json.dumps(data))
     if '/results' in url:
-        ids = SAVED if 'only-saved' in url else [FRESH[0], *SAVED, FRESH[1]]
+        ids = ['newer000001', 'newer000002'] if 'two-new' in url else SAVED if 'only-saved' in url else [FRESH[0], *SAVED, FRESH[1]]
         return route.fulfill(content_type='text/html; charset=utf-8', body=results(ids))
     return route.abort()
 
@@ -130,6 +130,19 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory(ignore_cleanup_errors=
         page.wait_for_function("document.querySelector('.ywh-search-watch-later-card').textContent === '後で見るに追加済み'", timeout=8000, polling=50)
         page.wait_for_function("document.querySelectorAll('.ywh-watch-later-badge').length === 3", timeout=8000, polling=50)
         print('PASS a save that YouTube rejects is not marked as added and can be retried')
+
+        page.on('dialog', lambda dialog: dialog.accept())
+        page.goto('https://www.youtube.com/results?search_query=two-new')
+        add_every = page.locator('#yt-watched-hider-watch-later')
+        page.wait_for_function("document.querySelector('#yt-watched-hider-watch-later .ywh-action__count')?.textContent === '2'", timeout=15000, polling=100)
+        page.wait_for_timeout(1500)
+        page.evaluate("window.toasts = [['エラーが発生しました。', 2500], ['「後で見る」に保存しました', 500]]")
+        add_every.click()
+        page.wait_for_function("document.querySelector('#yt-watched-hider-watch-later').textContent.includes('完了')", timeout=15000, polling=50)
+        assert '1件追加' in add_every.inner_text() and '1件失敗' in add_every.inner_text(), add_every.inner_text()
+        page.wait_for_function("document.querySelectorAll('.ywh-watch-later-badge').length === 1", timeout=8000, polling=50)
+        assert page.locator('ytd-video-renderer').nth(1).locator('.ywh-watch-later-badge').count() == 1
+        print('PASS a late failure belongs to its own video, not to the next one')
         page.goto('https://www.youtube.com/results?search_query=only-saved')
         button.wait_for(state='visible', timeout=15000)
 

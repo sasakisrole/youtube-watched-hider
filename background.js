@@ -1482,6 +1482,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             (message.source !== 'seekbar' || result?.isNew)) {
           broadcastCacheInvalidated({ mode: 'patch', addedIds: [message.videoId] });
         }
+        // Videos taken in from YouTube's history page.
+        if (message.op === 'IMPORT_DATA' && result?.count && result.watchedIds?.length) {
+          broadcastCacheInvalidated({ mode: 'patch', addedIds: result.watchedIds });
+        }
         sendResponse({ success: true, result });
       })
       .catch((e) => sendResponse({ success: false, error: e.message }));

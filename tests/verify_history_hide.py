@@ -59,12 +59,16 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory(ignore_cleanup_errors=
                 "n => [...document.querySelectorAll('ytd-video-renderer')].filter(e => e.offsetParent).length === n",
                 arg=count, timeout=8000, polling=100)
 
+        early = context.new_page()
+        early.goto('https://www.youtube.com/')
+        expect(early, 2)
         page = context.new_page()
         page.goto('https://www.youtube.com/feed/history')
         button = page.locator('#yt-watched-hider-history-hide')
         button.wait_for(state='visible', timeout=8000)
         page.locator('[data-history-state="completed"]').wait_for(state='attached', timeout=8000)
         expect(page, 2)
+        expect(early, 1)
         assert button.inner_text() == '視聴済みを隠す：オフ'
         page.screenshot(path=str(output / 'history-off.png'))
         home = context.new_page()
@@ -97,6 +101,18 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory(ignore_cleanup_errors=
         print('PASS the button and the settings page switch each other, and the choice survives a reload')
 
         button.click()
+        expect(page, 1)
+        page.evaluate("document.dispatchEvent(new Event('yt-navigate-start')); document.dispatchEvent(new Event('yt-navigate-finish'))")
+        page.wait_for_timeout(1500)
+        expect(page, 1)
+        page.evaluate('''() => {
+          const row = document.querySelector('[data-history-state="completed"]');
+          for (const a of row.querySelectorAll('a')) a.href = '/watch?v=another0001';
+          for (const e of row.querySelectorAll('[style*="100%"]')) e.style.width = '20%';
+        }''')
+        expect(page, 2)
+        print('PASS rows YouTube keeps stay hidden after coming back, and a reused row shows its new video')
+        page.reload()
         expect(page, 1)
         settings.locator('#enableToggle').evaluate('e => e.click()')
         expect(page, 2)

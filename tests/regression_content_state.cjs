@@ -53,8 +53,9 @@ function boot(route = '/') {
     querySelectorAll(selector) {
       if (selector.startsWith('ytd-rich-item-renderer,')) return cards;
       return cards.filter(c => selector.split(',').some(part => {
-        const attr = part.match(/\[data-([\w-]+)(?:="true")?\]/);
-        return attr && attr[1].replace(/-([a-z])/g, (_, ch) => ch.toUpperCase()) in c.dataset;
+        const attr = part.match(/\[data-([\w-]+)(?:="(\w+)")?\]/);
+        const key = attr?.[1].replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+        return attr && key in c.dataset && (!attr[2] || c.dataset[key] === attr[2]);
       }));
     },
   };
@@ -412,6 +413,7 @@ test('playlist cards stay visible after a history import', async () => {
 
 for (const [name, width, before, change] of [
   ['turning the extension on', '100%', { enabled: false }, { type: 'ENABLED_CHANGED', enabled: true }],
+  ['lowering the threshold after giving up on a row', '80%', {}, { type: 'WATCHED_DISPLAY_SETTINGS_CHANGED', settings: { watchedThreshold: 75 } }],
   ['lowering the threshold', '80%', {}, { type: 'WATCHED_DISPLAY_SETTINGS_CHANGED', settings: { watchedThreshold: 75 } }],
 ]) {
   test(name + ' scans the open history page', async () => {
@@ -419,6 +421,7 @@ for (const [name, width, before, change] of [
     h.cards[0].width = width;
     await h.ready([], before);
     assert.equal(h.requests.some(r => r.op === 'IMPORT_DATA'), false);
+    if (name.includes('giving up')) h.cards[0].dataset.historyState = 'exhausted';
     h.change(change);
     await drain();
     while (h.requests.some(r => r.op === 'DB_CHECK_MULTIPLE')) {

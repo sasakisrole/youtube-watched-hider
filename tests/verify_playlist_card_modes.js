@@ -32,7 +32,7 @@ function boot(cards, pathname = '/') {
     hasYouTubeSeekbar: forbidden, getCachedWatchedState: forbidden, lookupWatchedForIds: forbidden,
     recordSeekbarWatched: forbidden, sendRuntimeMessage: forbidden, rememberWatched: forbidden, rememberNotWatched: forbidden,
   };
-  scope.renderWatchLaterBadges = scope.syncHistoryHideToggle = () => {};
+  scope.renderWatchLaterBadges = scope.syncHistoryHideToggle = scope.ensureQueueAllButton = scope.ensureWatchLaterButton = () => {};
   vm.createContext(scope);
   require('./page_lifecycle_harness').install(scope, source);
   const start = source.indexOf("    if (message.type === 'ENABLED_CHANGED')");
