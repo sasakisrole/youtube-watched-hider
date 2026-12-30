@@ -49,7 +49,7 @@ function makeHistoryModule(deps) {
   return eval('(function(deps) {\n' +
     'const enabled = true, recordWhileOff = false;\n' +
     'const { document, DBClient, SELECTORS, WATCHED_THRESHOLD, HISTORY_CARD_SELECTOR,\n' +
-    ' getVideoIdFromHref, getTitleFromCard, getChannelFromCard, rememberWatched,\n' +
+    ' getVideoIdFromHref, getTitleFromCard, getChannelFromCard, rememberWatched, watchedPositive,\n' +
     ' showImportToast, console, capturePageState, isPageStateCurrent, isHistoryPage, getDurationFromCard, isPlaylistCard } = deps;\n' + historyBlock +
     '\nreturn { HISTORY_STATE, HISTORY_RETRY_LIMIT, scrapeHistoryPage };\n})')(deps);
 }
@@ -243,6 +243,7 @@ function makeHistoryHarness(cards, overrides = {}) {
     getTitleFromCard: (card) => card.name + ' fallback title',
     getChannelFromCard: (card) => card.name + ' fallback channel',
     rememberWatched: (videoId) => calls.remembered.push(videoId),
+    watchedPositive: new Set(),
     showImportToast() {}, getDurationFromCard: () => null, isPlaylistCard: () => false,
     console: { log() {}, error() {} },
   });
