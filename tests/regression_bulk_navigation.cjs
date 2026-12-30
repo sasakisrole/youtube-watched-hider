@@ -176,10 +176,11 @@ test('watchLater drops the earlier result when the next run is declined', async 
 test('only the whole name Watch Later counts as its toast', () => {
   const scope = vm.createContext({});
   vm.runInContext(fn('isWatchLaterToast'), scope);
-  for (const text of ['「後で見る」に保存しました', '[後で見る]に追加しました', '後で見るに保存しました', '後で見る に追加しました',
-    'Saved to Watch later', 'Saved to "Watch later"', 'Added to Watch Later.', 'Saved to Watch laterChange'])
+  // The first two are YouTube's own words, read on 2026-12-30.
+  for (const text of ['[後で見る] に保存しました', 'Saved to Watch later', '「後で見る」に保存しました', '[後で見る]に追加しました', '後で見るに保存しました', '後で見る に追加しました',
+    'Saved to "Watch later"', 'Added to Watch Later.', 'Saved to Watch laterChange'])
     assert(scope.isWatchLaterToast(text), text);
-  for (const text of ['「後で見る候補」に保存しました', '「音楽 後で見る」に保存しました', '「音楽・後で見る」に保存しました', '「映画を後で見る」に保存しました',
+  for (const text of ['後で見る から削除しました', '「後で見る候補」に保存しました', '「音楽 後で見る」に保存しました', '「音楽・後で見る」に保存しました', '「映画を後で見る」に保存しました',
     'Saved to Music Watch Later', 'Saved to Kyoto Watch Later', 'Saved to Watch Later!', 'Saved to Watch Later Music'])
     assert(!scope.isWatchLaterToast(text), text);
 });
