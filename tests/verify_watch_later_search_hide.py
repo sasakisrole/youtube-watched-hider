@@ -51,7 +51,7 @@ def handle(route):
     if '/youtubei/v1/browse' in url:
         return route.fulfill(content_type='application/json', body=json.dumps(data))
     if '/results' in url:
-        ids = ['newer000001', 'newer000002'] if 'two-new' in url else SAVED if 'only-saved' in url else [FRESH[0], *SAVED, FRESH[1]]
+        ids = ['newer000001', 'newer000002'] if 'two-new' in url else ['newer000003', 'newer000004'] if 'two-more' in url else SAVED if 'only-saved' in url else [FRESH[0], *SAVED, FRESH[1]]
         return route.fulfill(content_type='text/html; charset=utf-8', body=results(ids))
     return route.abort()
 
@@ -162,6 +162,18 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory(ignore_cleanup_errors=
         page.evaluate("window.toasts = [['保存済みです', 300]]")
         add.click()
         page.wait_for_function("document.querySelector('.ywh-search-watch-later-card').textContent === '後で見るに追加済み'", timeout=12000, polling=50)
+        page.goto('https://www.youtube.com/results?search_query=two-more')
+        page.wait_for_function("document.querySelectorAll('.ywh-search-watch-later-card').length === 2", timeout=15000, polling=100)
+        page.wait_for_timeout(1500)
+        page.evaluate("window.toasts = [['「後で見る」に保存しました', 4000], ['エラーが発生しました。', 300]]")
+        both = page.locator('.ywh-search-watch-later-card')
+        both.nth(0).click()
+        page.wait_for_timeout(1000)
+        both.nth(1).click()
+        assert both.nth(1).inner_text() == '追加中…', both.nth(1).inner_text()
+        page.wait_for_function('''() => [...document.querySelectorAll('.ywh-search-watch-later-card')].map(b => b.textContent).join() ===
+          '後で見るに追加済み,追加できませんでした。再試行' ''', timeout=12000, polling=50)
+        print('PASS a second button pressed while the first waits is saved in turn')
         print('PASS toasts of other saves are ignored, silence is not success, and unknown wording is accepted')
         page.goto('https://www.youtube.com/results?search_query=only-saved')
         button.wait_for(state='visible', timeout=15000)

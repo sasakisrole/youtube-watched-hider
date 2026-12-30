@@ -1,5 +1,10 @@
 # Changelog (English)
 
+## v1.81.5 (2026-12-30)
+
+- In search results, pressing Watch Later on another video while the previous one is still waiting for YouTube now adds it in turn.
+- When bulk adding stops partway, the reason stays on the button long enough to read.
+
 ## v1.81.4 (2026-12-30)
 
 - Adding to Watch Later now waits up to 30 seconds for YouTube's reply. If there is none, bulk adding stops and says so.

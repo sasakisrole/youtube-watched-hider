@@ -212,7 +212,7 @@ async function verifySearchActions() {
     const WATCH_LATER_BADGE_HOST = '#meta, .yt-lockup-view-model__metadata, .yt-lockup-view-model-wiz__metadata';
     const watchLaterBadgeEnabled = false;
     const searchWatchLaterCardButtons = new Map();
-    let searchWatchLaterSingleInProgress = false, searchWatchLaterRefreshTimer = null;
+    let watchLaterResult = null, searchWatchLaterSingleInProgress = 0, searchWatchLaterRefreshTimer = null;
     let pageNavigating = false, bulkButtonBar = null;
     let queueRunGeneration = 0, queueAbort = false, queueInProgress = false;
     let watchLaterBtn = null, watchLaterButtonContext = null, watchLaterBtnObserver = null;

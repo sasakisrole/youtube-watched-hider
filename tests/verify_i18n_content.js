@@ -65,7 +65,7 @@ function boot(locale) {
     let playlistHideToggle = null, enabled = true, playlistHideOn = false;
     const shouldHideOnPlaylist = () => playlistHideOn, onPlaylistHideToggleClick = () => {};
     let queueAllBtn = element(), watchLaterBtn = element();
-    let queueInProgress = false, watchLaterInProgress = false, queueAbort = false, watchLaterAbort = false;
+    let queueInProgress = false, watchLaterResult = null, watchLaterInProgress = false, queueAbort = false, watchLaterAbort = false;
     let queueButtonContext = null, watchLaterButtonContext = null;
     let queueRunGeneration = 0, watchLaterRunGeneration = 0;
     const watchLaterBadgeEnabled = true, watchLaterBadgeIds = new Set(['one']);

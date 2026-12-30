@@ -3169,6 +3169,7 @@ window._ytWatchedHider = (() => {
     watchLaterRunGeneration++;
     queueAbort = watchLaterAbort = true;
     queueInProgress = watchLaterInProgress = false;
+    watchLaterResult = null;
     clearTimeout(searchWatchLaterRefreshTimer);
     searchWatchLaterRefreshTimer = null;
     removeSearchWatchLaterCardButtons();
@@ -3634,6 +3635,7 @@ window._ytWatchedHider = (() => {
   // ===== Watch Later feature =====
   let watchLaterBtn = null;
   let watchLaterInProgress = false;
+  let watchLaterResult = null; // the button still showing how the last run ended
   let watchLaterRunGeneration = 0;
   let watchLaterAbort = false;
   let watchLaterBtnObserver = null;
@@ -3904,7 +3906,7 @@ window._ytWatchedHider = (() => {
 
   const SEARCH_WATCH_LATER_BUTTON_CLASS = 'ywh-search-watch-later-card';
   const searchWatchLaterCardButtons = new Map();
-  let searchWatchLaterSingleInProgress = false;
+  let searchWatchLaterSingleInProgress = 0;
   const searchWatchLaterLabels = {
     ready: ['content_searchWatchLaterCard', '後で見る'],
     adding: ['content_searchWatchLaterAdding', '追加中…'],
@@ -4049,11 +4051,12 @@ window._ytWatchedHider = (() => {
       button.addEventListener('click', async event => {
         event.preventDefault();
         event.stopPropagation();
-        if (!event.isTrusted || button.disabled || queueInProgress || watchLaterInProgress || searchWatchLaterSingleInProgress) return;
+        if (!event.isTrusted || button.disabled || queueInProgress || watchLaterInProgress) return;
         const page = capturePageState();
         if (location.pathname !== '/results' || !isCardPageCurrent(card, videoId, page)) return;
         const current = () => isPageStateCurrent(page) && button.isConnected && getCardVideoId(card) === videoId;
-        searchWatchLaterSingleInProgress = true;
+        // Clicks on other cards wait their turn in watchLaterSaves.
+        searchWatchLaterSingleInProgress++;
         button.disabled = true;
         setActionButtonLabel(button, 'clock', contentMessage(...searchWatchLaterLabels.adding), { state: 'progress' });
         let added = false, reason = '';
@@ -4062,7 +4065,7 @@ window._ytWatchedHider = (() => {
         } catch {
           // Allow a retry if the YouTube menu is unavailable.
         } finally {
-          searchWatchLaterSingleInProgress = false;
+          searchWatchLaterSingleInProgress--;
           if (current()) {
             const label = contentMessage(...searchWatchLaterLabels[added ? 'added' : reason === 'no-reply' ? reason : 'failed']);
             setActionButtonLabel(button, added ? 'check' : 'clock', label, { state: added ? 'done' : 'failed' });
@@ -4125,8 +4128,8 @@ window._ytWatchedHider = (() => {
           if (!target.closest?.('snackbar-container')) continue;
           const text = Array.from(addedNodes, node => node.textContent || '').join('').trim();
           if (!text) continue;
-          // A list named like 「後で見る候補」 is not Watch Later.
-          if (isYouTubeErrorToast(text) || /後で見る\s*(?:[」』\]"”]|に|$)|watch later(?! )/i.test(text)) return finish(text);
+          // A list named like 「後で見る候補」 or 「音楽・後で見る」 is not Watch Later.
+          if (isYouTubeErrorToast(text) || /(?:^|[「『\["“\sを])後で見る\s*(?:[」』\]"”]|に|$)|watch later(?! )/i.test(text)) return finish(text);
           // Toasts of other actions: queue, another playlist, anything that is not a save.
           if (/キュー|queue|」に|(?:saved|added) to /i.test(text) || !/保存|追加|saved|added/i.test(text)) continue;
           // YouTube may word the result differently; take it unless a clearer one follows.
@@ -4224,7 +4227,7 @@ window._ytWatchedHider = (() => {
   }
 
   function updateWatchLaterButtonLabel(displayCount = null) {
-    if (!watchLaterBtn || watchLaterInProgress) return;
+    if (!watchLaterBtn || watchLaterInProgress || watchLaterResult === watchLaterBtn) return;
     const context = watchLaterButtonContext || getBulkPageContext({ includeSearch: true });
     const count = displayCount ?? findWatchLaterableCards(context).length;
     const label = context === 'playlist'
@@ -4237,7 +4240,7 @@ window._ytWatchedHider = (() => {
 
   async function onWatchLaterClick(event) {
     const context = getBulkPageContext({ includeSearch: true });
-    if (context === 'search' && (!event?.isTrusted || queueInProgress || searchWatchLaterSingleInProgress)) return;
+    if (context === 'search' && (!event?.isTrusted || queueInProgress)) return;
     if (watchLaterInProgress) {
       watchLaterAbort = true;
       if (watchLaterBtn) setActionButtonLabel(watchLaterBtn, 'clock', contentMessage('content_stopping', '中止中...'), { state: 'stopping' });
@@ -4251,6 +4254,7 @@ window._ytWatchedHider = (() => {
     if (!current()) return;
     watchLaterInProgress = true;
     watchLaterAbort = false;
+    watchLaterResult = null;
     let success = 0, failed = 0, noReply = 0, started = false;
     try {
       const confirmed = context === 'playlist' ? await refreshPlaylistWatchedState({ fresh: true }) : null;
@@ -4274,13 +4278,14 @@ window._ytWatchedHider = (() => {
         try {
           const res = await watchLaterOneCard(card, videoId, page, () =>
             current() && !watchLaterAbort && (context !== 'search' || isSearchWatchLaterVisible(card)));
-          if (!current()) break;
-          if (res.ok) success++;
-          else if (res.reason === 'no-reply') {
+          if (res.reason === 'no-reply') {
             noReply++;
             // A reply that is only late would be taken for the next video's.
             break;
-          } else if (!(watchLaterAbort && res.reason === 'cancelled')) failed++;
+          }
+          if (!current()) break;
+          if (res.ok) success++;
+          else if (!(watchLaterAbort && res.reason === 'cancelled')) failed++;
         } catch (e) {
           failed++;
         }
@@ -4292,16 +4297,24 @@ window._ytWatchedHider = (() => {
         watchLaterInProgress = false;
         watchLaterAbort = false;
         if (!started && context === 'playlist' && current()) updateWatchLaterButtonLabel();
-        if (started && current()) {
+        // YouTube may have redrawn the list, and with it the button, during the run.
+        const redrawn = !current() && watchLaterBtn && isPageStateCurrent(page);
+        if (started && (current() || (redrawn && noReply))) {
           const problems = (failed ? contentMessage('content_bulkFailures', ` / ${failed}件失敗`, [failed]) : '') +
             (noReply ? contentMessage('content_bulkNoReply', ' / YouTubeの返事がなく停止') : '');
           const label = contentMessage('content_bulkDone', `完了: ${success}件追加${problems}`, [success, problems]);
           setActionButtonLabel(watchLaterBtn, problems ? 'clock' : 'check', label,
             { state: problems ? 'failed' : 'done', counted: true });
-          setTimeout(() => { if (current()) updateWatchLaterButtonLabel(); }, 4000);
-        }
-        // YouTube redrew the list during the run; the new button has no label yet.
-        if (!current() && watchLaterBtn) updateWatchLaterButtonLabel();
+          const shown = watchLaterResult = watchLaterBtn;
+          const clearLater = () => setTimeout(() => {
+            if (watchLaterResult !== shown) return;
+            // Nobody has seen it in a hidden tab.
+            if (document.hidden) return document.addEventListener('visibilitychange', clearLater, { once: true });
+            watchLaterResult = null;
+            updateWatchLaterButtonLabel();
+          }, problems ? 10000 : 4000);
+          clearLater();
+        } else if (redrawn) updateWatchLaterButtonLabel();
       }
     }
   }

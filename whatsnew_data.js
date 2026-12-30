@@ -3,6 +3,19 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.81.5",
+    "date": "2026-12-30",
+    "summary": "",
+    "points": [
+      "検索結果で「後で見る」を続けて押したとき、前の動画の返事を待っている間に押した分も順番に追加します。",
+      "まとめて追加が途中で止まったとき、その理由がすぐ消えずに読めるようにしました。"
+    ],
+    "en": [
+      "In search results, pressing Watch Later on another video while the previous one is still waiting for YouTube now adds it in turn.",
+      "When bulk adding stops partway, the reason stays on the button long enough to read."
+    ]
+  },
+  {
     "version": "1.81.4",
     "date": "2026-12-30",
     "summary": "",

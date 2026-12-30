@@ -34,7 +34,7 @@ function boot(cards) {
     removeSearchWatchLaterCardButtons() {},
     queueAllBtn: button(), watchLaterBtn: button(),
     queueInProgress: false, watchLaterInProgress: false, queueAbort: false, watchLaterAbort: false,
-    queueRunGeneration: 0, watchLaterRunGeneration: 0,
+    queueRunGeneration: 0, watchLaterRunGeneration: 0, watchLaterResult: null,
     document: { querySelectorAll: () => [], body: { click() {} } },
   };
   vm.createContext(scope);
@@ -123,6 +123,25 @@ test('watchLater stops and says so when YouTube does not reply', async () => {
   assert.deepEqual(h.actions, ['one', 'two']);
   assert.equal(h.scope.watchLaterBtn.dataset.ywhActionState, 'failed');
   assert.match(h.scope.watchLaterBtn.textContent, /1件追加 \/ YouTubeの返事がなく停止/);
+});
+test('watchLater keeps its result on screen until it was seen', async () => {
+  const h = boot([card('one'), card('two')]), timers = [], shown = [];
+  h.scope.setTimeout = fn => timers.push(fn);
+  h.scope.document.addEventListener = (_type, fn) => shown.push(fn);
+  vm.runInContext(fn('updateWatchLaterButtonLabel'), h.scope);
+  h.scope.watchLaterOneCard = async () => {
+    h.scope.watchLaterBtn = button(); // redrawn while waiting
+    return { ok: false, reason: 'no-reply' };
+  };
+  await h.scope.onWatchLaterClick();
+  const text = () => h.scope.watchLaterBtn.textContent;
+  h.scope.updateWatchLaterButtonLabel();
+  assert.match(text(), /返事がなく停止/);
+  h.scope.document.hidden = true; timers.shift()();
+  h.scope.updateWatchLaterButtonLabel();
+  assert.match(text(), /返事がなく停止/, 'still there for a hidden tab');
+  h.scope.document.hidden = false; shown.shift()(); timers.shift()();
+  assert.equal(text(), '後で見る 2');
 });
 test('watchLater labels the button YouTube redrew during the run', async () => {
   const h = boot([card('one'), card('two')]);

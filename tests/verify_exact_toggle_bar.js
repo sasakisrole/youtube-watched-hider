@@ -98,7 +98,7 @@ async function openSearch({ showSearchFilter, exactChannelMatch, hideOtherGlobal
     let bulkButtonBar = null, searchWatchLaterRefreshTimer = null, observer;
     let observedPlaylistText = null;
     let queueAllBtn = null, queueInProgress = false, queueButtonContext = null, queueBtnObserver = null;
-    let watchLaterBtn = null, watchLaterInProgress = false, watchLaterButtonContext = null, watchLaterBtnObserver = null;
+    let watchLaterBtn = null, watchLaterResult = null, watchLaterInProgress = false, watchLaterButtonContext = null, watchLaterBtnObserver = null;
     ${contentFunctions([
       'contentMessage', 'getBulkPageContext', 'findBulkActionAnchor', 'insertBulkButton',
       'refreshContentObservation', 'scheduleSearchBulkRefresh',

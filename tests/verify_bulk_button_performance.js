@@ -62,7 +62,7 @@ function boot() {
     queueAllBtn: null, watchLaterBtn: null, queueBtnObserver: null, watchLaterBtnObserver: null,
     queueButtonContext: null, watchLaterButtonContext: null, bulkButtonBar: null, playlistHideToggle: null,
     syncPlaylistHideToggle() {}, onPlaylistHideToggleClick() {},
-    queueInProgress: false, watchLaterInProgress: false,
+    queueInProgress: false, watchLaterInProgress: false, watchLaterResult: null,
     getBulkPageContext: () => scope.context, context: 'watch',
     getCurrentVideoId: () => 'current', getVideoIdFromHref: href => new URL(href).searchParams.get('v'),
     RELATED_CARD_SELECTORS: '#related yt-lockup-view-model',

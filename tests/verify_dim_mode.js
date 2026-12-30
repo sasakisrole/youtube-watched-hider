@@ -165,7 +165,7 @@ async function test(name, run) {
   await test('REQ-5 button labels count visible dim cards', () => {
     const c = card(), s = boot([c]);
     Object.assign(s, { queueAllBtn: { style: {} }, watchLaterBtn: { style: {} },
-      queueInProgress: false, watchLaterInProgress: false,
+      queueInProgress: false, watchLaterInProgress: false, watchLaterResult: null,
       queueButtonContext: 'watch', watchLaterButtonContext: 'watch', contentMessage: (_, fallback) => fallback,
     });
     require('./action_button_harness').install(s, source);
