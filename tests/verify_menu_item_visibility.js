@@ -30,12 +30,12 @@ function boot(items) {
   const scope = {
     console,
     setTimeout: (f) => f(),
-    waitForYouTubeToast: async () => '', isYouTubeErrorToast: () => false,
+    watchLaterSaves: Promise.resolve(), waitForYouTubeToast: async () => 'saved', isYouTubeErrorToast: () => false,
     document: { body: { click() {} }, querySelectorAll: () => items, querySelector: () => ({ click() {} }) },
   };
   vm.createContext(scope);
   require('./page_lifecycle_harness').install(scope, source);
-  const names = ['isShownMenuItem', 'seedQueueWithCurrentVideo', 'queueOneCard', 'watchLaterOneCard']
+  const names = ['isShownMenuItem', 'seedQueueWithCurrentVideo', 'queueOneCard', 'watchLaterOneCard', 'saveToWatchLater']
     .filter(n => n === 'isShownMenuItem' ? source.includes('function isShownMenuItem(') : true);
   vm.runInContext(`
     function sleep() { return Promise.resolve(); }

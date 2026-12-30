@@ -51,12 +51,13 @@ function player(pathname = '/watch') {
     block('  let videoRetryCount', '  // Find the card element') +
     fn('onNavigateStart') + fn('onNavigateFinish'), scope);
   const play = () => scope.onVideoPlaying({ target: video });
+  const load = () => scope.onVideoLoadStart({ target: video });
   if (pathname === '/watch') play();
   return {
-    recorded, video, play, attach: () => scope.attachVideoEndedListener(),
+    recorded, video, play, load, attach: () => scope.attachVideoEndedListener(),
     open(id) { scope.location.pathname = '/watch'; scope.location.href = url(id); },
     replacePlayer() { video = makeVideo(); }, start: scope.onNavigateStart, finish: scope.onNavigateFinish,
-    setId(id) { scope.location.href = url(id); },
+    setId(id, extra = '') { scope.location.href = url(id) + extra; },
     end() { video.ended({ currentTarget: video }); },
   };
 }
@@ -80,6 +81,28 @@ test('1 a replacement player that starts before the URL changes counts for the n
   const p = player();
   p.end(); p.replacePlayer(); p.play(); p.start(); p.setId(B); p.finish(); p.end();
   assert.deepEqual(p.recorded, [A, B]);
+});
+
+test('1 the next video starting before navigation counts for itself after a skip or an ad', () => {
+  const skip = player();
+  skip.load(); skip.play(); skip.start(); skip.setId(B); skip.attach(); skip.finish(); skip.end();
+  assert.deepEqual(skip.recorded, [B]);
+  const ad = player();
+  ad.end(); ad.load(); ad.video.ad = true; ad.play(); ad.video.ad = false;
+  ad.load(); ad.play(); ad.start(); ad.setId(B); ad.finish(); ad.end();
+  assert.deepEqual(ad.recorded, [A, B]);
+  const resumed = player();
+  resumed.play(); resumed.start(); resumed.setId(B); resumed.finish(); resumed.end();
+  assert.deepEqual(resumed.recorded, [A], 'resuming the old video is not a new start');
+});
+
+test('1 moving to another time of the same video keeps its count', () => {
+  for (const swap of [false, true]) {
+    const p = player();
+    p.setId(A, '&t=60'); p.start(); if (swap) p.replacePlayer();
+    p.play(); p.finish(); p.end();
+    assert.deepEqual(p.recorded, [A]);
+  }
 });
 
 test('1 unconfirmed playback cannot record the old URL', () => {

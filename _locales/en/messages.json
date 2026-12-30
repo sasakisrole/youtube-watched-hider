@@ -1022,6 +1022,9 @@
   "content_searchWatchLaterFailed": {
     "message": "Couldn't add. Try again"
   },
+  "content_searchWatchLaterNoReply": {
+    "message": "No reply from YouTube. Try again"
+  },
   "content_watchLaterLabel": {
     "message": "Watch Later $1"
   },
@@ -1033,6 +1036,9 @@
   },
   "content_bulkFailures": {
     "message": " / $1 failed"
+  },
+  "content_bulkNoReply": {
+    "message": " / stopped: no reply from YouTube"
   },
   "content_queueUnwatchedLabel": {
     "message": "Queue unwatched $1"

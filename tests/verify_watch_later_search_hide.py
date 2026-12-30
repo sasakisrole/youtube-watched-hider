@@ -143,6 +143,24 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory(ignore_cleanup_errors=
         page.wait_for_function("document.querySelectorAll('.ywh-watch-later-badge').length === 1", timeout=8000, polling=50)
         assert page.locator('ytd-video-renderer').nth(1).locator('.ywh-watch-later-badge').count() == 1
         print('PASS a late failure belongs to its own video, not to the next one')
+
+        page.goto('https://www.youtube.com/results?search_query=two-new')
+        page.wait_for_function("document.querySelectorAll('.ywh-watch-later-badge').length === 1", timeout=15000, polling=100)
+        add = page.locator('ytd-video-renderer').first.locator('.ywh-search-watch-later-card')
+        page.evaluate("window.toasts = [['「別のリスト」に保存しました', 300]]")
+        add.click()
+        page.wait_for_timeout(3000)
+        assert add.inner_text() == '追加中…', add.inner_text()
+        page.evaluate("document.querySelector('snackbar-container').textContent = 'エラーが発生しました。'")
+        page.wait_for_function("document.querySelector('.ywh-search-watch-later-card').textContent === '追加できませんでした。再試行'", timeout=3000, polling=50)
+        page.evaluate("window.toasts = [['', 300]]")
+        add.click()
+        page.wait_for_function("document.querySelector('.ywh-search-watch-later-card').textContent === 'YouTubeの返事なし。再試行'", timeout=14000, polling=50)
+        assert page.locator('.ywh-watch-later-badge').count() == 1
+        page.evaluate("window.toasts = [['保存済みです', 300]]")
+        add.click()
+        page.wait_for_function("document.querySelector('.ywh-search-watch-later-card').textContent === '後で見るに追加済み'", timeout=8000, polling=50)
+        print('PASS toasts of other saves are ignored, silence is not success, and unknown wording is accepted')
         page.goto('https://www.youtube.com/results?search_query=only-saved')
         button.wait_for(state='visible', timeout=15000)
 

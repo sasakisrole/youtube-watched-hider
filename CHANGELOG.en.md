@@ -1,5 +1,14 @@
 # Changelog (English)
 
+## v1.81.3 (2026-12-30)
+
+- When you skip to another video partway, the next video's play no longer goes to the previous one. Jumping to another time in the same video no longer loses its play.
+- If YouTube does not reply when you add a video to Watch Later, the button now says "No reply from YouTube. Try again" instead of showing it as added. Bulk adding stops there.
+- Saving something else while a video is being added to Watch Later no longer mixes up the result.
+- On watch history, a video you deleted from your records is no longer recorded again when you move to another page.
+- On watch history, unfinished videos are no longer recorded as watched by mistake.
+- Videos you have a watched record for stay hidden when you come back to watch history, even if YouTube shows them as partly played.
+
 ## v1.81.2 (2026-12-30)
 
 - Videos opened from Home or another page now count a play when you watch them to the end; some were missed. When autoplay moves on, the next video's play no longer goes to the previous one.

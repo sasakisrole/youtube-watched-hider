@@ -112,11 +112,11 @@ function boot({ rows, lookup, listId = 'PL1' }) {
     const scope = {
       document: { querySelectorAll: () => items, body: { click() {} } },
       sleep: async () => {},
-      waitForYouTubeToast: async () => '', isYouTubeErrorToast: () => false,
+      watchLaterSaves: Promise.resolve(), waitForYouTubeToast: async () => 'saved', isYouTubeErrorToast: () => false,
     };
     vm.createContext(scope);
     require('./page_lifecycle_harness').install(scope, source);
-    vm.runInContext(fn('isShownMenuItem') + ';' + fn('watchLaterOneCard'), scope);
+    vm.runInContext(fn('isShownMenuItem') + ';' + fn('watchLaterOneCard') + ';' + fn('saveToWatchLater'), scope);
     const card = { isConnected: true, id: 'fixture-video', querySelector: () => ({ click() {} }) };
     const res = await scope.watchLaterOneCard(card);
     return { res, clicked };

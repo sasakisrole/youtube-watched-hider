@@ -129,7 +129,8 @@ for (const name of ['queueOneCard', 'watchLaterOneCard', 'seedQueueWithCurrentVi
         if (change === 'card-reuse') c.id = 'replacement';
         if (change === 'cancel') allowed = false;
       };
-      vm.runInContext(fn('isShownMenuItem') + fn(name), h.scope);
+      h.scope.watchLaterSaves = Promise.resolve();
+      vm.runInContext(fn('isShownMenuItem') + fn(name) + fn('saveToWatchLater'), h.scope);
       const result = name === 'seedQueueWithCurrentVideo'
         ? await h.scope[name]('current', undefined, () => allowed)
         : await h.scope[name](c, 'one', undefined, () => allowed);

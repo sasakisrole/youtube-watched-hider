@@ -112,6 +112,31 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory(ignore_cleanup_errors=
         }''')
         expect(page, 2)
         print('PASS rows YouTube keeps stay hidden after coming back, and a reused row shows its new video')
+
+        page.reload()
+        expect(page, 1)
+        ask = "([op, extra]) => new Promise(r => chrome.runtime.sendMessage({type: 'DB_RPC', op, ...extra}, r))"
+        settings.evaluate(ask, ['DB_ADD_WATCHED', {'videoId': 'partway0001', 'title': 'partway', 'source': 'self'}])
+        expect(page, 0)
+        leave = '''path => { document.dispatchEvent(new Event('yt-navigate-start')); history.pushState({}, '', path);
+          document.dispatchEvent(new Event('yt-navigate-finish')); }'''
+        page.evaluate(leave, '/feed/subscriptions')
+        page.wait_for_timeout(1000)
+        page.evaluate(leave, '/feed/history')
+        page.wait_for_timeout(1500)
+        expect(page, 0)
+        remove = "id => new Promise(r => chrome.runtime.sendMessage({type: 'DELETE_VIDEO', videoId: id}, r))"
+        settings.evaluate(remove, 'finished001')
+        page.wait_for_timeout(500)
+        page.evaluate(leave, '/feed/subscriptions')
+        page.wait_for_timeout(1500)
+        gone = settings.evaluate(ask, ['DB_GET_WATCH_HISTORY', {'videoId': 'finished001'}])
+        assert gone == {'success': True, 'result': None}, gone
+        print('PASS recorded but partly played rows stay hidden, and a deleted record does not come back from the kept page')
+        settings.evaluate(remove, 'partway0001')
+        settings.evaluate(ask, ['DB_ADD_WATCHED', {'videoId': 'finished001', 'title': 'finished', 'source': 'self'}])
+        page.goto('https://www.youtube.com/feed/history')
+        expect(page, 1)
         page.reload()
         expect(page, 1)
         settings.locator('#enableToggle').evaluate('e => e.click()')

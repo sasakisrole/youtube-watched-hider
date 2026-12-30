@@ -193,7 +193,7 @@ async function verifySearchActions() {
     isCardPageCurrent: (card, id, page) => scope.isPageStateCurrent(page) && card.isConnected && card.id === id,
     confirm: () => true,
     sleep: () => pauseMenu || Promise.resolve(),
-    waitForYouTubeToast: async () => '', isYouTubeErrorToast: () => false,
+    watchLaterSaves: Promise.resolve(), waitForYouTubeToast: async () => 'saved', isYouTubeErrorToast: () => false,
     setTimeout() {}, clearTimeout() {},
     MutationObserver: class { observe() {} disconnect() {} },
     contentMessage(key, fallback) {
@@ -223,7 +223,7 @@ async function verifySearchActions() {
       'hasLiveBadge', 'isSearchWatchLaterVisible', 'findWatchLaterableCards', 'insertBulkButton',
       'removeBulkButtonBarIfEmpty', 'removeWatchLaterButton', 'removeSearchWatchLaterCardButtons',
       'ensureSearchWatchLaterCardButtons', 'ensureWatchLaterButton', 'updateWatchLaterButtonLabel', 'updateSearchWatchLaterMembership',
-      'onWatchLaterBtnMutation', 'onWatchLaterClick', 'isShownMenuItem', 'watchLaterOneCard',
+      'onWatchLaterBtnMutation', 'onWatchLaterClick', 'isShownMenuItem', 'watchLaterOneCard', 'saveToWatchLater',
       'buildBulkConfirmMessage', 'cancelBulkOperations',
     ])}
     const BULK_LARGE_COUNT_THRESHOLD = 100;

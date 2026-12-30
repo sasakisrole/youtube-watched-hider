@@ -140,6 +140,18 @@ test('history import preserves concurrent plays and counts only unique inserts',
   assert.deepEqual(h.notices, [1]);
 });
 
+test('a reused row whose progress bar updates late is not recorded', async () => {
+  const h = historyPage();
+  const row = h.card('reused'), query = row.querySelector;
+  h.card('finished');
+  h.scope.afterCheck = () => {
+    row.querySelector = selector => selector === '.progress' ? { style: { width: '20%' } } : query(selector);
+  };
+  await h.scope.scrapeHistoryPage();
+  assert.deepEqual([...h.rows.keys()], ['finished']);
+  assert.equal(row.dataset.historyState, 'partial');
+});
+
 test('history dates preserve explicit years and leave unknown dates undated', async () => {
   const h = historyPage();
   const headings = ['2024年4月14日', 'Apr 14, 2024', 'April 14, 2024', '14 April 2024'];

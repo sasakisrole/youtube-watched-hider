@@ -1022,6 +1022,9 @@
   "content_searchWatchLaterFailed": {
     "message": "追加できませんでした。再試行"
   },
+  "content_searchWatchLaterNoReply": {
+    "message": "YouTubeの返事なし。再試行"
+  },
   "content_watchLaterLabel": {
     "message": "後で見る $1"
   },
@@ -1033,6 +1036,9 @@
   },
   "content_bulkFailures": {
     "message": " / $1件失敗"
+  },
+  "content_bulkNoReply": {
+    "message": " / YouTubeの返事がなく停止"
   },
   "content_queueUnwatchedLabel": {
     "message": "未再生をキューに追加 $1"

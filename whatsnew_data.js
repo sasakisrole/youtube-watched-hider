@@ -3,6 +3,27 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.81.3",
+    "date": "2026-12-30",
+    "summary": "",
+    "points": [
+      "動画を途中で飛ばして次へ移ったとき、次の動画の再生回数が前の動画に付くことがあるのを直しました。同じ動画の別の再生位置へ移ったときに、回数が抜けることがあるのも直しました。",
+      "「後で見る」への追加でYouTubeから返事がないときは、追加済みにせず「YouTubeの返事なし。再試行」と表示します。まとめて追加しているときは、そこで止まります。",
+      "「後で見る」に追加している間に別の保存操作をしても、結果を取り違えないようにしました。",
+      "再生履歴で、履歴から削除した動画が別のページへ移ったときにまた記録されることがあるのを直しました。",
+      "再生履歴で、まだ見終えていない動画が視聴済みとして記録されることがあるのを直しました。",
+      "視聴済みの記録があり、YouTubeでは途中までの動画も、再生履歴に戻ったときに隠れたままになります。"
+    ],
+    "en": [
+      "When you skip to another video partway, the next video's play no longer goes to the previous one. Jumping to another time in the same video no longer loses its play.",
+      "If YouTube does not reply when you add a video to Watch Later, the button now says \"No reply from YouTube. Try again\" instead of showing it as added. Bulk adding stops there.",
+      "Saving something else while a video is being added to Watch Later no longer mixes up the result.",
+      "On watch history, a video you deleted from your records is no longer recorded again when you move to another page.",
+      "On watch history, unfinished videos are no longer recorded as watched by mistake.",
+      "Videos you have a watched record for stay hidden when you come back to watch history, even if YouTube shows them as partly played."
+    ]
+  },
+  {
     "version": "1.81.2",
     "date": "2026-12-30",
     "summary": "",
