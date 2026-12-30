@@ -3,6 +3,25 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.81.4",
+    "date": "2026-12-30",
+    "summary": "",
+    "points": [
+      "「後で見る」に追加するとき、YouTubeの返事を最長30秒待つようにしました。返事がなく途中で止まったときは「YouTubeの返事がなく停止」と表示します。",
+      "「後で見る」に追加している間に別の通知が出ても、追加の結果と取り違えないようにしました。",
+      "まとめて追加している間にYouTubeが一覧を描き直すと、ボタンの文字が消えたままになることがあるのを直しました。",
+      "再生を始めてすぐ次の動画へ移ったときや、同じリンクをもう一度開いたときも、再生回数を正しい動画に付けます。",
+      "再生履歴で、遅れて表示された視聴済みの動画も隠します。"
+    ],
+    "en": [
+      "Adding to Watch Later now waits up to 30 seconds for YouTube's reply. If there is none, bulk adding stops and says so.",
+      "Other notifications that appear while a video is being added are no longer taken for its result.",
+      "The bulk add button no longer stays blank when YouTube redraws the list during a run.",
+      "Plays go to the right video when you move on just after starting one, and are kept when you open the same link again.",
+      "Watched videos that load late on watch history are hidden too."
+    ]
+  },
+  {
     "version": "1.81.3",
     "date": "2026-12-30",
     "summary": "",

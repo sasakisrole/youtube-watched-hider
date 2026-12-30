@@ -113,6 +113,25 @@ for (const kind of ['queue', 'watchLater']) {
     await h.scope[entry](); assert.deepEqual(h.actions, ['one']);
   });
 }
+test('watchLater stops and says so when YouTube does not reply', async () => {
+  const h = boot([card('one'), card('two'), card('three')]);
+  h.scope.watchLaterOneCard = async c => {
+    h.actions.push(c.id);
+    return c.id === 'two' ? { ok: false, reason: 'no-reply' } : { ok: true };
+  };
+  await h.scope.onWatchLaterClick();
+  assert.deepEqual(h.actions, ['one', 'two']);
+  assert.equal(h.scope.watchLaterBtn.dataset.ywhActionState, 'failed');
+  assert.match(h.scope.watchLaterBtn.textContent, /1件追加 \/ YouTubeの返事がなく停止/);
+});
+test('watchLater labels the button YouTube redrew during the run', async () => {
+  const h = boot([card('one'), card('two')]);
+  let labelled = null;
+  h.scope.updateWatchLaterButtonLabel = () => { labelled = h.scope.watchLaterBtn; };
+  h.scope.watchLaterOneCard = async () => { h.scope.watchLaterBtn = button(); return { ok: true }; };
+  await h.scope.onWatchLaterClick();
+  assert.equal(labelled, h.scope.watchLaterBtn);
+});
 for (const name of ['queueOneCard', 'watchLaterOneCard', 'seedQueueWithCurrentVideo']) {
   for (const change of ['navigation', 'card-reuse', 'cancel']) {
     if (name === 'seedQueueWithCurrentVideo' && change === 'card-reuse') continue;

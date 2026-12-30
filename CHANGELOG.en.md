@@ -1,5 +1,13 @@
 # Changelog (English)
 
+## v1.81.4 (2026-12-30)
+
+- Adding to Watch Later now waits up to 30 seconds for YouTube's reply. If there is none, bulk adding stops and says so.
+- Other notifications that appear while a video is being added are no longer taken for its result.
+- The bulk add button no longer stays blank when YouTube redraws the list during a run.
+- Plays go to the right video when you move on just after starting one, and are kept when you open the same link again.
+- Watched videos that load late on watch history are hidden too.
+
 ## v1.81.3 (2026-12-30)
 
 - When you skip to another video partway, the next video's play no longer goes to the previous one. Jumping to another time in the same video no longer loses its play.

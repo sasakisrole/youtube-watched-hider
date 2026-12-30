@@ -125,6 +125,12 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory(ignore_cleanup_errors=
         page.evaluate(leave, '/feed/history')
         page.wait_for_timeout(1500)
         expect(page, 0)
+        page.evaluate('''() => { const row = document.querySelector('ytd-video-renderer:last-child').cloneNode(true);
+          for (const key of Object.keys(row.dataset)) delete row.dataset[key];
+          row.style.display = ''; document.querySelector('ytd-item-section-renderer > #contents').append(row); }''')
+        page.wait_for_timeout(1000)
+        expect(page, 0)
+        page.evaluate("document.querySelector('ytd-video-renderer:last-child').remove()")
         remove = "id => new Promise(r => chrome.runtime.sendMessage({type: 'DELETE_VIDEO', videoId: id}, r))"
         settings.evaluate(remove, 'finished001')
         page.wait_for_timeout(500)

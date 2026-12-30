@@ -725,7 +725,7 @@ window._ytWatchedHider = (() => {
   // A new source on the player is another video (or an ad), never a resume.
   let freshSource = null;
   function onVideoLoadStart(event) {
-    if (event.target === document.querySelector('video')) freshSource = event.target;
+    if (event.target.tagName === 'VIDEO') freshSource = event.target;
   }
   // Page response lifecycle: end
 
@@ -1642,7 +1642,8 @@ window._ytWatchedHider = (() => {
   // a new URL can be bound before 'playing' while the navigation is still running.
   let settledHref = location.href;
   let lastEnded = null; // { video, videoId }
-  // Playback that began anew under the current ID: a replay, a first start, or the
+  let startedId = null; // the video whose own playback is running, not an ad
+  // Playback that began anew under an ID already played: a replay, or the
   // next video starting before the URL changes.
   let restarted = null; // { video, videoId, at }
   const EARLY_START_MS = 5000;
@@ -1660,6 +1661,15 @@ window._ytWatchedHider = (() => {
 
   function isPlayerAd(video) {
     return !!video.closest?.('.ad-showing, .ad-interrupting');
+  }
+
+  // The same link opened again keeps its address. An address that is only late has changed by then.
+  function confirmSameAddress(video) {
+    const page = capturePageState();
+    setTimeout(() => {
+      if (isPageStateCurrent(page) && currentVideoElement === video && playbackByVideo.get(video) === null &&
+          !video.paused) attachVideoEndedListener(false, video);
+    }, 1000);
   }
 
   function onVideoEnded(event) {
@@ -1718,20 +1728,26 @@ window._ytWatchedHider = (() => {
       pendingPlayback = !ad && pageNavigating ? { video, generation: pageGeneration } : null;
       if (ad || pendingPlayback) {
         restarted = null;
-      } else if (replacesPlayer || freshSource === video ||
-          (lastEnded?.video === video && lastEnded.videoId === boundVideoId)) {
+      } else if (lastEnded?.videoId === boundVideoId ||
+          (startedId === boundVideoId && (replacesPlayer || freshSource === video))) {
         restarted = { video, videoId: boundVideoId, at: Date.now() };
       }
-      lastEnded = freshSource = null;
+      // An ad between two videos does not change which one ended.
+      if (!ad) lastEnded = null;
+      freshSource = null;
+      // After an ad the same video goes on from a new source, so that is no restart.
+      startedId = ad || pendingPlayback ? null : boundVideoId;
     } else if (pendingPlayback && !pageNavigating) {
       // Only the matching finish on a new address can confirm the pending start.
       // Moving within one video changes the address (t=) but not the ID.
       confirmedStart = pendingPlayback.video === video && location.href !== settledHref &&
         pageGeneration === pendingPlayback.generation + 1;
+      if (!confirmedStart && pendingPlayback.video === video) confirmSameAddress(video);
       pendingPlayback = null;
     }
     if (!reused || playingVideo || startedEarly || confirmedStart) {
       if (startedEarly) restarted = null;
+      if (startedEarly || confirmedStart) startedId = boundVideoId;
       const endedHandler = () => {
         recordCurrentVideo(boundVideoId);
       };
@@ -2265,6 +2281,8 @@ window._ytWatchedHider = (() => {
       if (suppressed(videoId)) continue;
       if (!isHistoryCardCompleted(card)) {
         card.dataset.historyState = HISTORY_STATE.PARTIAL;
+        // Rows can load after processPage has run; one already recorded still has to be hidden.
+        if (enabled && !removeProcessed && watchedPositive.has(videoId) && !isPlaylistCard(card)) hideCard(card, videoId);
         continue;
       }
 
@@ -4094,7 +4112,7 @@ window._ytWatchedHider = (() => {
   // Resolves with the text of the toast about this save, or '' when none appears in time.
   // The wait is long because a late failure would otherwise be read as the next video's result.
   let cancelToastWait = null;
-  function waitForYouTubeToast(timeout = 10000) {
+  function waitForYouTubeToast(timeout = 30000) {
     return new Promise(resolve => {
       const finish = text => {
         cancelToastWait = null;
@@ -4107,12 +4125,13 @@ window._ytWatchedHider = (() => {
           if (!target.closest?.('snackbar-container')) continue;
           const text = Array.from(addedNodes, node => node.textContent || '').join('').trim();
           if (!text) continue;
-          if (isYouTubeErrorToast(text) || /後で見る|watch later/i.test(text)) return finish(text);
-          // Toasts of other actions: queue, copied link, another playlist.
-          if (/キュー|コピー|queue|copied|」に|(?:saved|added) to /i.test(text)) continue;
+          // A list named like 「後で見る候補」 is not Watch Later.
+          if (isYouTubeErrorToast(text) || /後で見る\s*(?:[」』\]"”]|に|$)|watch later(?! )/i.test(text)) return finish(text);
+          // Toasts of other actions: queue, another playlist, anything that is not a save.
+          if (/キュー|queue|」に|(?:saved|added) to /i.test(text) || !/保存|追加|saved|added/i.test(text)) continue;
           // YouTube may word the result differently; take it unless a clearer one follows.
           clearTimeout(timer);
-          timer = setTimeout(() => finish(text), 1500);
+          timer = setTimeout(() => finish(text), 8000);
         }
       });
       let timer = setTimeout(() => finish(''), timeout);
@@ -4274,11 +4293,15 @@ window._ytWatchedHider = (() => {
         watchLaterAbort = false;
         if (!started && context === 'playlist' && current()) updateWatchLaterButtonLabel();
         if (started && current()) {
-          const label = contentMessage('content_bulkDone', `完了: ${success}件追加${failed ? ` / ${failed}件失敗` : ''}`, [success, failed ? contentMessage('content_bulkFailures', ` / ${failed}件失敗`, [failed]) : '']);
-          setActionButtonLabel(watchLaterBtn, failed ? 'clock' : 'check', label,
-            { state: failed ? 'failed' : 'done', counted: true });
+          const problems = (failed ? contentMessage('content_bulkFailures', ` / ${failed}件失敗`, [failed]) : '') +
+            (noReply ? contentMessage('content_bulkNoReply', ' / YouTubeの返事がなく停止') : '');
+          const label = contentMessage('content_bulkDone', `完了: ${success}件追加${problems}`, [success, problems]);
+          setActionButtonLabel(watchLaterBtn, problems ? 'clock' : 'check', label,
+            { state: problems ? 'failed' : 'done', counted: true });
           setTimeout(() => { if (current()) updateWatchLaterButtonLabel(); }, 4000);
         }
+        // YouTube redrew the list during the run; the new button has no label yet.
+        if (!current() && watchLaterBtn) updateWatchLaterButtonLabel();
       }
     }
   }

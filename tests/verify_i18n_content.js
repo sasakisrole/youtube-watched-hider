@@ -119,6 +119,8 @@ function boot(locale) {
     app.scope.queueOneCard = app.scope.watchLaterOneCard = async () => ({ ok: true });
     await app.run('onQueueAllClick()');
     await app.run('onWatchLaterClick()');
+    app.scope.watchLaterOneCard = async () => ({ ok: false, reason: 'no-reply' });
+    await app.run('onWatchLaterClick()');
     await app.run('queueInProgress = true; onQueueAllClick()');
     await app.run('watchLaterInProgress = true; onWatchLaterClick()');
     if (locale === en) {
@@ -127,6 +129,7 @@ function boot(locale) {
       assert(app.output.includes('Added to watched: +1'));
       assert(app.output.includes('Done: 1 added / 1 failed'));
       assert(app.output.includes('Done: 2 added'));
+      assert(app.output.includes('Done: 0 added / stopped: no reply from YouTube'));
     } else {
       assert(app.output.includes('+1件 視聴済みに取り込み'));
       assert(app.output.includes('追加中 1/2(クリックで中止)'));

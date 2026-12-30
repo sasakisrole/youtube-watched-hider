@@ -28,6 +28,7 @@ function fn(name) {
 function player(pathname = '/watch') {
   const recorded = [];
   const makeVideo = () => ({
+    tagName: 'VIDEO',
     addEventListener(type, handler) { this[type] = handler; },
     removeEventListener(type) { delete this[type]; },
     closest() { return this.ad; },
@@ -54,7 +55,7 @@ function player(pathname = '/watch') {
   const load = () => scope.onVideoLoadStart({ target: video });
   if (pathname === '/watch') play();
   return {
-    recorded, video, play, load, attach: () => scope.attachVideoEndedListener(),
+    scope, recorded, video, play, load, attach: () => scope.attachVideoEndedListener(),
     open(id) { scope.location.pathname = '/watch'; scope.location.href = url(id); },
     replacePlayer() { video = makeVideo(); }, start: scope.onNavigateStart, finish: scope.onNavigateFinish,
     setId(id, extra = '') { scope.location.href = url(id) + extra; },
@@ -94,6 +95,36 @@ test('1 the next video starting before navigation counts for itself after a skip
   const resumed = player();
   resumed.play(); resumed.start(); resumed.setId(B); resumed.finish(); resumed.end();
   assert.deepEqual(resumed.recorded, [A], 'resuming the old video is not a new start');
+});
+
+test('1 a first start is not taken for the next video', () => {
+  for (const viaAd of [false, true]) {
+    const p = player('/');
+    p.start(); p.open(A); p.finish();
+    if (viaAd) { p.load(); p.video.ad = true; p.play(); p.video.ad = false; }
+    p.load(); p.play();
+    p.start(); p.setId(B); p.finish(); p.end();
+    assert.deepEqual(p.recorded, [A], 'late end of the old video');
+    p.load(); p.play(); p.end();
+    assert.deepEqual(p.recorded, [A, B]);
+  }
+  const middle = player();
+  middle.load(); middle.video.ad = true; middle.play(); middle.video.ad = false; middle.load(); middle.play();
+  middle.start(); middle.setId(B); middle.finish(); middle.end();
+  assert.deepEqual(middle.recorded, [A], 'going on after an ad in the middle');
+});
+
+test('1 opening the same link again keeps its count', () => {
+  const p = player(), later = [];
+  p.scope.setTimeout = (fn, ms) => { if (ms === 1000) later.push(fn); };
+  p.start(); p.play(); p.finish();
+  later.forEach(fn => fn()); p.end();
+  assert.deepEqual(p.recorded, [A]);
+  const late = player(), wait = [];
+  late.scope.setTimeout = (fn, ms) => { if (ms === 1000) wait.push(fn); };
+  late.start(); late.play(); late.finish(); late.setId(B);
+  wait.forEach(fn => fn()); late.end();
+  assert.deepEqual(late.recorded, [], 'an address that changes late is not confirmed');
 });
 
 test('1 moving to another time of the same video keeps its count', () => {
