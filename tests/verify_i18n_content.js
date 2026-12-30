@@ -22,7 +22,7 @@ function fn(name) {
 }
 const names = ['contentMessage', 'showReloadNotice', 'showImportToast', 'renderHarvestStatus',
   'ensureHarvestUI', 'buildBulkConfirmMessage', 'updateQueueButtonLabel', 'onQueueAllClick',
-  'updateWatchLaterButtonLabel', 'onWatchLaterClick', 'searchLoadAllLabel', 'renderWatchLaterBadges',
+  'updateWatchLaterButtonLabel', 'onWatchLaterClick', 'searchLoadAllLabel', 'renderWatchLaterBadges', 'syncWatchLaterHomeToggle',
   'syncPlaylistHideToggle', 'placePlaylistHideToggle', 'formatWatchHistoryDate', 'formatWatchHistoryLine'];
 function boot(locale) {
   const output = [], calls = new Set(), nodes = [];
@@ -69,6 +69,9 @@ function boot(locale) {
     let queueButtonContext = null, watchLaterButtonContext = null;
     let queueRunGeneration = 0, watchLaterRunGeneration = 0;
     const watchLaterBadgeEnabled = true, watchLaterBadgeIds = new Set(['one']);
+    let hideWatchLaterOnHome = false, watchLaterHomeSnapshot = null, watchLaterHomeToggle = null;
+    const onWatchLaterHomeToggleClick = () => {};
+    const homeGrid = { children: [{ id: 'contents' }], insertBefore() {} }, homePage = { querySelector: () => homeGrid };
     const watchLaterBadges = new Map(), searchWatchLaterCardButtons = new Map();
     const WATCH_LATER_BADGE_CLASS = 'ywh-watch-later-badge', WATCH_LATER_BADGE_HOST = 'meta', WATCH_LATER_BADGE_THUMBNAIL = 'thumb', WATCH_LATER_FRAME_CLASS = 'frame', WATCH_LATER_BADGE_TEXT_HOST = 'meta';
     const badgeCard = { dataset: {}, appendChild() {}, querySelector: () => null };
@@ -90,7 +93,7 @@ function boot(locale) {
   for (const locale of [en, ja, {}, null, 'throws']) {
     const app = boot(locale);
     app.scope.location.pathname = '/results';
-    app.run('showReloadNotice(); ensureHarvestUI(); renderWatchLaterBadges(); placePlaylistHideToggle(element()); playlistHideOn = true; syncPlaylistHideToggle();');
+    app.run('showReloadNotice(); ensureHarvestUI(); renderWatchLaterBadges(); placePlaylistHideToggle(element()); playlistHideOn = true; syncPlaylistHideToggle(); syncWatchLaterHomeToggle(homePage, 3); hideWatchLaterOnHome = true; syncWatchLaterHomeToggle(homePage, 3);');
     app.output.push(...app.run(`[formatWatchHistoryLine(null),
       formatWatchHistoryLine({ playCount: 0, watchedAt: 100, firstWatchedAt: 100 }),
       formatWatchHistoryLine({ playCount: 3, watchedAt: 100, firstWatchedAt: 100 })]`));

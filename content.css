@@ -64,6 +64,12 @@
   --ywh-action-border: #2f5aa8;
 }
 
+.ywh-action--watch-later-home {
+  height: 32px;
+  margin: 12px 24px -8px;
+}
+
+.ywh-action--watch-later-home[aria-checked="true"],
 .ywh-action--playlist-hide[aria-checked="true"] {
   --ywh-action-bg: #2f5aa8;
   --ywh-action-fg: #fff;
@@ -118,6 +124,7 @@ html[dark] .ywh-action--exact[aria-checked="true"] {
   --ywh-action-border: #8fb0ea;
 }
 
+html[dark] .ywh-action--watch-later-home[aria-checked="true"],
 html[dark] .ywh-action--playlist-hide[aria-checked="true"] {
   --ywh-action-bg: #8fb0ea;
   --ywh-action-fg: #0f1a30;

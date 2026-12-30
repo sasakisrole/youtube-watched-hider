@@ -3,6 +3,19 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.79.0",
+    "date": "2026-12-30",
+    "summary": "",
+    "points": [
+      "ホームに「「後で見る」を隠す」ボタンを付けました。設定ページを開かずに、その場で隠す・出すを切り替えられます。",
+      "ボタンには対象の件数が出ます。「後で見る」の動画がホームに無く、設定もオフのときは、ボタンを出しません。"
+    ],
+    "en": [
+      "Home now has a \"Hide Watch Later\" button, so you can hide or show those videos without opening the settings page.",
+      "The button shows how many videos it covers. It does not appear when the setting is off and Home has no Watch Later videos."
+    ]
+  },
+  {
     "version": "1.78.0",
     "date": "2026-12-30",
     "summary": "",

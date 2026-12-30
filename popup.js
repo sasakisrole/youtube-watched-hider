@@ -217,7 +217,7 @@ const settingIcons = {
   playlistCardPlace_subscriptions: 'subscriptions', playlistCardPlace_channel: 'channel', playlistCardPlace_playlists: 'playlist',
   hideCompletedPlaylists: 'playlist-done', hideCompletedPlaylistsElsewhere: 'playlist-done',
   hideShortsToggle: 'shorts', hideMoviesToggle: 'film', showSearchFilter: 'filter', showWatchHistoryLine: 'history',
-  showWatchLaterBadge: 'clock', showWatchLaterBadgeRelated: 'clock', hideWatchLaterOnHome: 'home',
+  showWatchLaterBadge: 'clock', showWatchLaterBadgeRelated: 'clock', hideWatchLaterOnHome: 'eye-off',
   harvestModeToggle: 'download', recordWhileOffToggle: 'record', autoBackupToggle: 'archive',
 };
 function createSettingIcon(name) {
@@ -266,6 +266,8 @@ function addSettingSamples() {
       popupMessage('content_watchHistoryWatched', '視聴済み 3回・最終 2026-12-29・初回 2026-10-01', ['3', '2026-12-29', '2026-10-01'])),
     showWatchLaterBadge: createSample(badge, 'clock', popupMessage('content_watchLaterBadge', '後で見る済み')),
     showWatchLaterBadgeRelated: createSample(badge + ' ywh-watch-later-badge--related', 'clock', ''),
+    hideWatchLaterOnHome: createSample('ywh-action ywh-action--watch-later-home', 'eye-off',
+      popupMessage('content_watchLaterHomeOff', '「後で見る」を隠す：オフ（3件）', ['3'])),
     harvestModeToggle: createSample('sample-harvest', null, popupMessage('content_harvestStart', '▶ 取り込み開始')),
   };
   for (const [id, sample] of Object.entries(samples)) {
@@ -1319,6 +1321,9 @@ document.getElementById('hideOnPlaylist').addEventListener('change', loadPlaylis
 // Changes made on a YouTube page while the settings page stays open.
 chrome.storage.onChanged?.addListener((changes, area) => {
   if (area === 'local' && changes.playlistHide) renderPlaylistHide(changes.playlistHide.newValue);
+  if (area === 'local' && changes.hideWatchLaterOnHome) {
+    document.getElementById('hideWatchLaterOnHome').checked = changes.hideWatchLaterOnHome.newValue === true;
+  }
 });
 
 // Init

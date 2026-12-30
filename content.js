@@ -2983,6 +2983,7 @@ window._ytWatchedHider = (() => {
     if (enabled) processPage();
   }
   if (!contextInvalidated) chrome.storage.onChanged?.addListener(onPlaylistHideChanged);
+  if (!contextInvalidated) chrome.storage.onChanged?.addListener(onHideWatchLaterOnHomeChanged);
 
   // aria-label はバッジ要素の中だけを見る。カード全体へ広げると、サムネイルのリンクが
   // 持つ aria-label（動画タイトルそのもの）に当たり、「FINAL LIVE 想い出のパレード」の
@@ -3569,6 +3570,7 @@ window._ytWatchedHider = (() => {
   // mistaken click can be undone. It is hidden the next time Home opens.
   let watchLaterHomeSnapshot = null;
   const watchLaterSavedThisVisit = new Set();
+  let watchLaterHomeToggle = null;
   const RELATED_WATCH_LATER_CONTAINER = 'ytd-watch-next-secondary-results-renderer';
   const RELATED_WATCH_LATER_CARD_SELECTOR = 'yt-lockup-view-model, ytd-compact-video-renderer';
   const RELATED_WATCH_LATER_ROW = '.ytContentMetadataViewModelMetadataRow';
@@ -3604,12 +3606,15 @@ window._ytWatchedHider = (() => {
       : Array.from(home?.querySelectorAll(HOME_WATCH_LATER_CARD_SELECTOR) || [])
         .filter(card => !card.parentElement?.closest('ytd-rich-item-renderer') && !isPlaylistCard(card));
     const hideOnHome = !!home && hideWatchLaterOnHome && enabled;
+    let hideableOnHome = 0;
     const retained = new Set();
     for (const card of cards) {
       const videoId = getCardVideoId(card);
       if (!watchLaterBadgeIds.has(videoId)) continue;
       retained.add(card);
-      if (hideOnHome && watchLaterHomeSnapshot?.has(videoId) && !watchLaterSavedThisVisit.has(videoId)) {
+      const hideable = !!home && !!watchLaterHomeSnapshot?.has(videoId) && !watchLaterSavedThisVisit.has(videoId);
+      if (hideable) hideableOnHome++;
+      if (hideOnHome && hideable) {
         card.dataset.watchLaterHidden = 'true';
       } else {
         delete card.dataset.watchLaterHidden;
@@ -3648,6 +3653,45 @@ window._ytWatchedHider = (() => {
       delete card.dataset.watchLaterHidden;
       watchLaterBadges.delete(card);
     }
+    syncWatchLaterHomeToggle(home, hideableOnHome);
+  }
+
+  // Shown only when there is something to switch, so Home stays untouched otherwise.
+  function syncWatchLaterHomeToggle(home, count) {
+    const grid = home && enabled && (hideWatchLaterOnHome || count > 0) && home.querySelector('ytd-rich-grid-renderer');
+    const contents = grid && Array.from(grid.children).find(child => child.id === 'contents');
+    if (!contents) {
+      watchLaterHomeToggle?.remove();
+      watchLaterHomeToggle = null;
+      return;
+    }
+    if (!watchLaterHomeToggle) {
+      watchLaterHomeToggle = document.createElement('button');
+      watchLaterHomeToggle.id = 'yt-watched-hider-watch-later-home';
+      watchLaterHomeToggle.type = 'button';
+      watchLaterHomeToggle.setAttribute('role', 'switch');
+      watchLaterHomeToggle.title = contentMessage('content_watchLaterHomeHelp', 'ホームだけの設定です。設定ページでも切り替えられます。');
+      styleActionButton(watchLaterHomeToggle, 'watch-later-home', 'home');
+      watchLaterHomeToggle.addEventListener('click', onWatchLaterHomeToggleClick);
+    }
+    if (contents.previousElementSibling !== watchLaterHomeToggle) grid.insertBefore(watchLaterHomeToggle, contents);
+    watchLaterHomeToggle.setAttribute('aria-checked', String(hideWatchLaterOnHome));
+    setActionButtonLabel(watchLaterHomeToggle, 'eye-off', hideWatchLaterOnHome
+      ? contentMessage('content_watchLaterHomeOn', `「後で見る」を隠す：オン（${count}件）`, [String(count)])
+      : contentMessage('content_watchLaterHomeOff', `「後で見る」を隠す：オフ（${count}件）`, [String(count)]));
+  }
+
+  function onWatchLaterHomeToggleClick() {
+    if (detectContextInvalidation()) return;
+    chrome.storage.local.set({ hideWatchLaterOnHome: !hideWatchLaterOnHome }, () => {
+      if (chrome.runtime?.lastError) console.warn('[YT-Watched-Hider] Could not save the Home setting:', chrome.runtime.lastError.message);
+    });
+  }
+
+  // Applies the switch in every open tab, including the one it was clicked in.
+  function onHideWatchLaterOnHomeChanged(changes, area) {
+    if (area !== 'local' || !changes.hideWatchLaterOnHome || pageDisposed) return;
+    setHideWatchLaterOnHome(changes.hideWatchLaterOnHome.newValue === true);
   }
 
   function clearWatchLaterBadges() {
@@ -3683,6 +3727,11 @@ window._ytWatchedHider = (() => {
   function setHideWatchLaterOnHome(hide) {
     if (hide === hideWatchLaterOnHome) return;
     hideWatchLaterOnHome = hide;
+    // Switching it on is a request to hide what is on screen now, saved this visit or not.
+    if (hide && watchLaterHomeSnapshot) {
+      watchLaterHomeSnapshot = new Set(watchLaterBadgeIds);
+      watchLaterSavedThisVisit.clear();
+    }
     renderWatchLaterBadges();
   }
 
@@ -4698,6 +4747,8 @@ window._ytWatchedHider = (() => {
     removeHarvestUI();
     if (!contextInvalidated && chrome.runtime?.id) chrome.runtime.onMessage.removeListener(onMessage);
     if (!contextInvalidated && chrome.runtime?.id) chrome.storage.onChanged?.removeListener(onPlaylistHideChanged);
+    if (!contextInvalidated && chrome.runtime?.id) chrome.storage.onChanged?.removeListener(onHideWatchLaterOnHomeChanged);
+    watchLaterHomeToggle?.remove();
     if (queueBtnObserver) { queueBtnObserver.disconnect(); queueBtnObserver = null; }
     if (queueAllBtn) { queueAllBtn.remove(); queueAllBtn = null; }
     if (watchLaterBtnObserver) { watchLaterBtnObserver.disconnect(); watchLaterBtnObserver = null; }

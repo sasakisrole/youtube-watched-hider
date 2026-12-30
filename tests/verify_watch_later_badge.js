@@ -193,7 +193,7 @@ function setup(ja) {
       get documentElement() { return { innerHTML: '<script>' + tab.config + '</script>' }; },
       querySelector(selector) {
         if (selector !== 'ytd-search' && !selector.includes('page-subtype="home"')) return null;
-        return { querySelectorAll(cardSelector) {
+        return { querySelector: () => null, querySelectorAll(cardSelector) {
           selectors.push([selector, cardSelector]);
           return cards.filter(card => cardSelector.split(', ').includes(card.tag));
         } };
@@ -510,6 +510,7 @@ const cases = {
     tab.hideOnHome(false);
     assert(!hidden(other) && marked(other), 'turning it off leaves the mark');
     tab.hideOnHome(true);
+    assert(hidden(other) && hidden(elsewhereAdded), 'switching it on again covers everything on screen');
     tab.toggle(false);
     assert(!hidden(other), 'without the list nothing is hidden');
 

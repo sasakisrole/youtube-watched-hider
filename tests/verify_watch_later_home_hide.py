@@ -31,9 +31,9 @@ def card(video_id):
 def home():
     cards = ''.join(card(v) for v in ['fresh000001', *SAVED, 'fresh000002', 'fresh000003'])
     return ('<!doctype html><html><head><title>YouTube</title>' + CONFIG + '<style>body{margin:24px;font-family:Arial}'
-            '#contents{display:flex;flex-wrap:wrap;gap:24px}ytd-rich-item-renderer{display:block;width:240px}'
-            'i{display:block;height:135px;background:#ccc}ytd-thumbnail{display:block}</style></head><body>'
-            '<ytd-browse page-subtype="home"><div id="contents">' + cards + '</div></ytd-browse></body></html>')
+            '#contents{display:flex;flex-wrap:wrap;gap:0 24px;margin:0 24px}ytd-rich-item-renderer{display:block;width:240px;margin-top:24px}'
+            'ytd-rich-grid-renderer{display:flex;flex-direction:column}i{display:block;height:135px;background:#ccc}ytd-thumbnail{display:block}</style></head><body>'
+            '<ytd-browse page-subtype="home"><ytd-rich-grid-renderer><div id="contents">' + cards + '</div></ytd-rich-grid-renderer></ytd-browse></body></html>')
 
 
 def watch_later():
@@ -96,13 +96,37 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory(ignore_cleanup_errors=
         expect(page, fresh)
         print('PASS the switch applies to an open tab and survives a reload')
 
+        button = page.locator('#yt-watched-hider-watch-later-home')
+        assert button.inner_text() == '「後で見る」を隠す：オン（2件）', button.inner_text()
+        assert button.get_attribute('aria-checked') == 'true'
+        other = context.new_page()
+        other.goto('https://www.youtube.com/')
+        expect(other, fresh)
+        button.click()
+        expect(page, everything)
+        expect(other, everything)
+        assert button.inner_text() == '「後で見る」を隠す：オフ（2件）'
+        settings.wait_for_function("!document.getElementById('hideWatchLaterOnHome').checked", polling=100)
+        page.mouse.move(0, 0)
+        page.screenshot(path=str(output / 'button-off.png'))
+        button.click()
+        expect(page, fresh)
+        settings.wait_for_function("document.getElementById('hideWatchLaterOnHome').checked", polling=100)
+        page.mouse.move(0, 0)
+        page.wait_for_timeout(300)
+        page.screenshot(path=str(output / 'button-on.png'))
+        assert page.locator('#yt-watched-hider-watch-later-home').count() == 1
+        print('PASS the button on Home switches every tab and the settings page')
+
         settings.locator('#enableToggle').evaluate('e => e.click()')
         expect(page, everything)
+        assert button.count() == 0
         settings.locator('#enableToggle').evaluate('e => e.click()')
         expect(page, fresh)
         settings.locator('#showWatchLaterBadge').evaluate('e => e.click()')
         assert switch.is_disabled()
         expect(page, everything)
+        assert button.count() == 0
         assert not errors, errors
         print('PASS turning off the extension or the badges shows them again')
     finally:

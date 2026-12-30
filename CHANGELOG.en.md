@@ -1,5 +1,10 @@
 # Changelog (English)
 
+## v1.79.0 (2026-12-30)
+
+- Home now has a "Hide Watch Later" button, so you can hide or show those videos without opening the settings page.
+- The button shows how many videos it covers. It does not appear when the setting is off and Home has no Watch Later videos.
+
 ## v1.78.0 (2026-12-30)
 
 - You can now hide Watch Later videos on Home. It is off by default; turn on "Hide Watch Later videos on Home" on the settings page.

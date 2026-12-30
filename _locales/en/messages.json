@@ -121,7 +121,7 @@
     "message": "Hide Watch Later videos on Home"
   },
   "popup_hideWatchLaterOnHomeHelp": {
-    "message": "Works while Watch Later badges are on. Search results and related videos are not hidden. Videos you save while Home is open are hidden the next time you open it."
+    "message": "Works while Watch Later badges are on. Search results and related videos are not hidden. Videos you save while Home is open are hidden the next time you open it. You can also switch this with the button on Home."
   },
   "popup_showSearchFilter": {
     "message": "Show search filter (Beta)"
@@ -4255,6 +4255,15 @@
   },
   "popup_openSettingsPageShort": {
     "message": "Open page"
+  },
+  "content_watchLaterHomeOn": {
+    "message": "Hide Watch Later: on ($1)"
+  },
+  "content_watchLaterHomeOff": {
+    "message": "Hide Watch Later: off ($1)"
+  },
+  "content_watchLaterHomeHelp": {
+    "message": "Applies to Home only. You can also change this on the settings page."
   },
   "content_playlistHide": {
     "message": "Hide watched"

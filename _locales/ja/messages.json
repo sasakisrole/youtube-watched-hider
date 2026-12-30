@@ -121,7 +121,7 @@
     "message": "ホームで「後で見る」の動画を隠す"
   },
   "popup_hideWatchLaterOnHomeHelp": {
-    "message": "「後で見る」の印がオンのときに働きます。検索結果や関連動画では隠しません。ホームを開いている間に追加した動画は、次に開いたときから隠します。"
+    "message": "「後で見る」の印がオンのときに働きます。検索結果や関連動画では隠しません。ホームを開いている間に追加した動画は、次に開いたときから隠します。ホームに出るボタンでも切り替えられます。"
   },
   "popup_showSearchFilter": {
     "message": "検索フィルターを表示する（試験中）"
@@ -4255,6 +4255,15 @@
   },
   "popup_openSettingsPageShort": {
     "message": "ページで開く"
+  },
+  "content_watchLaterHomeOn": {
+    "message": "「後で見る」を隠す：オン（$1件）"
+  },
+  "content_watchLaterHomeOff": {
+    "message": "「後で見る」を隠す：オフ（$1件）"
+  },
+  "content_watchLaterHomeHelp": {
+    "message": "ホームだけの設定です。設定ページでも切り替えられます。"
   },
   "content_playlistHide": {
     "message": "視聴済みを隠す"
