@@ -152,6 +152,37 @@ test('watchLater keeps its result on screen until it was seen', async () => {
   await h.scope.onWatchLaterClick(); early();
   shows(/2件失敗/);
 });
+test('watchLater reports a failure that arrives after the list was redrawn', async () => {
+  const h = boot([card('one'), card('two'), card('three')]);
+  h.scope.watchLaterOneCard = async c => {
+    h.actions.push(c.id);
+    if (c.id === 'one') return { ok: true };
+    h.scope.watchLaterBtn = button();
+    return { ok: false, reason: 'youtube-error' };
+  };
+  await h.scope.onWatchLaterClick();
+  assert.deepEqual(h.actions, ['one', 'two']);
+  assert.match(h.scope.watchLaterBtn.textContent, /1件追加 \/ 1件失敗/);
+});
+test('watchLater drops the earlier result when the next run is declined', async () => {
+  const h = boot([card('one')]);
+  vm.runInContext(fn('updateWatchLaterButtonLabel'), h.scope);
+  await h.scope.onWatchLaterClick();
+  assert.match(h.scope.watchLaterBtn.textContent, /完了/);
+  h.scope.confirm = () => false;
+  await h.scope.onWatchLaterClick();
+  assert.equal(h.scope.watchLaterBtn.textContent, '後で見る 1');
+});
+test('only the whole name Watch Later counts as its toast', () => {
+  const scope = vm.createContext({});
+  vm.runInContext(fn('isWatchLaterToast'), scope);
+  for (const text of ['「後で見る」に保存しました', '[後で見る]に追加しました', '後で見るに保存しました', '後で見る に追加しました',
+    'Saved to Watch later', 'Saved to "Watch later"', 'Added to Watch Later.', 'Saved to Watch laterChange'])
+    assert(scope.isWatchLaterToast(text), text);
+  for (const text of ['「後で見る候補」に保存しました', '「音楽 後で見る」に保存しました', '「音楽・後で見る」に保存しました', '「映画を後で見る」に保存しました',
+    'Saved to Music Watch Later', 'Saved to Kyoto Watch Later', 'Saved to Watch Later!', 'Saved to Watch Later Music'])
+    assert(!scope.isWatchLaterToast(text), text);
+});
 test('watchLater can be stopped while buttons pressed one by one are still waiting', async () => {
   const h = boot([card('one')]);
   h.scope.searchWatchLaterSingleInProgress = 1;

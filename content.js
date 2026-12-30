@@ -4128,8 +4128,7 @@ window._ytWatchedHider = (() => {
           if (!target.closest?.('snackbar-container')) continue;
           const text = Array.from(addedNodes, node => node.textContent || '').join('').trim();
           if (!text) continue;
-          // A list named like 「後で見る候補」 or 「音楽・後で見る」 is not Watch Later.
-          if (isYouTubeErrorToast(text) || /(?:^|[「『\["“を])後で見る\s*(?:[」』\]"”]|に|$)|(?:^|to |["“])watch later(?! )/i.test(text)) return finish(text);
+          if (isYouTubeErrorToast(text) || isWatchLaterToast(text)) return finish(text);
           // Toasts of other actions: queue, another playlist, anything that is not a save.
           if (/キュー|queue|」に|(?:saved|added) to /i.test(text) || !/保存|追加|saved|added/i.test(text)) continue;
           // YouTube may word the result differently; take it unless a clearer one follows.
@@ -4141,6 +4140,11 @@ window._ytWatchedHider = (() => {
       cancelToastWait = () => finish('');
       toastObserver.observe(document.body, { childList: true, subtree: true });
     });
+  }
+
+  // Only the whole name counts: 「後で見る候補」 and "Music Watch Later" are other lists.
+  function isWatchLaterToast(text) {
+    return /(?:^|[「『\["“])後で見る\s*(?:[」』\]"”]|に|$)|^(?:(?:saved|added) to )?["“]?watch later(?![ !])/i.test(text);
   }
 
   function isYouTubeErrorToast(text) {
@@ -4287,9 +4291,9 @@ window._ytWatchedHider = (() => {
             // A reply that is only late would be taken for the next video's.
             break;
           }
-          if (!current()) break;
+          if (!isPageStateCurrent(page)) break;
           if (res.ok) success++;
-          else if (!(watchLaterAbort && res.reason === 'cancelled')) failed++;
+          else if (res.reason !== 'cancelled' || (!watchLaterAbort && current())) failed++;
         } catch (e) {
           failed++;
         }
@@ -4300,10 +4304,10 @@ window._ytWatchedHider = (() => {
       if (generation === watchLaterRunGeneration) {
         watchLaterInProgress = false;
         watchLaterAbort = false;
-        if (!started && context === 'playlist' && current()) updateWatchLaterButtonLabel();
+        if (!started && current()) updateWatchLaterButtonLabel();
         // YouTube may have redrawn the list, and with it the button, during the run.
         const redrawn = !current() && watchLaterBtn && isPageStateCurrent(page);
-        if (started && (current() || (redrawn && noReply))) {
+        if (started && (current() || (redrawn && (failed || noReply)))) {
           const problems = (failed ? contentMessage('content_bulkFailures', ` / ${failed}件失敗`, [failed]) : '') +
             (noReply ? contentMessage('content_bulkNoReply', ' / YouTubeの返事がなく停止') : '');
           const label = contentMessage('content_bulkDone', `完了: ${success}件追加${problems}`, [success, problems]);

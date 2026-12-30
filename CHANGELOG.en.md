@@ -1,5 +1,10 @@
 # Changelog (English)
 
+## v1.81.7 (2026-12-30)
+
+- Saving to any playlist whose name only contains "Watch Later" is no longer taken for the result of adding to Watch Later.
+- Failures during bulk adding are still reported when YouTube redraws the list.
+
 ## v1.81.6 (2026-12-30)
 
 - Saving to a playlist with a similar name, such as "Music Watch Later", is no longer taken for the result of adding to Watch Later.

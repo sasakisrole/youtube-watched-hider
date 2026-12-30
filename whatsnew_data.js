@@ -3,6 +3,19 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.81.7",
+    "date": "2026-12-30",
+    "summary": "",
+    "points": [
+      "「映画を後で見る」のように「後で見る」で終わる名前の再生リストへ保存した通知も、「後で見る」への追加結果と取り違えないようにしました。",
+      "まとめて追加している間にYouTubeが一覧を描き直しても、失敗した件数を表示します。"
+    ],
+    "en": [
+      "Saving to any playlist whose name only contains \"Watch Later\" is no longer taken for the result of adding to Watch Later.",
+      "Failures during bulk adding are still reported when YouTube redraws the list."
+    ]
+  },
+  {
     "version": "1.81.6",
     "date": "2026-12-30",
     "summary": "",

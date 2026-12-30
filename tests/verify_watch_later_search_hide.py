@@ -150,7 +150,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory(ignore_cleanup_errors=
         page.evaluate("window.toasts = [['「音楽 後で見る」に保存しました', 300]]")
         add.click()
         page.wait_for_timeout(1500)
-        for other in ['「後で見る候補」に保存しました', 'Saved to Music Watch Later', '通知をオンにしました']:
+        for other in ['「後で見る候補」に保存しました', '「映画を後で見る」に保存しました', 'Saved to Music Watch Later', '通知をオンにしました']:
             page.evaluate("text => { document.querySelector('snackbar-container').textContent = text; }", other)
             page.wait_for_timeout(200)
         page.wait_for_timeout(2500)
