@@ -3,6 +3,21 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.81.6",
+    "date": "2026-12-30",
+    "summary": "",
+    "points": [
+      "「音楽 後で見る」のように名前が似た再生リストへ保存した通知を、「後で見る」への追加結果と取り違えないようにしました。",
+      "まとめて追加の結果は、別のタブを見ている間や一覧が描き直されたときも消えず、戻ってから読めます。",
+      "まとめて追加を中止したとき、先に押した動画の追加を待たずにすぐ止まります。"
+    ],
+    "en": [
+      "Saving to a playlist with a similar name, such as \"Music Watch Later\", is no longer taken for the result of adding to Watch Later.",
+      "The result of bulk adding stays readable after you come back from another tab or when YouTube redraws the list.",
+      "Stopping bulk adding takes effect at once instead of waiting for videos you pressed before it."
+    ]
+  },
+  {
     "version": "1.81.5",
     "date": "2026-12-30",
     "summary": "",

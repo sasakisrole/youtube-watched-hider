@@ -1,5 +1,11 @@
 # Changelog (English)
 
+## v1.81.6 (2026-12-30)
+
+- Saving to a playlist with a similar name, such as "Music Watch Later", is no longer taken for the result of adding to Watch Later.
+- The result of bulk adding stays readable after you come back from another tab or when YouTube redraws the list.
+- Stopping bulk adding takes effect at once instead of waiting for videos you pressed before it.
+
 ## v1.81.5 (2026-12-30)
 
 - In search results, pressing Watch Later on another video while the previous one is still waiting for YouTube now adds it in turn.

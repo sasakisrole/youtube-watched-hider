@@ -3635,7 +3635,7 @@ window._ytWatchedHider = (() => {
   // ===== Watch Later feature =====
   let watchLaterBtn = null;
   let watchLaterInProgress = false;
-  let watchLaterResult = null; // the button still showing how the last run ended
+  let watchLaterResult = null; // how the last run ended, while the button still says so
   let watchLaterRunGeneration = 0;
   let watchLaterAbort = false;
   let watchLaterBtnObserver = null;
@@ -4129,7 +4129,7 @@ window._ytWatchedHider = (() => {
           const text = Array.from(addedNodes, node => node.textContent || '').join('').trim();
           if (!text) continue;
           // A list named like 「後で見る候補」 or 「音楽・後で見る」 is not Watch Later.
-          if (isYouTubeErrorToast(text) || /(?:^|[「『\["“\sを])後で見る\s*(?:[」』\]"”]|に|$)|watch later(?! )/i.test(text)) return finish(text);
+          if (isYouTubeErrorToast(text) || /(?:^|[「『\["“を])後で見る\s*(?:[」』\]"”]|に|$)|(?:^|to |["“])watch later(?! )/i.test(text)) return finish(text);
           // Toasts of other actions: queue, another playlist, anything that is not a save.
           if (/キュー|queue|」に|(?:saved|added) to /i.test(text) || !/保存|追加|saved|added/i.test(text)) continue;
           // YouTube may word the result differently; take it unless a clearer one follows.
@@ -4227,7 +4227,9 @@ window._ytWatchedHider = (() => {
   }
 
   function updateWatchLaterButtonLabel(displayCount = null) {
-    if (!watchLaterBtn || watchLaterInProgress || watchLaterResult === watchLaterBtn) return;
+    if (!watchLaterBtn || watchLaterInProgress) return;
+    // Also on a button YouTube has redrawn since.
+    if (watchLaterResult) return setActionButtonLabel(watchLaterBtn, watchLaterResult.icon, watchLaterResult.label, watchLaterResult.options);
     const context = watchLaterButtonContext || getBulkPageContext({ includeSearch: true });
     const count = displayCount ?? findWatchLaterableCards(context).length;
     const label = context === 'playlist'
@@ -4272,9 +4274,11 @@ window._ytWatchedHider = (() => {
         const { card, videoId } = cards[i];
         if (!isCardPageCurrent(card, videoId, page)) { failed++; continue; }
         if (context === 'search' && !isSearchWatchLaterVisible(card)) continue;
-        if (!watchLaterBtn) break;
         const label = contentMessage('content_watchLaterProgress', `追加中 ${i + 1}/${cards.length}（クリックで中止）`, [i + 1, cards.length]);
         setActionButtonLabel(watchLaterBtn, 'clock', label, { state: 'progress', counted: true });
+        // Buttons pressed one by one go first; stopping must not have to wait for them.
+        while (searchWatchLaterSingleInProgress && !watchLaterAbort && current()) await sleep(200);
+        if (watchLaterAbort || !current()) break;
         try {
           const res = await watchLaterOneCard(card, videoId, page, () =>
             current() && !watchLaterAbort && (context !== 'search' || isSearchWatchLaterVisible(card)));
@@ -4303,16 +4307,23 @@ window._ytWatchedHider = (() => {
           const problems = (failed ? contentMessage('content_bulkFailures', ` / ${failed}件失敗`, [failed]) : '') +
             (noReply ? contentMessage('content_bulkNoReply', ' / YouTubeの返事がなく停止') : '');
           const label = contentMessage('content_bulkDone', `完了: ${success}件追加${problems}`, [success, problems]);
-          setActionButtonLabel(watchLaterBtn, problems ? 'clock' : 'check', label,
-            { state: problems ? 'failed' : 'done', counted: true });
-          const shown = watchLaterResult = watchLaterBtn;
-          const clearLater = () => setTimeout(() => {
-            if (watchLaterResult !== shown) return;
-            // Nobody has seen it in a hidden tab.
-            if (document.hidden) return document.addEventListener('visibilitychange', clearLater, { once: true });
-            watchLaterResult = null;
-            updateWatchLaterButtonLabel();
-          }, problems ? 10000 : 4000);
+          const result = watchLaterResult = { icon: problems ? 'clock' : 'check', label,
+            options: { state: problems ? 'failed' : 'done', counted: true } };
+          setActionButtonLabel(watchLaterBtn, result.icon, label, result.options);
+          // Count only from when the tab is in view.
+          let timer = null;
+          const clearLater = () => {
+            clearTimeout(timer);
+            if (watchLaterResult !== result) return document.removeEventListener('visibilitychange', clearLater);
+            if (document.hidden) return;
+            timer = setTimeout(() => {
+              document.removeEventListener('visibilitychange', clearLater);
+              if (watchLaterResult !== result) return;
+              watchLaterResult = null;
+              updateWatchLaterButtonLabel();
+            }, problems ? 10000 : 4000);
+          };
+          document.addEventListener('visibilitychange', clearLater);
           clearLater();
         } else if (redrawn) updateWatchLaterButtonLabel();
       }

@@ -36,7 +36,7 @@ function boot(locale) {
     nodes.push(el);
     return el;
   }
-  const scope = { document: { createElement: element, getElementById: () => null, body: element(), head: element() },
+  const scope = { document: { addEventListener() {}, removeEventListener() {}, createElement: element, getElementById: () => null, body: element(), head: element() },
     chrome: {}, location: { reload() {} }, console, setTimeout() {}, clearTimeout() {}, requestAnimationFrame: cb => cb(),
     confirm: text => { output.push(text); return true; }, sleep: async () => {},
     getBulkPageContext: () => 'watch', findQueueableCards: () => actionCards, findWatchLaterableCards: () => actionCards,
@@ -65,7 +65,7 @@ function boot(locale) {
     let playlistHideToggle = null, enabled = true, playlistHideOn = false;
     const shouldHideOnPlaylist = () => playlistHideOn, onPlaylistHideToggleClick = () => {};
     let queueAllBtn = element(), watchLaterBtn = element();
-    let queueInProgress = false, watchLaterResult = null, watchLaterInProgress = false, queueAbort = false, watchLaterAbort = false;
+    let queueInProgress = false, watchLaterResult = null, searchWatchLaterSingleInProgress = 0, watchLaterInProgress = false, queueAbort = false, watchLaterAbort = false;
     let queueButtonContext = null, watchLaterButtonContext = null;
     let queueRunGeneration = 0, watchLaterRunGeneration = 0;
     const watchLaterBadgeEnabled = true, watchLaterBadgeIds = new Set(['one']);

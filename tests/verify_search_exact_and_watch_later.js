@@ -177,6 +177,7 @@ async function verifySearchActions() {
   const scope = {
     location: { pathname: '/results' },
     document: {
+      addEventListener() {}, removeEventListener() {},
       body: { contains: button => button.isConnected },
       querySelector: selector => selector === 'ytd-search' ? { querySelectorAll: () => cards } : anchor,
       querySelectorAll: () => menuCard ? [menuItem] : [],

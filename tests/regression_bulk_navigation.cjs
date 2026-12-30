@@ -34,8 +34,8 @@ function boot(cards) {
     removeSearchWatchLaterCardButtons() {},
     queueAllBtn: button(), watchLaterBtn: button(),
     queueInProgress: false, watchLaterInProgress: false, queueAbort: false, watchLaterAbort: false,
-    queueRunGeneration: 0, watchLaterRunGeneration: 0, watchLaterResult: null,
-    document: { querySelectorAll: () => [], body: { click() {} } },
+    queueRunGeneration: 0, watchLaterRunGeneration: 0, watchLaterResult: null, searchWatchLaterSingleInProgress: 0,
+    document: { querySelectorAll: () => [], body: { click() {} }, addEventListener() {}, removeEventListener() {} },
   };
   vm.createContext(scope);
   require('./action_button_harness').install(scope, source);
@@ -125,23 +125,41 @@ test('watchLater stops and says so when YouTube does not reply', async () => {
   assert.match(h.scope.watchLaterBtn.textContent, /1件追加 \/ YouTubeの返事がなく停止/);
 });
 test('watchLater keeps its result on screen until it was seen', async () => {
-  const h = boot([card('one'), card('two')]), timers = [], shown = [];
+  const h = boot([card('one'), card('two')]), timers = [];
+  let shown = null;
   h.scope.setTimeout = fn => timers.push(fn);
-  h.scope.document.addEventListener = (_type, fn) => shown.push(fn);
+  h.scope.clearTimeout = id => { if (id) timers[id - 1] = () => {}; };
+  h.scope.document.addEventListener = (_type, fn) => { shown = fn; };
   vm.runInContext(fn('updateWatchLaterButtonLabel'), h.scope);
   h.scope.watchLaterOneCard = async () => {
     h.scope.watchLaterBtn = button(); // redrawn while waiting
     return { ok: false, reason: 'no-reply' };
   };
   await h.scope.onWatchLaterClick();
-  const text = () => h.scope.watchLaterBtn.textContent;
-  h.scope.updateWatchLaterButtonLabel();
-  assert.match(text(), /返事がなく停止/);
-  h.scope.document.hidden = true; timers.shift()();
-  h.scope.updateWatchLaterButtonLabel();
-  assert.match(text(), /返事がなく停止/, 'still there for a hidden tab');
-  h.scope.document.hidden = false; shown.shift()(); timers.shift()();
-  assert.equal(text(), '後で見る 2');
+  const shows = pattern => { h.scope.updateWatchLaterButtonLabel(); assert.match(h.scope.watchLaterBtn.textContent, pattern); };
+  shows(/返事がなく停止/);
+  h.scope.watchLaterBtn = button();
+  shows(/返事がなく停止/);
+  h.scope.document.hidden = true; shown(); timers[0]();
+  shows(/返事がなく停止/);
+  h.scope.document.hidden = false; shown(); timers[1]();
+  shows(/^後で見る 2$/);
+  // The timer of an earlier run leaves the next result alone.
+  h.scope.watchLaterOneCard = async () => ({ ok: true });
+  await h.scope.onWatchLaterClick();
+  const early = timers.at(-1);
+  h.scope.watchLaterOneCard = async () => ({ ok: false });
+  await h.scope.onWatchLaterClick(); early();
+  shows(/2件失敗/);
+});
+test('watchLater can be stopped while buttons pressed one by one are still waiting', async () => {
+  const h = boot([card('one')]);
+  h.scope.searchWatchLaterSingleInProgress = 1;
+  h.scope.sleep = async () => { h.scope.watchLaterAbort = true; };
+  await h.scope.onWatchLaterClick();
+  assert.deepEqual(h.actions, []);
+  assert.equal(h.scope.watchLaterInProgress, false);
+  assert.doesNotMatch(h.scope.watchLaterBtn.textContent, /失敗/);
 });
 test('watchLater labels the button YouTube redrew during the run', async () => {
   const h = boot([card('one'), card('two')]);
