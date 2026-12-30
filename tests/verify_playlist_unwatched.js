@@ -112,6 +112,7 @@ function boot({ rows, lookup, listId = 'PL1' }) {
     const scope = {
       document: { querySelectorAll: () => items, body: { click() {} } },
       sleep: async () => {},
+      waitForYouTubeToast: async () => '', isYouTubeErrorToast: () => false,
     };
     vm.createContext(scope);
     require('./page_lifecycle_harness').install(scope, source);

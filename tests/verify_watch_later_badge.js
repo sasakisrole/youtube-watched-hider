@@ -220,6 +220,7 @@ function setup(ja) {
       isPlaylistCard: card => card.collection,
       findCardByVideoId: id => cards.find(card => card.videoId === id),
       isShownMenuItem: () => true,
+      waitForYouTubeToast: async () => tab.toast || '',
       sleep: async () => {},
       setTimeout: () => 1,
       clearTimeout() {},
@@ -241,7 +242,7 @@ function setup(ja) {
       section(content, '  const PLAYLIST_ROW_SELECTOR =', '  let playlistRefreshRunning') +
       section(content, '  const SEARCH_WATCH_LATER_CARD_SELECTOR', '  function searchLoadAllLabel(') +
       ['contentMessage', 'getCardVideoId', 'getVideoIdFromHref', 'getYouTubeSyncContext', 'getWatchLaterBadgeContext',
-        'ensureSearchWatchLaterCardButtons', 'onMessage', 'watchLaterOneCard', 'getCurrentPlaylistId'].map(contentFunction).join('\n') +
+        'ensureSearchWatchLaterCardButtons', 'onMessage', 'watchLaterOneCard', 'isYouTubeErrorToast', 'getCurrentPlaylistId'].map(contentFunction).join('\n') +
       '\nlet enabled = true, queueInProgress = false, watchLaterInProgress = false;' +
       '\nfunction searchButtons() { ensureSearchWatchLaterCardButtons(getSearchWatchLaterCards()); return searchWatchLaterCardButtons; }',
       client,
@@ -532,6 +533,11 @@ const cases = {
     search.toggle(true);
     await drain();
     assert(hidden(saved) && !hidden(fresh));
+    search.toast = 'エラーが発生しました。';
+    assert.equal((await search.add(fresh, B)).ok, false, 'YouTube refused the save');
+    await drain();
+    assert(!marked(fresh), 'a refused save is not recorded');
+    search.toast = '「後で見る」に保存しました';
     assert.equal((await search.add(fresh, B)).ok, true);
     await drain();
     assert(marked(fresh) && !hidden(fresh), 'a result saved during this search stays');

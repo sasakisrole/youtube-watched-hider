@@ -193,6 +193,7 @@ async function verifySearchActions() {
     isCardPageCurrent: (card, id, page) => scope.isPageStateCurrent(page) && card.isConnected && card.id === id,
     confirm: () => true,
     sleep: () => pauseMenu || Promise.resolve(),
+    waitForYouTubeToast: async () => '', isYouTubeErrorToast: () => false,
     setTimeout() {}, clearTimeout() {},
     MutationObserver: class { observe() {} disconnect() {} },
     contentMessage(key, fallback) {

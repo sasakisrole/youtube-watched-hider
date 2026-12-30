@@ -3,6 +3,17 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.81.1",
+    "date": "2026-12-30",
+    "summary": "",
+    "points": [
+      "「後で見る」への追加にYouTube側で失敗したとき、「後で見るに追加済み」と表示していたのを直しました。検索結果のボタンは「追加できませんでした。再試行」に変わり、もう一度押せます。"
+    ],
+    "en": [
+      "Fixed videos being marked as added to Watch Later when YouTube failed to save them. The button in search results now says it could not be added, and you can press it again."
+    ]
+  },
+  {
     "version": "1.81.0",
     "date": "2026-12-30",
     "summary": "",

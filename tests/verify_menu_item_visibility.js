@@ -30,6 +30,7 @@ function boot(items) {
   const scope = {
     console,
     setTimeout: (f) => f(),
+    waitForYouTubeToast: async () => '', isYouTubeErrorToast: () => false,
     document: { body: { click() {} }, querySelectorAll: () => items, querySelector: () => ({ click() {} }) },
   };
   vm.createContext(scope);

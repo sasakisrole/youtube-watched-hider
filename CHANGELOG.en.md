@@ -1,5 +1,9 @@
 # Changelog (English)
 
+## v1.81.1 (2026-12-30)
+
+- Fixed videos being marked as added to Watch Later when YouTube failed to save them. The button in search results now says it could not be added, and you can press it again.
+
 ## v1.81.0 (2026-12-30)
 
 - You can now hide videos that are already in Watch Later from search results too (off by default). Use the "Hide Watch Later" button above the results or "Hide Watch Later videos in search results" on the settings page. It is separate from the Home setting.

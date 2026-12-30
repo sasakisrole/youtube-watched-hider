@@ -4067,6 +4067,31 @@ window._ytWatchedHider = (() => {
     return out;
   }
 
+  // The menu closes the same way whether or not the save worked; only YouTube's toast tells.
+  // Resolves with the text of the next toast, or '' when none appears in time.
+  function waitForYouTubeToast(timeout = 1500) {
+    return new Promise(resolve => {
+      const finish = text => {
+        toastObserver.disconnect();
+        clearTimeout(timer);
+        resolve(text);
+      };
+      const toastObserver = new MutationObserver(mutations => {
+        for (const { target, addedNodes } of mutations) {
+          if (!target.closest?.('snackbar-container')) continue;
+          const text = Array.from(addedNodes, node => node.textContent || '').join('').trim();
+          if (text) return finish(text);
+        }
+      });
+      const timer = setTimeout(() => finish(''), timeout);
+      toastObserver.observe(document.body, { childList: true, subtree: true });
+    });
+  }
+
+  function isYouTubeErrorToast(text) {
+    return /エラー|問題が発生|できません|上限|error|went wrong|could ?n[o']t|couldn’t|unable|try again|limit/i.test(text);
+  }
+
   async function watchLaterOneCard(card, expectedVideoId = getCardVideoId(card), page = capturePageState(), shouldContinue = () => true) {
     const active = () => isCardPageCurrent(card, expectedVideoId, page) && shouldContinue();
     if (!active()) return { ok: false, reason: 'stale-card' };
@@ -4120,8 +4145,9 @@ window._ytWatchedHider = (() => {
     const clickTarget = item.querySelector('button, [role="menuitem"], .yt-list-item-view-model-wiz__container') || item;
     if (!active()) return { ok: false, reason: 'cancelled' };
     const badgeAccount = watchLaterBadgeEnabled ? getWatchLaterBadgeContext() : null;
+    const toast = waitForYouTubeToast();
     clickTarget.click();
-    await sleep(200);
+    if (isYouTubeErrorToast(await toast)) return { ok: false, reason: 'youtube-error' };
     if (!active()) return { ok: false, reason: 'cancelled' };
     if (badgeAccount && watchLaterBadgeEnabled &&
         sameWatchLaterBadgeAccount(badgeAccount, getWatchLaterBadgeContext())) {

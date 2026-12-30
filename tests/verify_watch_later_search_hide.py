@@ -26,11 +26,17 @@ CONFIG = ('<script>ytcfg = {set() {}}; ytcfg.set(' + json.dumps({
 def results(ids):
     cards = ''.join(
         f'<ytd-video-renderer><ytd-thumbnail><a href="/watch?v={v}"><i></i></a></ytd-thumbnail>'
-        f'<div id="meta"><h3><a href="/watch?v={v}">{v}</a></h3></div></ytd-video-renderer>' for v in ids)
+        f'<div id="meta"><h3><a href="/watch?v={v}">{v}</a></h3></div>'
+        '<button aria-label="その他の操作" onclick="menu.hidden = false">⋮</button></ytd-video-renderer>' for v in ids)
     return ('<!doctype html><html><head><title>YouTube</title>' + CONFIG + '<style>body{margin:24px;font-family:Arial}'
             'ytd-section-list-renderer,ytd-thumbnail{display:block}ytd-video-renderer{display:flex;gap:16px;margin-bottom:16px}'
             'i{display:block;width:200px;height:112px;background:#ccc}</style></head><body><ytd-search><div id="primary">'
-            '<ytd-section-list-renderer><div id="contents">' + cards + '</div></ytd-section-list-renderer></div></ytd-search></body></html>')
+            '<ytd-section-list-renderer><div id="contents">' + cards + '</div></ytd-section-list-renderer></div></ytd-search>'
+            '<ytd-menu-popup-renderer id="menu" hidden><tp-yt-paper-item>後で見る</tp-yt-paper-item></ytd-menu-popup-renderer>'
+            '<snackbar-container></snackbar-container><script>const menu = document.getElementById("menu");'
+            'menu.firstChild.onclick = () => { menu.hidden = true; const text = window.toastText; setTimeout(() => {'
+            'const toast = document.createElement("div"); toast.textContent = text;'
+            'document.querySelector("snackbar-container").replaceChildren(toast); }, 500); };</script></body></html>')
 
 
 def handle(route):
@@ -111,6 +117,21 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory(ignore_cleanup_errors=
         button.click()
         expect(page, SAVED)
         print('PASS the button stays reachable when every result is hidden')
+
+        page.goto('https://www.youtube.com/results?search_query=a')
+        page.wait_for_function("document.querySelectorAll('.ywh-watch-later-badge').length === 2", timeout=15000, polling=100)
+        page.evaluate("window.toastText = 'エラーが発生しました。'")
+        add = page.locator('ytd-video-renderer').first.locator('.ywh-search-watch-later-card')
+        add.click()
+        page.wait_for_function("document.querySelector('.ywh-search-watch-later-card').textContent === '追加できませんでした。再試行'", timeout=8000, polling=50)
+        assert add.is_enabled() and page.locator('.ywh-watch-later-badge').count() == 2
+        page.evaluate("window.toastText = '「後で見る」に保存しました'")
+        add.click()
+        page.wait_for_function("document.querySelector('.ywh-search-watch-later-card').textContent === '後で見るに追加済み'", timeout=8000, polling=50)
+        page.wait_for_function("document.querySelectorAll('.ywh-watch-later-badge').length === 3", timeout=8000, polling=50)
+        print('PASS a save that YouTube rejects is not marked as added and can be retried')
+        page.goto('https://www.youtube.com/results?search_query=only-saved')
+        button.wait_for(state='visible', timeout=15000)
 
         button.click()
         expect(page, [])
