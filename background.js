@@ -4460,6 +4460,7 @@ async function runWatchLaterBatch({ syncSessionId, videoIds, limit } = {}, onPro
 function describeWatchLaterJobStop(stopped) {
   const known = {
     'invalid-limit': backgroundMessage('history_wl_integer', '削除件数を整数で入力してください。'),
+    'stale-scan': backgroundMessage('history_wl_scan_lost', '照合結果が失われたため中止しました'),
     'account-unavailable': backgroundMessage('history_wl_check_account', '開始時と同じアカウントか確認できないため中止しました。アカウントを確認して照合し直してください。'),
     'setvideoid-reassigned': backgroundMessage('history_wl_reassigned', '削除IDが振り直されたため中止しました（想定外の変化です）'),
     'rescan-failed': backgroundMessage('history_wl_rescan_failed', '途中の再照合に失敗したため中止しました'),
@@ -4477,12 +4478,12 @@ function finishWatchLaterJob(result, state) {
   const removed = Array.isArray(result.removed) ? result.removed.length : 0;
   const stop = state === 'aborted'
     ? backgroundMessage('bg_wl_aborted', `中止しました（後で見るから${removed}件を削除・処理 ${removed}/${result.total || 0} 件）`, [removed, result.total || 0])
-    : describeWatchLaterJobStop(result.stopped);
+    : describeWatchLaterJobStop(result.stopped || result.reason);
   return {
     total: result.total || 0,
     processed: removed,
     counters: { removed },
-    message: state === 'aborted'
+    message: state === 'aborted' || (state === 'error' && stop)
       ? stop
       : backgroundMessage('bg_wl_removed', `後で見るから${removed}件を削除しました`, [removed]) + (stop ? ` / ${stop}` : ''),
     error: state === 'error' ? (result.reason || 'unknown') : null,

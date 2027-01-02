@@ -4547,7 +4547,9 @@ window._ytWatchedHider = (() => {
     };
     const authUser = readConfigValue('SESSION_INDEX');
     const accountId = readConfigValue('LOGGED_IN_USER_ACCOUNT_ID')
-      || readConfigValue('DELEGATED_SESSION_ID');
+      || readConfigValue('DELEGATED_SESSION_ID')
+      // Live pages since 2026-10 may expose only this account key.
+      || readConfigValue('DATASYNC_ID');
     return {
       success: /^\d+$/.test(String(authUser)),
       authUser: String(authUser),

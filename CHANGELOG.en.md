@@ -1,5 +1,10 @@
 # Changelog (English)
 
+## v1.81.9 (2027-01-02)
+
+- Removing several Watch Later videos at once works again instead of ending with 0 videos removed.
+- When a bulk removal cannot start, the reason is now shown.
+
 ## v1.81.8 (2027-01-02)
 
 - Cleaning up Watch Later removes only the videos shown in the confirmation, and stops if the account changes or cannot be verified.

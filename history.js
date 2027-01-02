@@ -972,6 +972,7 @@ function openWatchLaterPanel() {
 function describeBatchStop(stopped) {
   const known = {
     'invalid-limit': historyMessage('history_wl_integer', '削除件数を整数で入力してください。'),
+    'stale-scan': historyMessage('history_wl_scan_lost', '照合結果が失われたため中止しました'),
     'account-unavailable': historyMessage('history_wl_check_account', '開始時と同じアカウントか確認できないため中止しました。アカウントを確認して照合し直してください。'),
     'setvideoid-reassigned': historyMessage('history_wl_reassigned', '削除IDが振り直されたため中止しました（想定外の変化です）'),
     'rescan-failed': historyMessage('history_wl_rescan_failed', '途中の再照合に失敗したため中止しました'),

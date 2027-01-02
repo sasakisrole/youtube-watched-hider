@@ -3,6 +3,19 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.81.9",
+    "date": "2027-01-02",
+    "summary": "",
+    "points": [
+      "「後で見る」のまとめて削除が、1本も削除しないまま「0件を削除しました」で終わるのを直しました。",
+      "まとめて削除を始められなかったときは、その理由を表示します。"
+    ],
+    "en": [
+      "Removing several Watch Later videos at once works again instead of ending with 0 videos removed.",
+      "When a bulk removal cannot start, the reason is now shown."
+    ]
+  },
+  {
     "version": "1.81.8",
     "date": "2027-01-02",
     "summary": "",
