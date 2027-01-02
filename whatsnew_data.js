@@ -3,6 +3,27 @@
 // 生成物が古いままだと tests/verify_whatsnew.js が落ちる。
 globalThis.YWH_WHATSNEW = [
   {
+    "version": "1.81.8",
+    "date": "2027-01-02",
+    "summary": "",
+    "points": [
+      "「後で見る」の整理は、確認画面に出した動画だけを削除します。途中でアカウントが変わったとき、確かめられないときは止まります。",
+      "「後で見る」の整理で、削除件数に整数以外を入れたときは、削除せずに知らせます。",
+      "作曲者などの変更案を複数のタブで同時に扱っても、別のタブの作業を上書きしません。保存できなかったときは「保存しました」と表示しません。",
+      "読みが同じ名前が複数あるときは、自動で決めずに確認が必要な変更案として表示します。",
+      "「Remix」など版の違う曲を、同じ曲として扱わないようにしました。",
+      "公式チャンネルの登録を続けて行ったとき、先の登録が消えることがあるのを直しました。"
+    ],
+    "en": [
+      "Cleaning up Watch Later removes only the videos shown in the confirmation, and stops if the account changes or cannot be verified.",
+      "Entering anything other than a whole number of videos to remove now shows a message instead of removing videos.",
+      "Credit proposals open in several tabs no longer overwrite each other, and a failed save is no longer reported as saved.",
+      "When several names share the same reading, the proposal is shown for you to check instead of being decided automatically.",
+      "Different versions of a song, such as remixes, are no longer treated as the same song.",
+      "Registering official channels in quick succession no longer loses the earlier one."
+    ]
+  },
+  {
     "version": "1.81.7",
     "date": "2026-12-30",
     "summary": "",

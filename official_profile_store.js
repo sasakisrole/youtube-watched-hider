@@ -183,8 +183,10 @@
       }
     }
     for (const profile of Object.values(settings.profiles)) {
-      if (profileKey && normalizeText(profile.displayName) === profileKey) return profile.id;
+      if (profileKey && normalizeText(profile.displayName) === profileKey &&
+          !profile.channels.some(channel => channel.sourceChannelName)) return profile.id;
       for (const channel of profile.channels) {
+        if (channel.sourceChannelName) continue;
         const displayKey = normalizeText(channel.displayName);
         if (displayKey && channelKey && displayKey === channelKey) return profile.id;
       }
@@ -530,6 +532,19 @@
     return { changed: true, settings };
   }
 
+  // 読み込み時の旧設定の保存も含め、読み取りから保存完了まで順番に行う。
+  let pending = Promise.resolve();
+  function serializeSettings(operation) {
+    return (...args) => {
+      const run = () => operation(...args);
+      const locks = globalThis.navigator?.locks;
+      if (locks?.request) return locks.request(STORAGE_KEY, run);
+      const result = pending.then(run);
+      pending = result.catch(() => {});
+      return result;
+    };
+  }
+
   async function loadSettings(storageArea) {
     const area = storageArea || globalThis.chrome?.storage?.local;
     if (!area) return createDefaultSettings();
@@ -597,12 +612,13 @@
     createProfile,
     addChannel,
     mutateConfirmedRegistration,
-    registerConfirmed,
+    serializeSettings,
+    registerConfirmed: serializeSettings(registerConfirmed),
     sanitizeCandidateExclusions,
     findRegisteredProfileId,
     setCandidateExcluded,
-    updateCandidateExclusion,
-    loadSettings,
+    updateCandidateExclusion: serializeSettings(updateCandidateExclusion),
+    loadSettings: serializeSettings(loadSettings),
   });
 
   globalThis.YWHOfficialProfileStore = api;

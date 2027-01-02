@@ -336,7 +336,7 @@
       .normalize('NFKC')
       .trim();
 
-    return /\s[-–—]\sTopic$/i.test(text);
+    return /\s[-–—]\s(?:Topic|トピック)$/i.test(text);
   }
 
   function isSameChannel(saved, current) {

@@ -85,16 +85,28 @@
   }
   function setNonRoleNames(value) { nonRoleNames = normalizeNonRoleNames(value); }
   function getNonRoleNames() { return normalizeNonRoleNames(nonRoleNames); }
-  // Consume each bracket span once; an unmatched opener retains its text.
-  function stripBracketedText(value, opens, closes) {
-    var text = String(value || ''), parts = [], start = 0, opened = -1;
+  // Both title paths need the complete outer span, including nested labels.
+  // Scan once and retain the text of any unmatched opener.
+  function visitBracketedText(text, opens, closes, visit) {
+    var stack = [], opened;
     opens = opens || '(（[【'; closes = closes || ')）]】';
     for (var i = 0; i < text.length; i++) {
-      if (opened < 0 && opens.includes(text[i])) opened = i;
-      else if (opened >= 0 && closes.includes(text[i])) {
-        parts.push(text.slice(start, opened)); start = i + 1; opened = -1;
+      var index = opens.indexOf(text[i]);
+      if (index >= 0) {
+        if (!stack.length) opened = i;
+        stack.push(closes[index]);
+      } else if (stack.length && text[i] === stack[stack.length - 1]) {
+        stack.pop();
+        if (!stack.length) visit(opened, i);
       }
     }
+  }
+  function stripBracketedText(value, opens, closes) {
+    var text = String(value || ''), parts = [], start = 0;
+    visitBracketedText(text, opens, closes, function (opened, closed) {
+      parts.push(text.slice(start, opened));
+      start = closed + 1;
+    });
     parts.push(text.slice(start));
     return parts.join('');
   }
@@ -157,8 +169,23 @@
     return isValidCreditValue(artist) && rawCreditKind(artist, record) !== 'label' ? creditNameKey(artist) : '';
   }
 
+  // Ignore a bracket only when the entire label describes the video or year.
+  // Otherwise keep its full wording, nested text and punctuation in both indexes.
+  function withSongVersion(base, value) {
+    if (!base) return '';
+    var text = String(value || '').normalize('NFKC').toLowerCase();
+    var versions = [];
+    visitBracketedText(text, null, null, function (opened, closed) {
+      var label = text.slice(opened + 1, closed).trim().replace(/\s+/gu, ' ');
+      var content = label.replace(/\b(?:official|music|video|mv|pv|audio|lyrics?|full|hd|4k|live|edition|(?:19|20)\d{2})\b|公式|ミュージックビデオ/gu, '')
+        .replace(/[\s()[\]【】]/gu, '');
+      if (content) versions.push(label);
+    });
+    return versions.length ? base + '\n' + JSON.stringify(versions) : base;
+  }
+
   function reviewSameSongKey(record) {
-    var title = reviewSameSongTitle(record && record.title);
+    var title = withSongVersion(reviewSameSongTitle(record && record.title), record && record.title);
     var artist = releaseArtistKey(record);
     if (artist !== null) return title && artist ? title + '\nrelease\n' + artist : '';
     var channel = reviewSameSongChannel(record && record.channel);
@@ -711,6 +738,7 @@
     getMissingCreditRoles: getMissingCreditRoles,
     effectiveRoleSource: effectiveRoleSource,
     releaseArtistKey: releaseArtistKey,
+    withSongVersion: withSongVersion,
     sameSongGroupKey: reviewSameSongKey,
     getCreditReviewStates: getCreditReviewStates,
     getCreditReviewList: getCreditReviewList,

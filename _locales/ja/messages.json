@@ -1585,6 +1585,12 @@
   "history_wl_scanning": {
     "message": "照合中…"
   },
+  "history_wl_integer": {
+    "message": "削除件数を整数で入力してください。"
+  },
+  "history_wl_check_account": {
+    "message": "開始時と同じアカウントか確認できないため中止しました。アカウントを確認して照合し直してください。"
+  },
   "history_wl_busy": {
     "message": "他のメンテナンス処理が実行中"
   },

@@ -29,6 +29,14 @@ const expected = {
     "ja": "照合中…",
     "en": "Scanning…"
   },
+  "history_wl_integer": {
+    "ja": "削除件数を整数で入力してください。",
+    "en": "Enter a whole number of videos to remove."
+  },
+  "history_wl_check_account": {
+    "ja": "開始時と同じアカウントか確認できないため中止しました。アカウントを確認して照合し直してください。",
+    "en": "Stopped because the original account could not be verified. Check your account and scan again."
+  },
   "history_wl_busy": {
     "ja": "他のメンテナンス処理が実行中",
     "en": "Another maintenance task is running"

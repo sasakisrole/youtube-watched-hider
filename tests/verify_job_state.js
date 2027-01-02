@@ -231,7 +231,7 @@ function registryOptions(storage, overrides = {}) {
     }));
     const signal = { aborted: false };
     let sends = 0;
-    const run = makeBatchRunner({ syncSessionId: SESSION, scannedAt: NOW, candidates: rows },
+    const run = makeBatchRunner({ syncSessionId: SESSION, authUser: '0', accountKey: 'fixture', scannedAt: NOW, candidates: rows },
       async () => { sends++; signal.aborted = true; return { ok: true }; },
       async () => { throw new Error('an aborted batch must not rescan'); });
 

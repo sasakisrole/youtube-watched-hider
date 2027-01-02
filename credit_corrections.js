@@ -64,22 +64,23 @@
   // The Japanese-script name whose reading (MusicBrainz sort name) is this
   // romanized name, or ''. Aliases are deliberately not used: an alias may be
   // another name of the person, not the same name in another script.
-  function japaneseForReading(latin, sortNames) {
+  function japaneseForReading(latin, sortNames, result) {
     if (!isLatinName(latin) || !sortNames) return '';
-    var key = readingKey(latin), found = '';
-    Object.keys(sortNames).forEach(function (name) {
-      if (!found && JAPANESE_SCRIPT.test(String(name).normalize('NFKC')) && key && readingKey(sortNames[name]) === key) found = name;
+    var key = readingKey(latin);
+    var matches = Object.keys(sortNames).filter(function (name) {
+      return JAPANESE_SCRIPT.test(String(name).normalize('NFKC')) && key && readingKey(sortNames[name]) === key;
     });
-    return found;
+    if (result && matches.length > 1) result.ambiguous = true;
+    return matches.length === 1 ? matches[0] : '';
   }
   // Rewrites romanized saved names into the Japanese script MusicBrainz
   // records for the same reading; names without such a reading stay as
   // credited. Returns '' when nothing changes.
-  function unifyReading(saved, sortNames) {
+  function unifyReading(saved, sortNames, result) {
     var names = creditNames(String(saved || '')), changed = false;
     if (!names.length) return '';
     var out = names.map(function (name) {
-      var japanese = japaneseForReading(name, sortNames);
+      var japanese = japaneseForReading(name, sortNames, result);
       if (japanese) { changed = true; return japanese; }
       return name;
     });
@@ -584,6 +585,7 @@
   // Recheck-only presentation policy; history verification states stay unchanged.
   function proposalBucket(saved, proposal, adopted, distinct) {
     if (adopted) return 'adopted';
+    if (proposal.ambiguousReading) return 'visual';
     var value = proposal.value === undefined ? proposal.to : proposal.value;
     if (proposal.metaOnly && proposal.source === 'description-recheck') return 'bulk';
     if (proposal.source === 'description-nonsong' || proposal.source === 'description-cleanup'

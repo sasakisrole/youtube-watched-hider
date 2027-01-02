@@ -971,6 +971,8 @@ function openWatchLaterPanel() {
 
 function describeBatchStop(stopped) {
   const known = {
+    'invalid-limit': historyMessage('history_wl_integer', '削除件数を整数で入力してください。'),
+    'account-unavailable': historyMessage('history_wl_check_account', '開始時と同じアカウントか確認できないため中止しました。アカウントを確認して照合し直してください。'),
     'setvideoid-reassigned': historyMessage('history_wl_reassigned', '削除IDが振り直されたため中止しました（想定外の変化です）'),
     'rescan-failed': historyMessage('history_wl_rescan_failed', '途中の再照合に失敗したため中止しました'),
     'scan-expired': historyMessage('history_wl_batch_expired', '照合から時間が経ったため中止しました'),
@@ -1026,8 +1028,14 @@ function startWatchLaterBatch(requestedLimit) {
     return;
   }
   const rows = armed.rows;
-  const limit = Math.max(1, Math.min(Number(requestedLimit) || 0, rows.length));
-  const head = rows.slice(0, limit).map(r => r.title || r.videoId);
+  const count = Number(requestedLimit);
+  if (!Number.isInteger(count) || !String(requestedLimit).trim()) {
+    wlPanelStatus.textContent = wlMessage('history_wl_integer', '削除件数を整数で入力してください。');
+    return;
+  }
+  const limit = Math.max(1, Math.min(count, rows.length));
+  const confirmedRows = rows.slice(0, limit);
+  const head = confirmedRows.map(r => r.title || r.videoId);
   const shown = head.slice(0, 5).join('\n');
   const more = head.length > 5 ? wlMessage((head.length - 5) === 1 ? 'history_wl_more_one' : 'history_wl_more_many', `\n… ほか${head.length - 5}件`, [(head.length - 5)]) : '';
   const confirmationKey = limit === rows.length
@@ -1125,7 +1133,7 @@ function startWatchLaterBatch(requestedLimit) {
   port.postMessage({
     type: 'START',
     syncSessionId: armed.syncSessionId,
-    videoIds: rows.map((r) => r.videoId),
+    videoIds: confirmedRows.map((r) => r.videoId),
     limit,
   });
 }

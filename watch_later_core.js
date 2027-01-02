@@ -217,7 +217,7 @@
     const skipped = { ambiguous: [], noSetVideoId: [] };
     for (const c of candidates || []) {
       if (!approved.has(c.videoId) || done.has(c.videoId)) continue;
-      if ((counts.get(c.videoId) || 0) > 1) { skipped.ambiguous.push(c); continue; }
+      if (c.duplicateVideoId || (counts.get(c.videoId) || 0) > 1) { skipped.ambiguous.push(c); continue; }
       if (!c.setVideoId) { skipped.noSetVideoId.push(c); continue; }
       targets.push(c);
     }

@@ -371,7 +371,7 @@
     };
     this.updateCounts();
     this.render();
-    if (this.env.onRefresh) this.env.onRefresh();
+    if (this.env.onRefresh) return this.env.onRefresh();
   };
 
   CreditReviewController.prototype.sendMutation = function (payload) {
@@ -427,10 +427,12 @@
       }
       this.applySavedState(record, role, result.post, null, false);
       this.undoActions.set(key, { kind: 'adopt', previous: result.previous, post: result.post });
-      this.lastUndoKey = key;
       this.conflictSelections.delete(key);
-      this.messages.set(key, { text: scriptMessage('history_scripts_review_saved', label + 'しました。', [label]), tone: 'success' });
-      this.refreshReviewList();
+      var confirmed = await this.refreshReviewList();
+      if (confirmed !== false) this.lastUndoKey = key;
+      this.messages.set(key, confirmed === false && this.env.storageError
+        ? { text: this.env.storageError(), tone: 'error' }
+        : { text: scriptMessage('history_scripts_review_saved', label + 'しました。', [label]), tone: 'success' });
       return result;
     } catch (_error) {
       this.messages.set(key, { text: scriptMessage('history_scripts_review_save_failed', label + 'の保存に失敗しました。データは変更されていません。', [label]), tone: 'error' });
@@ -478,7 +480,8 @@
       var result = await this.adopt(targets[i].videoId, targets[i].role);
       if (result && result.updated === true) {
         summary.adopted++;
-        this.lastBatch.push({ videoId: targets[i].videoId, role: targets[i].role });
+        var key = this.roleKey(targets[i].videoId, targets[i].role);
+        this.lastBatch.push({ videoId: targets[i].videoId, role: targets[i].role, action: this.undoActions.get(key) });
       } else summary.failed++;
     }
     return summary;
@@ -490,6 +493,11 @@
     var summary = { targets: batch.length, undone: 0, failed: 0 };
     var remaining = [];
     for (var i = 0; i < batch.length; i++) {
+      var key = this.roleKey(batch[i].videoId, batch[i].role);
+      if (this.undoActions.get(key) !== batch[i].action) {
+        summary.targets--;
+        continue;
+      }
       var result = await this.undo(batch[i].videoId, batch[i].role);
       if (result && result.updated === true) summary.undone++;
       else { summary.failed++; remaining.push(batch[i]); }
@@ -598,9 +606,12 @@
         this.applySavedState(record, role, result.post, restoreRoleSource, true);
       }
       this.undoActions.delete(key);
+      if (this.lastBatch) this.lastBatch = this.lastBatch.filter(function (entry) { return entry.action !== action; });
       if (this.lastUndoKey === key) this.lastUndoKey = '';
-      this.messages.set(key, { text: scriptMessage('history_scripts_undone_31', '元に戻しました。'), tone: 'success' });
-      this.refreshReviewList();
+      var confirmed = await this.refreshReviewList();
+      this.messages.set(key, confirmed === false && this.env.storageError
+        ? { text: this.env.storageError(), tone: 'error' }
+        : { text: scriptMessage('history_scripts_undone_31', '元に戻しました。'), tone: 'success' });
       return result;
     } catch (_error) {
       this.messages.set(key, { text: scriptMessage('history_scripts_could_not_save_the_undo_nothing_has_changed_30', '取り消しの保存に失敗しました。現在の状態は変わっていません。'), tone: 'error' });

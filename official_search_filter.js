@@ -693,7 +693,12 @@
     if (previousLookupError) setManagementStatus('');
     if (!canLookup) return;
 
+    let lookupError = '';
     void dbRpc('GET_CREDITS_FOR_VIDEO_IDS', { videoIds })
+      .catch((error) => {
+        lookupError = error?.message || 'DB RPC failed';
+        return {};
+      })
       .then((creditsByVideoId) => {
         if (
           state.disposed ||
@@ -730,20 +735,12 @@
           profileName: candidateProfile.displayName || candidateProfile.id,
         }));
         state.creditRelatedVideoIds = new Set(relatedInference.relatedVideoIds);
-        state.creditLookupError = '';
+        state.creditLookupError = lookupError;
         scanSearchResults();
         renderManagementState();
-      })
-      .catch((error) => {
-        if (
-          !state.disposed &&
-          generation === state.creditLookupGeneration &&
-          lookupKey === state.creditLookupKey
-        ) {
-          // Fail open. A later real page mutation may retry the local DB read.
+        if (lookupError) {
+          // 今回の再描画が済んでから次のページ変更で再試行する。
           state.creditLookupKey = '';
-          state.creditLookupError = error?.message || 'DB RPC failed';
-          renderManagementState();
           setManagementStatus(
             officialMessage('officialLookupFailed', `クレジットDBから公式ソース候補を照会できませんでした: ${state.creditLookupError}`, [state.creditLookupError]),
             true
@@ -1030,17 +1027,17 @@
       const exactMatch = !filterExact || matchesExactChannelName(channel?.displayName, query);
       let shouldShow = exactMatch;
       if (filterOfficial) {
+        const videoId = getVideoIdFromCard(card);
         const category = classifyChannel({
           channel,
           profile,
-          hasRelatedCredit: state.creditRelatedVideoIds.has(
-            getVideoIdFromCard(card)
-          ),
+          hasRelatedCredit: state.creditRelatedVideoIds.has(videoId),
         });
-        shouldShow = exactMatch && shouldShowCategory(category, state.mode);
+        const unknownCredit = state.creditLookupError && profile && videoId &&
+          !Object.values(state.previewCreditsByVideoId[videoId] || {}).some(Boolean);
+        shouldShow = exactMatch && (Boolean(unknownCredit) || shouldShowCategory(category, state.mode));
         counts[category] = (counts[category] || 0) + 1;
         if (category === CATEGORY.OTHER_TOPIC) {
-          const videoId = getVideoIdFromCard(card);
           if (videoId && !previewVideoIds.includes(videoId)) previewVideoIds.push(videoId);
         }
       }
@@ -1094,7 +1091,7 @@
         const stored = await storageLocalGet();
         settings = sanitizeSettings(stored[STORAGE_KEY]);
       } catch {
-        settings = createDefaultSettings();
+        // 表示用の初期値。保存の直前に必ず読み直す。
       }
     }
     if (
@@ -1105,52 +1102,24 @@
     }
   }
 
-  async function saveMode(mode, query) {
-    if (state.disposed || !isValidMode(mode)) return;
-
-    const settings = sanitizeSettings(state.settings);
-    const profile = resolveProfileForQuery(settings, query);
-    if (!profile) return;
-    profile.mode = mode;
-
-    if (!hasStorageLocal()) {
-      applySettings(settings);
-      return;
-    }
-
-    try {
-      await storageLocalSet(settings);
-      if (state.disposed) return;
-      applySettings(settings);
-    } catch {
-      if (state.disposed) return;
-      initializePage();
-      renderManagementState();
-    }
-  }
-
   function requestModeChange(mode) {
     const query = getCurrentSearchQuery();
-    if (
-      !isValidMode(mode) ||
-      !resolveProfileForQuery(state.settings, query)
-    ) {
-      return;
-    }
+    const profile = resolveProfileForQuery(state.settings, query);
+    if (!isValidMode(mode) || !profile) return;
     state.temporaryRevealActive = false;
     scanSearchResults();
     if (!hasStorageLocal()) {
-      void saveMode(mode, query);
+      const settings = sanitizeSettings(state.settings);
+      settings.profiles[profile.id].mode = mode;
+      applySettings(settings);
       return;
     }
-    const saveAfterLoad = async () => {
-      await state.loadPromise;
-      return saveMode(mode, query);
-    };
-    state.saveQueue = state.saveQueue.then(
-      saveAfterLoad,
-      saveAfterLoad
-    );
+    requestSettingsChange(settings => {
+      const current = resolveProfileForQuery(settings, query);
+      if (current?.id !== profile.id) return false;
+      current.mode = mode;
+      return true;
+    });
   }
 
   function requestGlobalHideChange(enabled) {
@@ -1213,40 +1182,61 @@
     });
   }
 
+  // 保存先のオブジェクトはキーの順序が変わることがある。
+  function settingsSnapshot(settings) {
+    return JSON.stringify(settings, (key, value) =>
+      key === 'profiles' || key === 'queryBindings'
+        ? Object.keys(value).sort().map(id => [id, value[id]])
+        : value
+    );
+  }
+
+  async function updateSettings(change) {
+    const persistent = hasStorageLocal();
+    const candidate = sanitizeSettings(persistent
+      ? (await storageLocalGet())[STORAGE_KEY]
+      : state.settings);
+    if (state.disposed || change(candidate) === false) return null;
+    const next = sanitizeSettings(candidate);
+    if (!persistent) return next;
+    await storageLocalSet(next);
+    const saved = (await storageLocalGet())[STORAGE_KEY];
+    const verified = sanitizeSettings(saved);
+    if (!saved || settingsSnapshot(verified) !== settingsSnapshot(next)) {
+      throw new Error('Settings could not be verified');
+    }
+    return verified;
+  }
+
+  const saveSettingsChange = profileStore
+    ? profileStore.serializeSettings(updateSettings)
+    : updateSettings;
+
   function requestSettingsChange(change, successMessage, onSuccess) {
     const saveAfterLoad = async () => {
       await state.loadPromise;
       if (state.disposed) return;
-
-      const candidate = sanitizeSettings(state.settings);
-      if (change(candidate) === false) {
-        renderManagementState();
-        setManagementStatus(officialMessage('officialCouldNotFindTheItemToChange', '変更対象が見つかりません。'), true);
-        return;
-      }
-      const nextSettings = sanitizeSettings(candidate);
-      setManagementStatus(officialMessage('officialSaving', '保存中です。'), false, true);
-
-      if (!hasStorageLocal()) {
-        applySettings(nextSettings);
-        onSuccess?.();
-        setManagementStatus(successMessage);
-        return;
-      }
-
+      if (successMessage) setManagementStatus(officialMessage('officialSaving', '保存中です。'), false, true);
       try {
-        await storageLocalSet(nextSettings);
+        const saved = await saveSettingsChange(change);
         if (state.disposed) return;
-        applySettings(nextSettings);
+        if (!saved) {
+          renderManagementState();
+          setManagementStatus(officialMessage('officialCouldNotFindTheItemToChange', '変更対象が見つかりません。'), true);
+          return;
+        }
+        applySettings(saved);
+        if (!hasStorageLocal()) {
+          setManagementStatus(officialMessage('history_nonroleError', '指定を保存できませんでした。もう一度お試しください。'), true);
+          return;
+        }
         onSuccess?.();
-        setManagementStatus(successMessage);
+        if (successMessage) setManagementStatus(successMessage);
       } catch {
         if (state.disposed) return;
+        initializePage();
         renderManagementState();
-        setManagementStatus(
-          officialMessage('officialCouldNotSaveChangesHaveNotBeenApplied', '保存できませんでした。変更は反映されていません。'),
-          true
-        );
+        setManagementStatus(officialMessage('history_nonroleError', '指定を保存できませんでした。もう一度お試しください。'), true);
       }
     };
 
@@ -1847,7 +1837,7 @@
           candidate.channel
         ) < 0;
       });
-      if (state.creditLookupError) {
+      if (state.creditLookupError && candidates.length === 0) {
         // The existing management status reports the lookup failure.
       } else if (candidates.length === 0) {
         appendText(

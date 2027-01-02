@@ -16,7 +16,7 @@ async function check(name, fn) {
   catch (error) { failed++; console.error('FAIL ' + name + '\n' + error.stack); }
 }
 
-function boot(locale = 'en', clipboardMode = 'success', downloadMode = 'success', uiLanguage = 'ja', realReview = false, storage = null) {
+function boot(locale = 'en', clipboardMode = 'success', downloadMode = 'success', uiLanguage = 'ja', realReview = false, storage = null, locks = null) {
   const elements = {}, copied = [], ports = [], keys = new Set(), downloads = [], revoked = [];
   const runtime = {lastError: undefined, mbSent: [], mbResponse: null,
     sendMessage(message, callback) { this.mbSent.push(message); setImmediate(() => callback(this.mbResponse)); }};
@@ -60,6 +60,7 @@ function boot(locale = 'en', clipboardMode = 'success', downloadMode = 'success'
       copied.push(text); return Promise.resolve();
     }}},
   };
+  if (locks) ctx.navigator.locks = locks;
   if (realReview) {
     const {doc} = require('./credit_review_test_dom').buildDoc();
     const get = doc.getElementById.bind(doc);

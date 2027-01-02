@@ -190,7 +190,7 @@ const cases = {
   async batch_abort() {
     const signal = { aborted: false }; let sends=0, scans=0;
     const h = scope('let lastWatchLaterScan = initial;\n'+fn('runWatchLaterBatch',background), {
-      initial: { syncSessionId:'session',scannedAt:Date.now(),candidates:[{videoId:'v',setVideoId:'set'}] },
+      initial: { syncSessionId:'session',authUser:'0',accountKey:'fixture',scannedAt:Date.now(),candidates:[{videoId:'v',setVideoId:'set'}] },
       WatchLaterCore:require('../watch_later_core.js'),
       sendWatchLaterRemoval:async()=>{sends++;signal.aborted=true;return {ok:true};},
       scanWatchLater:async()=>{scans++;return {success:false};},

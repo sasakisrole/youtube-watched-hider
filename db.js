@@ -1530,10 +1530,12 @@ if (typeof WatchedDB === 'undefined') {
                 existing.durationFetchFailed = record.durationFetchFailed;
                 updated = true;
               }
+              const currentLog = sanitizeCreditsRepairLog(existing.creditsRepairLog);
               for (const role of CREDIT_ROLES) {
                 const currentSource = globalThis.CreditTarget.effectiveRoleSource(existing, role);
                 if (!globalThis.CreditTarget.creditIsBlank(record[role])
                   && globalThis.CreditTarget.creditIsBlank(existing[role])
+                  && !currentLog.some(entry => entry.role === role && entry.before === record[role])
                   && currentSource !== 'manual' && currentSource !== 'description-nonsong') {
                   existing[role] = record[role];
                   const roleSources = sanitizeCreditRoleSources(existing.creditRoleSources);
@@ -1547,7 +1549,6 @@ if (typeof WatchedDB === 'undefined') {
               }
               if (record.creditsRepairLog?.length) {
                 // Local undo history wins per role; imported history only fills gaps.
-                const currentLog = sanitizeCreditsRepairLog(existing.creditsRepairLog);
                 const currentRoles = new Set(currentLog.map(entry => entry.role));
                 const incomingLog = record.creditsRepairLog.filter(entry => !currentRoles.has(entry.role));
                 const mergedLog = [...incomingLog, ...currentLog].slice(-10);
@@ -1556,7 +1557,9 @@ if (typeof WatchedDB === 'undefined') {
                   updated = true;
                 }
               }
-              if (record.participants?.length && !existing.participants?.length) {
+              // A checked empty list is a result. Undated lists can still fill unchecked records.
+              if (record.participants?.length && !existing.participants?.length
+                && (!existing.participantsCheckedAt || record.participantsCheckedAt > existing.participantsCheckedAt)) {
                 existing.participants = globalThis.CreditTarget.normalizeParticipants(record.participants);
                 existing.participantsCheckedAt = record.participantsCheckedAt || 0;
                 updated = true;

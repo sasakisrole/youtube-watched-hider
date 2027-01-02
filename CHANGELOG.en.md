@@ -1,5 +1,14 @@
 # Changelog (English)
 
+## v1.81.8 (2027-01-02)
+
+- Cleaning up Watch Later removes only the videos shown in the confirmation, and stops if the account changes or cannot be verified.
+- Entering anything other than a whole number of videos to remove now shows a message instead of removing videos.
+- Credit proposals open in several tabs no longer overwrite each other, and a failed save is no longer reported as saved.
+- When several names share the same reading, the proposal is shown for you to check instead of being decided automatically.
+- Different versions of a song, such as remixes, are no longer treated as the same song.
+- Registering official channels in quick succession no longer loses the earlier one.
+
 ## v1.81.7 (2026-12-30)
 
 - Saving to any playlist whose name only contains "Watch Later" is no longer taken for the result of adding to Watch Later.

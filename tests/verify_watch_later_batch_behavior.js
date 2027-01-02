@@ -53,6 +53,7 @@ function rows(count) {
 function snapshot(candidates, scannedAt) {
   return {
     syncSessionId: SESSION,
+    authUser: '0', accountKey: 'fixture',
     scannedAt: scannedAt === undefined ? NOW : scannedAt,
     candidates: candidates.slice(),
   };
@@ -120,7 +121,7 @@ async function execute(options) {
       drift: { compared: nextRows.length, changed: 0 },
     };
     return {
-      result: result,
+      result: { ...result, syncSessionId: SESSION },
       snapshot: result.success ? snapshot(nextRows) : null,
     };
   };

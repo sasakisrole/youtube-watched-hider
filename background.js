@@ -4371,14 +4371,21 @@ async function removeOneWatchLaterRow({ syncSessionId, videoId } = {}) {
 async function runWatchLaterBatch({ syncSessionId, videoIds, limit } = {}, onProgress, abortSignal) {
   const Core = globalThis.WatchLaterCore;
   const report = (p) => { try { if (onProgress) onProgress(p); } catch (_e) {} };
-  const approved = Array.isArray(videoIds) ? videoIds.filter(Boolean) : [];
-  if (!approved.length) return { success: false, reason: 'no-targets' };
+  if (limit !== undefined && (!Number.isInteger(limit) || limit <= 0)) {
+    return { success: false, reason: 'invalid-limit' };
+  }
+  const confirmed = Array.isArray(videoIds) ? videoIds.slice(0, limit) : [];
+  if (!confirmed.length || confirmed.some(id => !id)) return { success: false, reason: 'no-targets' };
 
   let scan = lastWatchLaterScan;
   if (!scan || scan.syncSessionId !== syncSessionId) return { success: false, reason: 'stale-scan' };
   lastWatchLaterScan = null;
 
-  const max = Number.isInteger(limit) && limit > 0 ? Math.min(limit, approved.length) : approved.length;
+  const { authUser, accountKey } = scan;
+  if (!accountKey || !authUser) return { success: false, reason: 'account-unavailable' };
+  // An initially ambiguous video must not become eligible when a duplicate disappears.
+  const approved = Core.selectBatchTargets(scan.candidates, confirmed, []).targets.map(row => row.videoId);
+  const max = confirmed.length;
   const removed = [];
   const removedIds = [];
   let stopped = null;
@@ -4418,6 +4425,11 @@ async function runWatchLaterBatch({ syncSessionId, videoIds, limit } = {}, onPro
       if (Core.batchShouldStop(rescan.drift)) { stopped = 'setvideoid-reassigned'; break; }
       scan = lastWatchLaterScan;
       lastWatchLaterScan = null;
+      if (!scan || scan.syncSessionId !== rescan.syncSessionId) { stopped = 'rescan-failed'; break; }
+      if (scan.authUser !== authUser || scan.accountKey !== accountKey) {
+        stopped = 'sync-session-changed';
+        break;
+      }
       sinceRescan = 0;
     } else {
       scan = { ...scan, candidates: scan.candidates.filter((c) => c.videoId !== row.videoId) };
@@ -4447,6 +4459,8 @@ async function runWatchLaterBatch({ syncSessionId, videoIds, limit } = {}, onPro
 // turns a page disconnect into the same abort signal used by the other long jobs.
 function describeWatchLaterJobStop(stopped) {
   const known = {
+    'invalid-limit': backgroundMessage('history_wl_integer', '削除件数を整数で入力してください。'),
+    'account-unavailable': backgroundMessage('history_wl_check_account', '開始時と同じアカウントか確認できないため中止しました。アカウントを確認して照合し直してください。'),
     'setvideoid-reassigned': backgroundMessage('history_wl_reassigned', '削除IDが振り直されたため中止しました（想定外の変化です）'),
     'rescan-failed': backgroundMessage('history_wl_rescan_failed', '途中の再照合に失敗したため中止しました'),
     'scan-expired': backgroundMessage('history_wl_batch_expired', '照合から時間が経ったため中止しました'),

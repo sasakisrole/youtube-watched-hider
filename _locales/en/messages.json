@@ -1585,6 +1585,12 @@
   "history_wl_scanning": {
     "message": "Scanning…"
   },
+  "history_wl_integer": {
+    "message": "Enter a whole number of videos to remove."
+  },
+  "history_wl_check_account": {
+    "message": "Stopped because the original account could not be verified. Check your account and scan again."
+  },
   "history_wl_busy": {
     "message": "Another maintenance task is running"
   },

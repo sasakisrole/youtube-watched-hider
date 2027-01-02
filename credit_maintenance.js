@@ -102,11 +102,15 @@
       visual: message('history_recheckBucketVisual', '要目視'),
       adopted: message('history_recheckBucketAdopted', '採用済み')
     };
+    function fixSource(fix) {
+      if (fix.kind === 'source') return 'description-recheck';
+      return fix.ambiguousReading ? 'musicbrainz-recheck' : 'musicbrainz-reading';
+    }
     function allProposals() {
       var merged = new Map(candidates);
       readingFixes.forEach(function (fix, key) {
         merged.set(key, Object.assign({}, fix, { value: fix.to,
-          source: fix.kind === 'source' ? 'description-recheck' : 'musicbrainz-reading' }));
+          source: fixSource(fix) }));
       });
       return Array.from(merged.values());
     }
@@ -122,6 +126,48 @@
       allProposals().forEach(function (proposal) { counts[bucketFor(proposal)]++; });
       return counts;
     }
+    // Opening or refreshing an unchanged list must not overwrite another tab's work.
+    var queuedProposals, savedProposals = new Map();
+    function proposalMap(entries) {
+      return new Map(entries.filter(Boolean).map(function (p) { return [p.videoId + ':' + p.role, p]; }));
+    }
+    function sameProposal(a, b) {
+      // Chrome may reorder object keys in storage.
+      function ordered(key, value) {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+        return Object.fromEntries(Object.keys(value).sort().map(function (name) { return [name, value[name]]; }));
+      }
+      return JSON.stringify(a, ordered) === JSON.stringify(b, ordered);
+    }
+    function storageError() {
+      return message('history_recheckStorageError', '変更案を保存できませんでした。画面を閉じずに再試行してください。');
+    }
+    async function saveChanges(entries) {
+      var next = proposalMap(entries);
+      var changed = new Set([...savedProposals.keys(), ...next.keys()]);
+      changed.forEach(function (key) {
+        if (sameProposal(savedProposals.get(key), next.get(key))) changed.delete(key);
+      });
+      if (!changed.size) return true;
+      var data = await chrome.storage.local.get(storageKey);
+      var latest = proposalMap(data[storageKey] || []);
+      changed.forEach(function (key) {
+        if (sameProposal(latest.get(key), next.get(key))) return;
+        // Do not resurrect a proposal removed since this tab last saw it.
+        if (!sameProposal(latest.get(key), savedProposals.get(key))) throw Error('proposal changed');
+        if (next.has(key)) latest.set(key, next.get(key));
+        else latest.delete(key);
+      });
+      await chrome.storage.local.set({ [storageKey]: Array.from(latest.values()) });
+      var stored = (await chrome.storage.local.get(storageKey))[storageKey];
+      if (!Array.isArray(stored)) throw Error('missing proposals');
+      var confirmed = proposalMap(stored);
+      changed.forEach(function (key) {
+        if (!sameProposal(confirmed.get(key), next.get(key))) throw Error('unconfirmed proposal');
+      });
+      savedProposals = next;
+      return true;
+    }
     function persist() {
       if (!storageReady || !chrome.storage) return;
       var entries = allProposals().filter(function (p) { return bucketFor(p) !== 'adopted'; }).map(function (p) {
@@ -134,9 +180,19 @@
         }
         return Object.assign({}, p, { selected: false, rev: root.CreditMaintenance.PROPOSAL_REVISION });
       });
-      storageQueue = storageQueue.catch(function () {}).then(function () {
-        return chrome.storage.local.set({ [storageKey]: entries });
-      }).catch(function () { copyStatus.textContent = message('history_recheckStorageError', '変更案を保存できませんでした。画面を閉じずに再試行してください。'); });
+      var snapshot = JSON.stringify(entries);
+      if (snapshot === queuedProposals) return storageQueue;
+      queuedProposals = snapshot;
+      storageQueue = storageQueue.then(function () {
+        var locks = root.navigator && root.navigator.locks;
+        function run() { return saveChanges(entries); }
+        return locks && locks.request ? locks.request(storageKey, run) : run();
+      }).catch(function () {
+        if (queuedProposals === snapshot) queuedProposals = undefined;
+        copyStatus.textContent = storageError();
+        return false;
+      });
+      return storageQueue;
     }
     async function restore() {
       if (storageReady) {
@@ -154,6 +210,8 @@
         var data = await chrome.storage.local.get(storageKey);
         var rows = env.getRecords();
         var stored = Array.isArray(data[storageKey]) ? data[storageKey] : [];
+        queuedProposals = JSON.stringify(stored);
+        savedProposals = proposalMap(structuredClone(stored));
         var current = stored.filter(function (p) { return p && p.rev === root.CreditMaintenance.PROPOSAL_REVISION; });
         // A stale proposal is not shown; its video is marked due so the next pass rebuilds it.
         Array.from(new Set(stored.filter(function (p) { return p && p.rev !== root.CreditMaintenance.PROPOSAL_REVISION; })
@@ -165,6 +223,9 @@
           var key = p.videoId + ':' + p.role;
           if (candidates.has(key) || readingFixes.has(key)) return;
           snapshots.set(p.videoId, structuredClone(rows.find(function (r) { return r.videoId === p.videoId; })));
+          // Older reading proposals carry no evidence that the role was checked.
+          if ((p.kind === 'reading' || p.source === 'musicbrainz-reading') && p.ambiguousReading === undefined
+            && root.CreditMaintenance.isLatinName(p.savedValue)) p.ambiguousReading = true;
           (p.kind ? readingFixes : candidates).set(key, p);
           checked.add(p.videoId);
           if (!exports.has(p.videoId)) {
@@ -218,7 +279,8 @@
       bucketLabels: bucketLabels,
       bucketFor: bucketFor,
       onOpen: restore,
-      onRefresh: function () { if (review) summary(); },
+      onRefresh: function () { if (review) { summary(); return persist(); } },
+      storageError: storageError,
       saveCreditRole: function (payload) {
         var fix = readingFixes.get(payload.videoId + ':' + payload.role);
         if (fix && payload.adoptCandidate) {
@@ -271,7 +333,6 @@
       }
       if (note) status.textContent += ' ' + note;
       if (!port) stop.disabled = !mbRunning;
-      persist();
     }
     // Held roles only, and only when the user opted in for this run (privacy policy).
     // The background queue keeps MusicBrainz at one request per second.
@@ -296,6 +357,11 @@
       }
       // A fuzzy title match may be a different song; only strict matches count.
       if (!found || found.stage !== 'strict') return;
+      // The recording's reading index also includes other roles and alternate recordings.
+      function roleReadings(role) {
+        var names = String(found[role] || '').split('・').map(function (name) { return name.trim(); });
+        return Object.fromEntries(Object.entries(found.sortNames || {}).filter(function (entry) { return names.includes(entry[0]); }));
+      }
       var notes = [];
       job.roles.forEach(function (role) {
         if (role === 'lyricist' && root.CreditMaintenance.isInstrumental(job.record.title)) return;
@@ -306,13 +372,17 @@
         if (relation === 'same') { mbSame++; notes.push(roleLabel(role) + ': ' + message('history_recheckMbSame', '一致')); return; }
         // A romanized credit becomes the Japanese name whose reading it is;
         // any other different name (an alias, another person) is only reported.
-        var unified = relation === 'different' && japaneseUi() ? root.CreditMaintenance.unifyReading(job.record[role], found.sortNames) : '';
+        var reading = {};
+        var unified = relation === 'different' && japaneseUi() ? root.CreditMaintenance.unifyReading(job.record[role], roleReadings(role), reading) : '';
+        if (reading.ambiguous) unified = value;
         if (unified && !root.CreditMaintenance.sameContributors(unified, job.record[role])
           && root.CreditTarget.isValidCreditValue(unified, job.record.title) && !candidates.has(job.record.videoId + ':' + role)) {
-          candidates.set(job.record.videoId + ':' + role, { videoId: job.record.videoId, role: role, value: unified, source: 'musicbrainz-reading',
+          candidates.set(job.record.videoId + ':' + role, { videoId: job.record.videoId, role: role, value: unified, source: reading.ambiguous ? 'musicbrainz-recheck' : 'musicbrainz-reading',
+            ambiguousReading: !!reading.ambiguous,
             sourceDetail: 'https://musicbrainz.org/recording/' + ((found.roleRecordingIds || {})[role] || found.mbid),
-            evidence: 'MusicBrainz: ' + job.record[role] + ' = ' + unified, selected: false });
+            evidence: 'MusicBrainz: ' + (reading.ambiguous ? '' : job.record[role] + ' = ') + unified, selected: false });
           mbFound++;
+          if (reading.ambiguous) return;
           if (item && item.roles[role]) item.roles[role].musicbrainz = 'reading';
           notes.push(roleLabel(role) + ': ' + message('history_recheckMbReading', '日本語表記に統一'));
           return;
@@ -336,23 +406,30 @@
       (job.readingRoles || []).forEach(function (role) {
         if (role === 'lyricist' && root.CreditMaintenance.isInstrumental(job.record.title)) return;
         var key = job.record.videoId + ':' + role, proposal = candidates.get(key);
-        if (!proposal || proposal.source !== 'description-recheck'
-          || !root.CreditMaintenance.sameByReading(job.record[role], proposal.value, found.sortNames)) return;
+        if (!proposal || proposal.source !== 'description-recheck') return;
+        var readings = roleReadings(role), reading = {};
+        root.CreditMaintenance.unifyReading(job.record[role], readings, reading);
+        if (reading.ambiguous) { proposal.ambiguousReading = true; return; }
+        if (!root.CreditMaintenance.sameByReading(job.record[role], proposal.value, readings)) return;
         if (root.CreditMaintenance.isLatinName(proposal.value)) {
           candidates.delete(key);
           notes.push(roleLabel(role) + ': ' + message('history_recheckMbKeepJapanese', '同じ人の日本語表記のため変更しない'));
         } else {
           proposal.source = 'musicbrainz-reading';
+          proposal.ambiguousReading = false;
           notes.push(roleLabel(role) + ': ' + message('history_recheckMbReading', '日本語表記に統一'));
         }
       });
       (job.manualRoles || []).forEach(function (role) {
         if (role === 'lyricist' && root.CreditMaintenance.isInstrumental(job.record.title)) return;
         var saved = String(job.record[role] || '');
-        var unified = root.CreditMaintenance.unifyReading(saved, found.sortNames);
+        var reading = {};
+        var unified = root.CreditMaintenance.unifyReading(saved, roleReadings(role), reading);
+        if (reading.ambiguous) unified = found[role].split('・').join(', ');
         if (!unified || root.CreditMaintenance.sameContributors(unified, saved)
           || !root.CreditTarget.isValidCreditValue(unified, job.record.title)) return;
-        readingFixes.set(job.record.videoId + ':' + role, { videoId: job.record.videoId, role: role, from: saved, to: unified, kind: 'reading' });
+        readingFixes.set(job.record.videoId + ':' + role, { videoId: job.record.videoId, role: role, from: saved, to: unified, kind: 'reading', ambiguousReading: !!reading.ambiguous });
+        if (reading.ambiguous) return;
         if (item && item.roles[role]) { item.roles[role].musicbrainz = 'reading'; item.roles[role].candidate = unified; }
         notes.push(roleLabel(role) + ': ' + message('history_recheckMbReadingManual', '日本語表記に統一（確定済みの値） ' + unified, [unified]));
       });
@@ -392,7 +469,7 @@
         } else if (root.CreditMaintenance.sameContributors(saved, result.value)) {
           candidates.delete(key);
         } else {
-          candidates.set(key, { videoId: job.record.videoId, role: role, value: result.value, source: 'musicbrainz-reading',
+          candidates.set(key, { videoId: job.record.videoId, role: role, value: result.value, source: 'musicbrainz-reading', ambiguousReading: false,
             sourceDetail: result.urls.join(' '), evidence: 'MusicBrainz: ' + value + ' = ' + result.value, selected: false });
           mbFound++;
         }
@@ -578,6 +655,7 @@
       copyStatus.textContent = message('history_recheckAdoptAllRunning', 'まとめて採用しています。');
       try {
         var result = reviewCount ? await review.adoptAll(ownProposal) : { targets: 0, adopted: 0, failed: 0 };
+        if (await storageQueue === false) { copyStatus.textContent = storageError(); return; }
         copyStatus.textContent = result.failed
           ? message('history_recheckAdoptAllPartial', result.adopted + '件を採用しました。採用できなかった' + result.failed + '件は一覧に残っています。', [result.adopted, result.failed])
           : message('history_recheckAdoptAllDone', result.adopted + '件を採用しました。', [result.adopted]);
@@ -596,6 +674,7 @@
       copyStatus.textContent = message('history_recheckUndoAllRunning', 'まとめて元に戻しています。');
       try {
         var result = review.lastBatch && review.lastBatch.length ? await review.undoBatch() : { targets: 0, undone: 0, failed: 0 };
+        if (await storageQueue === false) { copyStatus.textContent = storageError(); return; }
         copyStatus.textContent = result.failed
           ? message('history_recheckUndoAllPartial', result.undone + '件を元に戻しました。戻せなかった' + result.failed + '件はその後に値が変わっています。', [result.undone, result.failed])
           : message('history_recheckUndoAllDone', result.undone + '件を元に戻しました。', [result.undone]);
@@ -625,7 +704,7 @@
           var entry = fix || candidate;
           var bucket = entry && bucketFor(entry);
           var proposal = entry ? { value: fix ? fix.to : candidate.value,
-            source: fix ? (fix.kind === 'source' ? 'description-recheck' : 'musicbrainz-reading') : candidate.source,
+            source: fix ? fixSource(fix) : candidate.source,
             bucket: bucket, adoptable: bucket === 'bulk' } : null;
           item.roles[role].proposal = proposal;
           if (proposal && proposal.adoptable) counts.adoptable++;

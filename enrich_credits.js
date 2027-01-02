@@ -470,9 +470,10 @@
   const SAME_SONG_DISALLOWED_RE = /[^a-z0-9\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/gu;
 
   function normalizeSameSongTitle(value) {
-    return window.CreditTarget.stripBracketedText(String(value || '').normalize('NFKC').toLowerCase())
+    const base = window.CreditTarget.stripBracketedText(String(value || '').normalize('NFKC').toLowerCase())
       .replace(SAME_SONG_DECORATOR_RE, '')
       .replace(SAME_SONG_DISALLOWED_RE, '');
+    return window.CreditTarget.withSongVersion(base, value);
   }
 
   function normalizeSameSongChannel(value) {
